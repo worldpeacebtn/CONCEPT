@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>RED STREET HOOD // DOVE WHISPERER — X42 MINIGAME</title>
+
+  <style>
+    :root{
+      --void:#05060b;
+      --cyan:#00f0ff;
+      --pink:#ff2a85;
+      --green:#00ff88;
+      --amber:#ffb800;
+      --red:#ff3355;
+      --txt:#e8edf5;
+      --dim:#8b9bb4;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{
+      height:100%;width:100%;overflow:hidden;background:var(--void);color:var(--txt);
+      font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+      -webkit-font-smoothing:antialiased;
+    }
+    #game{position:fixed;inset:0;display:block;width:100%;height:100%;}
+
+    .hud{position:fixed;left:0;right:0;z-index:5;pointer-events:none;padding:10px 14px;display:flex;gap:10px;}
+    #hud-top{top:0;justify-content:space-between;align-items:center;flex-wrap:wrap;}
+    #hud-meters{top:58px;flex-direction:column;gap:6px;max-width:420px;}
+    #hud-bottom{bottom:0;justify-content:space-between;align-items:center;font-size:11px;color:var(--dim);}
+
+    .hud-item{
+      display:flex;align-items:center;gap:6px;
+      background:rgba(13,16,26,0.82);border:1px solid rgba(0,240,255,0.25);
+      border-radius:6px;padding:5px 9px;font-size:11px;backdrop-filter:blur(8px);
+    }
+    .hud-item .label{color:var(--cyan);letter-spacing:0.08em;}
+    .hud-item .val{font-weight:700;color:#fff;}
+
+    .meter{display:flex;flex-direction:column;gap:3px;}
+    .meter-label{display:flex;justify-content:space-between;font-size:10px;letter-spacing:0.08em;color:var(--dim);}
+    .meter-track{height:7px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);}
+    .meter-fill{height:100%;width:0%;transition:width 0.12s linear;}
+    .meter-fill.det{background:linear-gradient(90deg,#ff3355,#ffb800);}
+    .meter-fill.chaos{background:linear-gradient(90deg,#00f0ff,#ff2a85);}
+    .meter-fill.storm{background:linear-gradient(90deg,#00ff88,#00f0ff);}
+    .meter-fill.storm.ready{background:var(--green);}
+
+    #caption{max-width:70%;}
+    #hint{white-space:nowrap;}
+
+    .storm-btn{
+      position:fixed;right:16px;bottom:70px;z-index:6;
+      padding:12px 16px;border-radius:50px;
+      background:rgba(0,255,136,0.14);border:1px solid var(--green);color:var(--green);
+      box-shadow:0 0 22px rgba(0,255,136,0.25);
+      font-size:12px;letter-spacing:0.08em;
+      pointer-events:auto;font-family:inherit;font-weight:700;cursor:pointer;
+    }
+    .storm-btn:disabled{opacity:0.35;cursor:not-allowed;box-shadow:none;}
+
+    .screen{
+      position:fixed;inset:0;z-index:20;display:none;
+      align-items:center;justify-content:center;padding:24px;
+      background:rgba(5,6,11,0.86);backdrop-filter:blur(10px);
+    }
+    .screen.open{display:flex;}
+    .card{
+      width:100%;max-width:660px;border:1px solid rgba(0,240,255,0.35);
+      background:linear-gradient(180deg,rgba(18,23,38,0.98),rgba(10,12,20,0.98));
+      border-radius:14px;padding:28px 30px;box-shadow:0 0 48px rgba(0,240,255,0.15);
+      text-align:left;max-height:92vh;overflow:auto;
+    }
+    .card .badge{
+      display:inline-block;font-size:10px;letter-spacing:0.14em;padding:3px 8px;border-radius:4px;
+      background:rgba(255,42,133,0.16);border:1px solid var(--pink);color:var(--pink);margin-bottom:14px;
+    }
+    .card h1{font-size:26px;letter-spacing:0.04em;margin-bottom:6px;line-height:1.15;}
+    .card h1 span{color:var(--red);}
+    .card .sub{color:var(--dim);font-size:12px;margin-bottom:18px;letter-spacing:0.06em;}
+    .card p{font-size:13px;line-height:1.6;color:#cfd8e8;margin-bottom:14px;}
+    .card ul{list-style:none;margin:0 0 18px;padding:0;}
+    .card li{font-size:12.5px;line-height:1.5;padding:5px 0 5px 16px;position:relative;color:#cfd8e8;}
+    .card li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+    .card .keys{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px;}
+    .card .key{
+      font-size:11px;padding:5px 9px;border-radius:5px;
+      border:1px solid rgba(0,240,255,0.35);background:rgba(0,240,255,0.06);color:var(--cyan);
+    }
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+    button{
+      font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0.06em;
+      padding:11px 18px;border-radius:8px;cursor:pointer;border:1px solid rgba(0,240,255,0.4);
+      background:rgba(0,240,255,0.08);color:var(--cyan);transition:all 0.2s ease;
+    }
+    button:hover{background:rgba(0,240,255,0.2);box-shadow:0 0 18px rgba(0,240,255,0.25);}
+    button.primary{background:rgba(0,255,136,0.14);border-color:var(--green);color:var(--green);}
+    button.primary:hover{background:var(--green);color:#04120a;box-shadow:0 0 22px rgba(0,255,136,0.35);}
+    button.pink{background:rgba(255,42,133,0.14);border-color:var(--pink);color:#ff7eb6;}
+    button.pink:hover{background:var(--pink);color:#fff;}
+
+    .stat-row{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:18px;}
+    .stat{font-size:11px;color:var(--dim);letter-spacing:0.08em;}
+    .stat b{display:block;font-size:20px;color:#fff;letter-spacing:0;}
+
+    @media (max-width:640px){
+      #hud-meters{max-width:calc(100% - 28px);}
+      #hint{display:none;}
+      #caption{max-width:100%;font-size:10px;}
+      .card h1{font-size:21px;}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud-top" class="hud">
+    <div class="hud-item">
+      <span class="label">TRUST</span>
+      <span id="hud-trust" class="val">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="label">SHIELDS</span>
+      <span id="hud-shields" class="val">🛡🛡🛡</span>
+    </div>
+    <div class="hud-item">
+      <span class="label">SECTOR</span>
+      <span id="hud-level" class="val">01 // ASCENT</span>
+    </div>
+    <div class="hud-item">
+      <span class="label">INTEL</span>
+      <span id="hud-intel" class="val">0 / 0</span>
+    </div>
+  </div>
+
+  <div id="hud-meters" class="hud">
+    <div class="meter">
+      <div class="meter-label"><span>DETECTION</span><span id="det-val">0%</span></div>
+      <div class="meter-track"><div id="det-bar" class="meter-fill det"></div></div>
+    </div>
+    <div class="meter">
+      <div class="meter-label"><span>CHAOS INTENSITY</span><span id="chaos-val">0%</span></div>
+      <div class="meter-track"><div id="chaos-bar" class="meter-fill chaos"></div></div>
+    </div>
+    <div class="meter">
+      <div class="meter-label"><span>BREAD STORM</span><span id="storm-val">READY</span></div>
+      <div class="meter-track"><div id="storm-bar" class="meter-fill storm ready"></div></div>
+    </div>
+  </div>
+
+  <button id="btn-storm" class="storm-btn">🕊 BREAD STORM</button>
+
+  <div id="hud-bottom" class="hud">
+    <div id="caption">@RedRidingCoat: I walk these streets, but I'm never alone. #X42 #StPauliWE #DoveWhisperer</div>
+    <div id="hint">WASD / ARROWS = MOVE • SPACE = BREAD STORM</div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="screen-start" class="screen open">
+    <div class="card">
+      <span class="badge">X42 // ST. PAULI WE // MINIGAME</span>
+      <h1>RED STREET HOOD <span>// DOVE WHISPERER</span></h1>
+      <div class="sub">A next-generation urban activist RPG — St. Pauli, Hamburg</div>
+      <p>
+        You are the <strong>Red Riding Coat</strong>: covert urban messenger.
+        Carry anti-surveillance intel across corporate-occupied zones.
+        The city's pigeons remember kindness.
+      </p>
+      <ul>
+        <li><strong>Collect all intel packets</strong> (cyan diamonds) to clear a sector.</li>
+        <li><strong>Avoid the red vision cones</strong> — detection fills fast.</li>
+        <li><strong>SPACE</strong> or the storm button releases <strong>BREAD STORM</strong> — blinds cameras inside the neon radius.</li>
+        <li><strong>Shields</strong> absorb detection hits. Lose all three → connection lost.</li>
+      </ul>
+      <div class="keys">
+        <span class="key">WASD / ARROWS = MOVE</span>
+        <span class="key">SPACE = BREAD STORM</span>
+        <span class="key">TOUCH = DRAG TO MOVE</span>
+      </div>
+      <div class="btn-row">
+        <button class="primary" id="btn-start">▶ START TRANSMISSION</button>
+        <button class="pink" id="btn-start-download">⬇ DOWNLOAD PRESENTATION (PDF)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- END SCREEN -->
+  <div id="screen-end" class="screen">
+    <div class="card">
+      <span class="badge">X42 // TRANSMISSION END</span>
+      <h1 id="end-title">TRANSMISSION SECURED <span>// SOLIDARITY FOREVER</span></h1>
+      <div class="sub" id="end-sub"></div>
+      <div class="stat-row" id="end-stats"></div>
+      <div class="btn-row">
+        <button class="primary" id="btn-end-restart">PLAY AGAIN</button>
+        <button class="pink" id="btn-end-download">⬇ DOWNLOAD RED STREET HOOD PRESENTATION (PDF)</button>
+        <button id="btn-end-close">BACK TO MAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /* ===========================================================================
+     RED STREET HOOD // DOVE WHISPERER — X42 MINIGAME
+     ---------------------------------------------------------------------------
+     // =========================================================================
+     //  DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+     // =========================================================================
+     //  Lege die Präsentation als PDF ab:
+     //    A) eine Ebene über diesem Ordner:  ../Red-Street-Hood-Presentation.pdf
+     //       (empfohlen — Datei liegt im Repo-Root neben der Haupt-index.html)
+     //    B) oder direkt neben dieser Datei: ./Red-Street-Hood-Presentation.pdf
+     //
+     //  Die Konstante PRESENTATION_PDF_URL unten steuert den Download-Button
+     //  auf dem Start- und Endscreen.
+     //
+     //  In der Hauptseite (index.html) zeigt derselbe Link den Download im
+     //  BUNNYX-MINIGAME-SLOT an.
+     // =========================================================================
+     =========================================================================== */
+
+  const PRESENTATION_PDF_URL = '../Red-Street-Hood-Presentation.pdf';
+
+  /* ----------------------------- HELPERS ----------------------------- */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function roundRect(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  /* ----------------------------- CANVAS ----------------------------- */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  let DPR = 1;
+  let W = 0;
+  let H = 0;
+  let BOUNDS = { x0: 0, y0: 0, x1: 0, y1: 0 };
+
+  /* ----------------------------- GAME STATE ----------------------------- */
+  const STORM_DURATION = 4.5;
+  const STORM_COOLDOWN = 12.0;
+  const STORM_RADIUS = 230;
+
+  const game = {
+    running: false,
+    over: false,
+    win: false,
+    levelIndex: -1,
+    trust: 0,
+    shields: 3,
+    maxShields: 3,
+    intel: 0,
+    intelTotal: 0,
+    detection: 0,
+    stormTimer: 0,
+    stormCooldown: 0,
+  };
+
+  const player = { x: 0, y: 0, r: 15 };
+  let cameras = [];
+  let intel = [];
+  let doves = [];
+  let signs = [];
+  let keys = {};
+  let pointer = { active: false, x: 0, y: 0 };
+  let shake = 0;
+  let flash = 0;
+  let T = 0;
+
+  /* ----------------------------- LEVELS ----------------------------- */
+  const LEVELS = [
+    {
+      title: '01 // ASCENT',
+      sub: 'Reeperbahn Checkpoint',
+      cameras: [
+        { x: 0.18, y: 0.22, rot: 0.55, fov: 0.75, range: 0.42 },
+        { x: 0.80, y: 0.72, rot: -0.45, fov: 0.75, range: 0.42 },
+        { x: 0.50, y: 0.50, rot: 0.25, fov: 0.55, range: 0.30, drift: 0.10, driftSpeed: 0.8 },
+      ],
+      intel: [
+        { x: 0.12, y: 0.80 },
+        { x: 0.50, y: 0.12 },
+        { x: 0.86, y: 0.30 },
+      ],
+    },
+    {
+      title: '02 // TERMINAL',
+      sub: 'Hauptbahnhof Dead-Drop',
+      cameras: [
+        { x: 0.15, y: 0.20, rot: 0.70, fov: 0.80, range: 0.45 },
+        { x: 0.85, y: 0.25, rot: -0.70, fov: 0.80, range: 0.45 },
+        { x: 0.50, y: 0.78, rot: 0.35, fov: 0.65, range: 0.40, drift: 0.12, driftSpeed: 1.0 },
+        { x: 0.30, y: 0.55, rot: -0.90, fov: 0.50, range: 0.30 },
+      ],
+      intel: [
+        { x: 0.10, y: 0.55 },
+        { x: 0.45, y: 0.10 },
+        { x: 0.90, y: 0.55 },
+        { x: 0.55, y: 0.90 },
+      ],
+    },
+    {
+      title: '03 // NEON RUNNER',
+      sub: 'Reeperbahn // Final Transmission',
+      cameras: [
+        { x: 0.12, y: 0.18, rot: 0.90, fov: 0.90, range: 0.50 },
+        { x: 0.88, y: 0.18, rot: -0.90, fov: 0.90, range: 0.50 },
+        { x: 0.50, y: 0.85, rot: 0.60, fov: 0.80, range: 0.45, drift: 0.15, driftSpeed: 1.2 },
+        { x: 0.25, y: 0.55, rot: -1.20, fov: 0.55, range: 0.32 },
+        { x: 0.75, y: 0.55, rot: 1.20, fov: 0.55, range: 0.32 },
+      ],
+      intel: [
+        { x: 0.08, y: 0.60 },
+        { x: 0.30, y: 0.10 },
+        { x: 0.50, y: 0.45 },
+        { x: 0.72, y: 0.10 },
+        { x: 0.92, y: 0.60 },
+      ],
+    },
+  ];
+
+  /* ----------------------------- LAYOUT ----------------------------- */
+  function computeBounds() {
+    const padX = Math.min(90, W * 0.12);
+    const padTop = 150;
+    const padBottom = 80;
+    BOUNDS = {
+      x0: padX,
+      y0: padTop,
+      x1: W - padX,
+      y1: H - padBottom,
+    };
+  }
+
+  function normToPx(p) {
+    return {
+      x: BOUNDS.x0 + p.x * (BOUNDS.x1 - BOUNDS.x0),
+      y: BOUNDS.y0 + p.y * (BOUNDS.y1 - BOUNDS.y0),
+    };
+  }
+
+  function buildSigns() {
+    signs = [];
+    for (let i = 0; i < 8; i++) {
+      signs.push({
+        x: rand(-40, W - 40),
+        y: rand(H * 0.05, H * 0.75),
+        w: rand(40, 200),
+        h: rand(5, 12),
+        hue: Math.random() < 0.5 ? 180 : 330,
+        phase: rand(0, TAU),
+        speed: rand(0.4, 1.8),
+      });
+    }
+  }
+
+  function layoutLevel(idx) {
+    game.levelIndex = idx;
+    const L = LEVELS[idx];
+    const span = Math.min(BOUNDS.x1 - BOUNDS.x0, BOUNDS.y1 - BOUNDS.y0);
+
+    cameras = L.cameras.map((c) => {
+      const p = normToPx(c);
+      return {
+        baseX: p.x,
+        baseY: p.y,
+        x: p.x,
+        y: p.y,
+        angle: c.angle || 0,
+        rot: c.rot || 0,
+        fov: c.fov || 0.7,
+        range: (c.range || 0.4) * span,
+        drift: (c.drift || 0) * span,
+        driftSpeed: c.driftSpeed || 1,
+        phase: rand(0, TAU),
+        blinded: false,
+      };
+    });
+
+    intel = L.intel.map((i) => {
+      const p = normToPx(i);
+      return { x: p.x, y: p.y, r: 11, taken: false };
+    });
+
+    game.intel = 0;
+    game.intelTotal = intel.length;
+    game.detection = 0;
+
+    player.x = (BOUNDS.x0 + BOUNDS.x1) / 2;
+    player.y = BOUNDS.y1 - 40;
+
+    updateHUD();
+  }
+
+  /* ----------------------------- RESIZE ----------------------------- */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    computeBounds();
+    buildSigns();
+
+    if (game.levelIndex >= 0) {
+      layoutLevel(game.levelIndex);
+    } else {
+      player.x = W / 2;
+      player.y = H / 2;
+    }
+  }
+
+  /* ----------------------------- HUD ----------------------------- */
+  function updateHUD() {
+    document.getElementById('hud-trust').textContent = game.trust;
+    document.getElementById('hud-shields').textContent =
+      '🛡'.repeat(Math.max(0, game.shields)) || '—';
+
+    const L = LEVELS[game.levelIndex] || LEVELS[0];
+    document.getElementById('hud-level').textContent = L.title;
+    document.getElementById('hud-intel').textContent =
+      game.intel + ' / ' + game.intelTotal;
+
+    document.getElementById('det-bar').style.width = (game.detection * 100) + '%';
+    document.getElementById('det-val').textContent =
+      Math.round(game.detection * 100) + '%';
+
+    const chaos = clamp(
+      (game.intel / Math.max(1, game.intelTotal)) * 55 +
+        (game.stormTimer > 0 ? 45 : 0),
+      0,
+      100
+    );
+    document.getElementById('chaos-bar').style.width = chaos + '%';
+    document.getElementById('chaos-val').textContent = Math.round(chaos) + '%';
+
+    const stormBar = document.getElementById('storm-bar');
+    const stormVal = document.getElementById('storm-val');
+    const stormBtn = document.getElementById('btn-storm');
+
+    if (game.stormTimer > 0) {
+      stormBar.style.width = ((game.stormTimer / STORM_DURATION) * 100) + '%';
+      stormBar.classList.remove('ready');
+      stormVal.textContent = 'ACTIVE';
+      stormBtn.disabled = true;
+    } else if (game.stormCooldown > 0) {
+      stormBar.style.width =
+        ((1 - game.stormCooldown / STORM_COOLDOWN) * 100) + '%';
+      stormBar.classList.remove('ready');
+      stormVal.textContent = 'COOLDOWN ' + game.stormCooldown.toFixed(1) + 's';
+      stormBtn.disabled = true;
+    } else {
+      stormBar.style.width = '100%';
+      stormBar.classList.add('ready');
+      stormVal.textContent = 'READY';
+      stormBtn.disabled = false;
+    }
+  }
+
+  /* ----------------------------- BRIDGE ----------------------------- */
+  function syncBridge() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.X42_BRIDGE) {
+        window.parent.X42_BRIDGE.syncTrustToProtection(1);
+      }
+    } catch (e) {
+      /* sandboxed iframe – ignore */
+    }
+  }
+
+  function closeBridge() {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'X42_CLOSE_MINIGAME' }, '*');
+    } else {
+      window.location.href = '../index.html';
+    }
+  }
+
+  /* ----------------------------- STORM ----------------------------- */
+  function triggerStorm() {
+    if (!game.running || game.over) return;
+    if (game.stormCooldown > 0) return;
+
+    game.stormTimer = STORM_DURATION;
+    game.stormCooldown = STORM_COOLDOWN;
+
+    // small burst of doves
+    for (let i = 0; i < 6; i++) spawnDove();
+  }
+
+  /* ----------------------------- DOVES ----------------------------- */
+  function spawnDove() {
+    const a = rand(0, TAU);
+    doves.push({
+      x: player.x + Math.cos(a) * rand(40, 130),
+      y: player.y + Math.sin(a) * rand(40, 130),
+      angle: a,
+      rad: rand(35, 95),
+      speed: rand(0.8, 2.0) * (Math.random() < 0.5 ? 1 : -1),
+      wing: rand(0, TAU),
+    });
+  }
+
+  /* ----------------------------- DETECTION ----------------------------- */
+  function updateDetection(dt) {
+    let visible = false;
+
+    for (const cam of cameras) {
+      if (cam.blinded) continue;
+
+      const dx = player.x - cam.x;
+      const dy = player.y - cam.y;
+      const d = Math.hypot(dx, dy);
+      if (d > cam.range) continue;
+
+      let diff = Math.atan2(dy, dx) - cam.angle;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+
+      if (Math.abs(diff) < cam.fov / 2) {
+        visible = true;
+        break;
+      }
+    }
+
+    if (visible) {
+      game.detection += dt * 0.75;
+    } else {
+      game.detection -= dt * 0.7;
+    }
+
+    game.detection = clamp(game.detection, 0, 1);
+
+    if (game.detection >= 1) {
+      game.detection = 0;
+      hit();
+    }
+  }
+
+  function hit() {
+    game.shields--;
+    flash = 1;
+    shake = 0.6;
+
+    // reposition to a safer spot (center-bottom)
+    player.x = (BOUNDS.x0 + BOUNDS.x1) / 2;
+    player.y = BOUNDS.y1 - 30;
+
+    updateHUD();
+
+    if (game.shields <= 0) {
+      endGame(false);
+    }
+  }
+
+  /* ----------------------------- GAME FLOW ----------------------------- */
+  function startGame() {
+    game.running = true;
+    game.over = false;
+    game.win = false;
+
+    game.trust = 0;
+    game.shields = game.maxShields;
+    game.detection = 0;
+    game.stormTimer = 0;
+    game.stormCooldown = 0;
+
+    doves = [];
+    for (let i = 0; i < 6; i++) spawnDove();
+
+    layoutLevel(0);
+
+    document.getElementById('screen-start').classList.remove('open');
+    document.getElementById('screen-end').classList.remove('open');
+
+    updateHUD();
+  }
+
+  function nextLevel() {
+    const next = game.levelIndex + 1;
+    if (next >= LEVELS.length) {
+      endGame(true);
+    } else {
+      layoutLevel(next);
+      updateHUD();
+    }
+  }
+
+  function endGame(win) {
+    game.running = false;
+    game.over = true;
+    game.win = win;
+
+    const screen = document.getElementById('screen-end');
+    const title = document.getElementById('end-title');
+    const sub = document.getElementById('end-sub');
+    const stats = document.getElementById('end-stats');
+
+    if (win) {
+      title.innerHTML = 'TRANSMISSION SECURED <span>// SOLIDARITY FOREVER</span>';
+      sub.textContent = 'Red Street Hood — the city remembers kindness.';
+    } else {
+      title.innerHTML = 'CONNECTION LOST <span>// MASK THE MOVEMENT</span>';
+      sub.textContent = 'The cameras saw you. Regroup and try again.';
+    }
+
+    stats.innerHTML =
+      '<div class="stat">TRUST<b>' + game.trust + '</b></div>' +
+      '<div class="stat">INTEL<b>' + game.intel + '/' + game.intelTotal + '</b></div>' +
+      '<div class="stat">SHIELDS<b>' + Math.max(0, game.shields) + '</b></div>' +
+      '<div class="stat">SECTOR<b>' + (game.levelIndex + 1) + '</b></div>';
+
+    screen.classList.add('open');
+    updateHUD();
+  }
+
+  /* ----------------------------- UPDATE ----------------------------- */
+  function update(dt) {
+    // input
+    let ix = 0;
+    let iy = 0;
+
+    if (keys['w'] || keys['arrowup']) iy -= 1;
+    if (keys['s'] || keys['arrowdown']) iy += 1;
+    if (keys['a'] || keys['arrowleft']) ix -= 1;
+    if (keys['d'] || keys['arrowright']) ix += 1;
+
+    if (pointer.active) {
+      const dx = pointer.x - player.x;
+      const dy = pointer.y - player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 8) {
+        ix += dx / d;
+        iy += dy / d;
+      }
+    }
+
+    const m = Math.hypot(ix, iy);
+    if (m > 0) {
+      ix /= m;
+      iy /= m;
+    }
+
+    const speed = 300 * (game.stormTimer > 0 ? 1.25 : 1);
+    player.x += ix * speed * dt;
+    player.y += iy * speed * dt;
+
+    player.x = clamp(player.x, BOUNDS.x0, BOUNDS.x1);
+    player.y = clamp(player.y, BOUNDS.y0, BOUNDS.y1);
+
+    // cameras
+    for (const cam of cameras) {
+      cam.angle += cam.rot * dt;
+      cam.y = cam.baseY + Math.sin(T * cam.driftSpeed + cam.phase) * cam.drift;
+    }
+
+    // storm timers
+    if (game.stormTimer > 0) game.stormTimer -= dt;
+    if (game.stormCooldown > 0) game.stormCooldown -= dt;
+
+    // blind cameras inside storm
+    for (const cam of cameras) {
+      cam.blinded =
+        game.stormTimer > 0 &&
+        Math.hypot(cam.x - player.x, cam.y - player.y) < STORM_RADIUS;
+    }
+
+    // detection
+    updateDetection(dt);
+
+    // doves
+    const targetCount = clamp(4 + game.trust * 3, 4, 30);
+    while (doves.length < targetCount) spawnDove();
+    while (doves.length > targetCount) doves.pop();
+
+    for (const d of doves) {
+      d.angle += d.speed * dt * (game.stormTimer > 0 ? 2.4 : 1);
+      d.wing += dt * 14;
+
+      const rad = d.rad * (game.stormTimer > 0 ? 1.5 : 1);
+      const tx = player.x + Math.cos(d.angle) * rad;
+      const ty = player.y + Math.sin(d.angle) * rad;
+
+      d.x = lerp(d.x, tx, 1 - Math.exp(-7 * dt));
+      d.y = lerp(d.y, ty, 1 - Math.exp(-7 * dt));
+    }
+
+    // intel pickup
+    for (const it of intel) {
+      if (it.taken) continue;
+      if (Math.hypot(it.x - player.x, it.y - player.y) < player.r + it.r + 4) {
+        it.taken = true;
+        game.intel++;
+        game.trust++;
+        syncBridge();
+        updateHUD();
+      }
+    }
+
+    // level complete
+    if (game.intelTotal > 0 && game.intel >= game.intelTotal) {
+      if (game.levelIndex < LEVELS.length - 1) {
+        nextLevel();
+      } else {
+        endGame(true);
+      }
+    }
+  }
+
+  /* ----------------------------- DRAW ----------------------------- */
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0a0e1a');
+    g.addColorStop(0.5, '#080a14');
+    g.addColorStop(1, '#12081a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(0,240,255,0.05)';
+    ctx.lineWidth = 1;
+    const step = 72;
+    ctx.beginPath();
+    for (let x = 0; x < W; x += step) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+    }
+    for (let y = 0; y < H; y += step) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+
+    const vg = ctx.createRadialGradient(
+      W / 2,
+      H / 2,
+      Math.min(W, H) * 0.25,
+      W / 2,
+      H / 2,
+      Math.max(W, H) * 0.75
+    );
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.78)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawSigns() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const s of signs) {
+      const flick = 0.55 + 0.45 * Math.sin(T * s.speed + s.phase);
+      const alpha = 0.25 + flick * 0.55;
+      ctx.fillStyle =
+        s.hue === 180
+          ? 'rgba(0,240,255,' + alpha + ')'
+          : 'rgba(255,42,133,' + alpha + ')';
+      ctx.shadowColor = s.hue === 180 ? '#00f0ff' : '#ff2a85';
+      ctx.shadowBlur = 22;
+
+      roundRect(ctx, s.x, s.y, s.w, s.h, s.h / 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function drawIntel() {
+    for (const it of intel) {
+      if (it.taken) continue;
+
+      const pulse = 0.75 + 0.25 * Math.sin(T * 4 + it.x * 0.02);
+
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.rotate(T * 0.8);
+      ctx.shadowColor = '#00f0ff';
+      ctx.shadowBlur = 18;
+
+      ctx.fillStyle = 'rgba(0,240,255,' + pulse + ')';
+      ctx.beginPath();
+      ctx.moveTo(0, -it.r);
+      ctx.lineTo(it.r, 0);
+      ctx.lineTo(0, it.r);
+      ctx.lineTo(-it.r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(234,255,255,0.8)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  function drawStorm() {
+    if (game.stormTimer <= 0) return;
+
+    const p = game.stormTimer / STORM_DURATION;
+    const r = STORM_RADIUS * (0.75 + 0.25 * p);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    const g = ctx.createRadialGradient(
+      player.x,
+      player.y,
+      0,
+      player.x,
+      player.y,
+      r
+    );
+    g.addColorStop(0, 'rgba(0,240,255,0.42)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+    g.addColorStop(1, 'rgba(0,240,255,0)');
+
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, r, 0, TAU);
+    ctx.fill();
+
+    for (let i = 0; i < 3; i++) {
+      const rr = r * (0.4 + i * 0.22) + Math.sin(T * 6 + i) * 10;
+      ctx.strokeStyle = 'rgba(0,240,255,' + (0.35 - i * 0.09) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, rr, 0, TAU);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawCameras() {
+    for (const cam of cameras) {
+      const blinded = cam.blinded;
+
+      ctx.save();
+      const g = ctx.createRadialGradient(
+        cam.x,
+        cam.y,
+        0,
+        cam.x,
+        cam.y,
+        cam.range
+      );
+
+      if (blinded) {
+        g.addColorStop(0, 'rgba(120,150,170,0.30)');
+        g.addColorStop(1, 'rgba(120,150,170,0)');
+      } else {
+        g.addColorStop(0, 'rgba(255,51,85,0.42)');
+        g.addColorStop(1, 'rgba(255,51,85,0)');
+      }
+
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(cam.x, cam.y);
+      ctx.arc(
+        cam.x,
+        cam.y,
+        cam.range,
+        cam.angle - cam.fov / 2,
+        cam.angle + cam.fov / 2
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // body
+      ctx.save();
+      ctx.translate(cam.x, cam.y);
+      ctx.rotate(cam.angle);
+
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = blinded ? '#6b7b8c' : '#ff3355';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = blinded ? '#6b7b8c' : '#ff3355';
+      ctx.shadowBlur = 10;
+
+      roundRect(ctx, -11, -8, 22, 16, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(9, 0, 4, 0, TAU);
+      ctx.fillStyle = blinded ? '#6b7b8c' : '#ff3355';
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawDoves() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const d of doves) {
+      const flap = Math.sin(d.wing);
+
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.angle + Math.PI / 2);
+
+      ctx.fillStyle = 'rgba(234,246,255,0.95)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4, 2.4, 0, 0, TAU);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-5 - Math.abs(flap) * 2, -Math.abs(flap) * 5);
+      ctx.lineTo(-1, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(5 + Math.abs(flap) * 2, -Math.abs(flap) * 5);
+      ctx.lineTo(1, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawPlayer() {
+    const r = player.r;
+
+    // aura
+    const g = ctx.createRadialGradient(
+      player.x,
+      player.y,
+      0,
+      player.x,
+      player.y,
+      r * 3.5
+    );
+    g.addColorStop(0, 'rgba(255,42,133,0.28)');
+    g.addColorStop(1, 'rgba(255,42,133,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, r * 3.5, 0, TAU);
+    ctx.fill();
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // red coat
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.95, r * 0.85);
+    ctx.quadraticCurveTo(-r * 1.05, -r * 0.5, 0, -r * 1.15);
+    ctx.quadraticCurveTo(r * 1.05, -r * 0.5, r * 0.95, r * 0.85);
+    ctx.closePath();
+
+    const coat = ctx.createLinearGradient(0, -r, 0, r);
+    coat.addColorStop(0, '#ff2a85');
+    coat.addColorStop(1, '#a80037');
+    ctx.fillStyle = coat;
+    ctx.shadowColor = '#ff2a85';
+    ctx.shadowBlur = 18;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // hood
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.95, r * 0.55, Math.PI, 0);
+    ctx.fillStyle = '#8b0026';
+    ctx.fill();
+
+    // visor
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.58, r * 0.42, r * 0.18, 0, 0, TAU);
+    ctx.fillStyle = '#00f0ff';
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+  }
+
+  function draw(dt) {
+    ctx.save();
+
+    if (shake > 0) {
+      shake = Math.max(0, shake - dt * 2.5);
+      const s = shake * 10;
+      ctx.translate(rand(-s, s), rand(-s, s));
+    }
+
+    drawBackground();
+    drawSigns();
+    drawIntel();
+    drawStorm();
+    drawCameras();
+    drawDoves();
+    drawPlayer();
+
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(255,51,85,' + (flash * 0.35) + ')';
+      ctx.fillRect(-50, -50, W + 100, H + 100);
+      flash = Math.max(0, flash - dt * 3);
+    }
+
+    ctx.restore();
+  }
+
+  /* ----------------------------- LOOP ----------------------------- */
+  let lastTs = 0;
+
+  function loop(ts) {
+    requestAnimationFrame(loop);
+
+    if (!lastTs) lastTs = ts;
+    let dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    dt = Math.min(dt, 0.05);
+    T += dt;
+
+    if (game.running) {
+      update(dt);
+    }
+
+    draw(dt);
+    updateHUD();
+  }
+
+  /* ----------------------------- EVENTS ----------------------------- */
+  function bindEvents() {
+    window.addEventListener('resize', resize);
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        triggerStorm();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      pointer.active = true;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (pointer.active) {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+      }
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      pointer.active = false;
+    });
+
+    canvas.addEventListener('pointercancel', () => {
+      pointer.active = false;
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+
+    document.getElementById('btn-storm').addEventListener('click', () => {
+      triggerStorm();
+    });
+
+    document.getElementById('btn-end-restart').addEventListener('click', startGame);
+
+    document.getElementById('btn-end-close').addEventListener('click', closeBridge);
+
+    const download = () => {
+      const a = document.createElement('a');
+      a.href = PRESENTATION_PDF_URL;
+      a.download = 'Red-Street-Hood-Presentation.pdf';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    document.getElementById('btn-start-download').addEventListener('click', download);
+    document.getElementById('btn-end-download').addEventListener('click', download);
+  }
+
+  /* ----------------------------- INIT ----------------------------- */
+  function init() {
+    resize();
+    bindEvents();
+
+    // initial doves so the scene isn't empty
+    player.x = W / 2;
+    player.y = H / 2;
+    for (let i = 0; i < 8; i++) spawnDove();
+
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  init();
+  </script>
+</body>
+</html>
