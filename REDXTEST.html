@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>X42 // RED STREET HOOD — ST. PAULI WE OS</title>
+<style>
+:root{
+  --bg:#05060b; --cyan:#00f0ff; --pink:#ff2a85; --green:#00ff88;
+  --amber:#ffb800; --red:#ff3355; --txt:#e8edf5; --dim:#8b9bb4;
+  --glass:rgba(13,16,26,0.86); --border:rgba(0,240,255,0.28);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+  -webkit-font-smoothing:antialiased;user-select:none;touch-action:none;}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;}
+#bg{z-index:1;}
+#world{z-index:2;}
+#bg,#world{transition:filter 0.4s ease;}
+body.mirror #bg,body.mirror #world{filter:invert(0.85) hue-rotate(180deg) contrast(1.25);}
+body.mirror #hud,body.mirror #osx,body.mirror #modal,body.mirror #dialogue{
+  filter:invert(0.85) hue-rotate(180deg) contrast(1.25);}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;z-index:10;pointer-events:none;
+  padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;}
+.hud-pill{display:flex;align-items:center;gap:6px;background:var(--glass);
+  border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:11px;
+  backdrop-filter:blur(8px);pointer-events:auto;}
+.hud-pill .lbl{color:var(--cyan);letter-spacing:0.08em;}
+.hud-pill .val{font-weight:700;color:#fff;}
+.hud-btn{font-family:inherit;font-size:11px;font-weight:700;padding:6px 11px;border-radius:6px;
+  border:1px solid var(--border);background:var(--glass);color:var(--txt);cursor:pointer;
+  backdrop-filter:blur(8px);}
+.hud-btn:hover{border-color:var(--cyan);box-shadow:0 0 12px rgba(0,240,255,0.3);}
+.hud-btn.active{background:rgba(0,240,255,0.16);color:var(--cyan);}
+
+#prompt{position:fixed;left:50%;bottom:calc(33vh + 20px);transform:translateX(-50%);
+  z-index:11;background:rgba(5,6,11,0.94);border:1px solid var(--cyan);border-radius:8px;
+  padding:7px 14px;font-size:12px;color:var(--cyan);display:none;
+  box-shadow:0 0 22px rgba(0,240,255,0.25);letter-spacing:0.06em;pointer-events:none;}
+
+/* OS X Bottom Sheet */
+#osx{position:fixed;left:0;right:0;bottom:0;z-index:20;
+  height:66vh;max-height:75vh;
+  background:linear-gradient(180deg,rgba(10,13,22,0.97),rgba(5,6,11,0.98));
+  border-top:1px solid var(--cyan);border-radius:22px 22px 0 0;
+  box-shadow:0 -20px 60px rgba(0,240,255,0.15);
+  display:flex;flex-direction:column;
+  transition:transform 0.35s cubic-bezier(0.22,0.61,0.36,1),height 0.3s ease;
+  transform:translateY(0);}
+#osx.collapsed{transform:translateY(calc(100% - 54px));}
+#osx-handle{height:28px;display:flex;align-items:center;justify-content:center;cursor:grab;flex-shrink:0;}
+#osx-handle .grip{width:44px;height:4px;border-radius:2px;background:rgba(0,240,255,0.5);
+  box-shadow:0 0 10px var(--cyan);}
+#osx-header{display:flex;justify-content:space-between;align-items:center;padding:0 16px 8px;
+  flex-shrink:0;}
+.osx-status{display:flex;align-items:center;gap:10px;}
+.osx-time{font-size:12px;font-weight:700;color:#fff;letter-spacing:0.06em;}
+.osx-title{font-size:10px;color:var(--cyan);letter-spacing:0.12em;}
+.osx-actions{display:flex;gap:6px;}
+.osx-icon-btn{width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);
+  background:rgba(255,255,255,0.05);color:var(--txt);cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center;font-family:inherit;}
+.osx-icon-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+#osx-apps{padding:8px 16px;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:10px;flex-shrink:0;overflow-x:auto;}
+.osx-app{display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:10px 4px;border-radius:12px;cursor:pointer;border:1px solid rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.03);transition:all 0.2s;}
+.osx-app:hover{border-color:var(--cyan);background:rgba(0,240,255,0.08);
+  transform:translateY(-2px);}
+.osx-app-icon{width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(135deg,rgba(0,240,255,0.2),rgba(255,42,133,0.2));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  border:1px solid rgba(255,255,255,0.12);}
+.osx-app-name{font-size:9px;color:var(--dim);letter-spacing:0.08em;text-align:center;}
+
+#osx-view{flex:1;overflow-y:auto;padding:0 16px 16px;}
+#osx-view h3{font-size:11px;color:var(--cyan);letter-spacing:0.1em;margin-bottom:8px;
+  padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);}
+
+/* Modal */
+#modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  padding:14px;background:rgba(4,6,12,0.92);backdrop-filter:blur(14px);}
+#modal.open{display:flex;}
+.modal-window{width:100%;max-width:920px;height:88vh;background:#0d1019;
+  border:1px solid var(--cyan);border-radius:12px;display:flex;flex-direction:column;
+  overflow:hidden;box-shadow:0 0 44px rgba(0,240,255,0.18);}
+.modal-bar{padding:10px 16px;background:#121726;border-bottom:1px solid rgba(255,255,255,0.1);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.modal-bar strong{font-size:12px;letter-spacing:0.06em;color:var(--cyan);}
+.modal-body{flex:1;overflow-y:auto;padding:20px 24px;user-select:text;line-height:1.65;font-size:13.5px;}
+.modal-body h2{color:var(--cyan);font-size:18px;margin:18px 0 8px;
+  border-bottom:1px solid rgba(0,240,255,0.25);padding-bottom:4px;}
+.modal-body h2:first-child{margin-top:0;}
+.modal-body h3{color:#ff7eb6;font-size:14px;margin:14px 0 6px;}
+.modal-body p{margin-bottom:10px;color:#dbe3f0;}
+.modal-body ul{margin:0 0 12px 20px;color:#dbe3f0;}
+.modal-body li{margin-bottom:5px;}
+.modal-body code{color:var(--amber);background:rgba(0,0,0,0.4);padding:1px 5px;border-radius:3px;}
+
+/* Loloconsole internals */
+.lolo-drop{border:2px dashed rgba(0,240,255,0.45);border-radius:12px;padding:24px;
+  text-align:center;cursor:pointer;margin-bottom:14px;background:rgba(0,240,255,0.04);}
+.lolo-drop p{color:var(--cyan);font-size:13px;}
+.lolo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+.lolo-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px;overflow:hidden;position:relative;}
+.lolo-card .media{width:100%;height:140px;object-fit:cover;display:block;background:#000;}
+.lolo-card .meta{padding:7px 10px;font-size:10px;color:var(--dim);}
+.lolo-card .meta b{color:#fff;display:block;font-size:11px;margin-bottom:2px;}
+.lolo-card .badge{position:absolute;top:6px;left:6px;font-size:9px;padding:2px 6px;
+  border-radius:4px;background:rgba(0,0,0,0.75);color:var(--cyan);
+  border:1px solid rgba(0,240,255,0.4);}
+
+/* Dialogue */
+#dialogue{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:12px;pointer-events:auto;}
+#dialogue.open{display:block;}
+.dlg-box{max-width:860px;margin:0 auto;background:rgba(10,13,22,0.97);
+  border:1px solid var(--cyan);border-radius:12px;padding:14px 18px 12px;
+  box-shadow:0 0 40px rgba(0,240,255,0.2);}
+.dlg-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.dlg-portrait{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;font-size:20px;border:1px solid rgba(255,255,255,0.18);
+  background:rgba(255,255,255,0.04);flex-shrink:0;}
+.dlg-speaker{font-size:11px;letter-spacing:0.1em;color:var(--cyan);font-weight:700;}
+.dlg-text{font-size:13.5px;line-height:1.55;color:#e8edf5;min-height:42px;}
+.dlg-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
+.dlg-hint{font-size:10px;color:var(--dim);letter-spacing:0.08em;}
+.dlg-actions{display:flex;gap:8px;}
+.dlg-btn{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:0.05em;
+  padding:6px 12px;border-radius:6px;cursor:pointer;border:1px solid rgba(0,240,255,0.4);
+  background:rgba(0,240,255,0.08);color:var(--cyan);}
+.dlg-btn:hover{background:rgba(0,240,255,0.2);}
+.dlg-btn.live{border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.1);}
+.dlg-btn.live:hover{background:var(--green);color:#04120a;}
+
+/* Intro */
+#intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(5,6,11,0.94);backdrop-filter:blur(14px);}
+#intro.hidden{display:none;}
+.intro-card{width:100%;max-width:640px;border:1px solid rgba(0,240,255,0.35);
+  background:linear-gradient(180deg,rgba(18,23,38,0.98),rgba(10,12,20,0.98));
+  border-radius:14px;padding:26px 28px;box-shadow:0 0 48px rgba(0,240,255,0.18);
+  max-height:92vh;overflow:auto;}
+.intro-card .badge{display:inline-block;font-size:10px;letter-spacing:0.14em;padding:3px 8px;
+  border-radius:4px;background:rgba(255,42,133,0.16);border:1px solid var(--pink);
+  color:var(--pink);margin-bottom:12px;}
+.intro-card h1{font-size:24px;letter-spacing:0.04em;margin-bottom:6px;line-height:1.15;}
+.intro-card h1 span{color:var(--red);}
+.intro-card .sub{color:var(--dim);font-size:12px;margin-bottom:16px;letter-spacing:0.06em;}
+.intro-card p{font-size:12.5px;line-height:1.6;color:#cfd8e8;margin-bottom:12px;}
+.intro-card ul{list-style:none;margin:0 0 16px;padding:0;}
+.intro-card li{font-size:12px;line-height:1.5;padding:4px 0 4px 16px;position:relative;color:#cfd8e8;}
+.intro-card li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+.btn{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0.06em;
+  padding:10px 16px;border-radius:8px;cursor:pointer;border:1px solid rgba(0,240,255,0.4);
+  background:rgba(0,240,255,0.08);color:var(--cyan);transition:all 0.2s;}
+.btn:hover{background:rgba(0,240,255,0.2);box-shadow:0 0 18px rgba(0,240,255,0.25);}
+.btn.primary{background:rgba(0,255,136,0.14);border-color:var(--green);color:var(--green);}
+.btn.primary:hover{background:var(--green);color:#04120a;}
+.btn.pink{background:rgba(255,42,133,0.14);border-color:var(--pink);color:#ff7eb6;}
+.btn.pink:hover{background:var(--pink);color:#fff;}
+
+/* Cards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
+.card-item{aspect-ratio:2/3;border-radius:10px;padding:12px 8px;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  text-align:center;position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.15);
+  background:linear-gradient(180deg,rgba(20,24,40,0.9),rgba(5,8,15,0.95));}
+.card-item.locked{opacity:0.35;}
+.card-item .card-icon{font-size:36px;filter:drop-shadow(0 0 12px currentColor);}
+.card-item .card-name{font-size:9px;letter-spacing:0.08em;font-weight:700;margin-top:6px;}
+.card-item .card-sub{font-size:8px;color:var(--dim);letter-spacing:0.05em;}
+
+/* Slot preview */
+.slot-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px;overflow:hidden;margin-bottom:10px;}
+.slot-card iframe{width:100%;height:220px;border:none;display:block;}
+.slot-card .meta{padding:8px 12px;font-size:11px;color:var(--dim);
+  display:flex;justify-content:space-between;align-items:center;}
+
+/* Mobile */
+@media (max-width:640px){
+  #osx{height:66vh;}
+  #osx-apps{grid-template-columns:repeat(4,1fr);}
+  .osx-app-icon{width:38px;height:38px;font-size:18px;}
+  .intro-card h1{font-size:19px;}
+  #prompt{bottom:calc(33vh + 16px);font-size:11px;}
+  .hud-pill{padding:4px 8px;font-size:10px;}
+  .modal-window{height:92vh;}
+}
+@media (min-width:860px){
+  #osx{left:auto;right:16px;bottom:16px;width:420px;height:auto;max-height:60vh;
+    border-radius:22px;border:1px solid var(--cyan);}
+  #osx.collapsed{transform:translateY(calc(100% - 50px));}
+  #prompt{bottom:16px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<canvas id="world"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <div class="hud-pill"><span class="lbl">LOC</span><span id="hud-loc" class="val">Reeperbahn</span></div>
+    <div class="hud-pill"><span class="lbl">INTEL</span><span id="hud-intel" class="val">0/8</span></div>
+    <div class="hud-pill"><span class="lbl">TRUST</span><span id="hud-trust" class="val">0</span></div>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <button class="hud-btn" id="btn-hud-mirror">◐ MIRROR</button>
+    <button class="hud-btn active" id="btn-hud-os">◫ OS</button>
+  </div>
+</div>
+
+<div id="prompt">[E] INTERAGIEREN</div>
+
+<!-- OS X BOTTOM SHEET -->
+<div id="osx">
+  <div id="osx-handle"><div class="grip"></div></div>
+  <div id="osx-header">
+    <div class="osx-status">
+      <span class="osx-time" id="osx-time">--:--</span>
+      <span class="osx-title">RED STREET OS</span>
+    </div>
+    <div class="osx-actions">
+      <button class="osx-icon-btn" id="osx-min">—</button>
+    </div>
+  </div>
+  <div id="osx-apps"></div>
+  <div id="osx-view"></div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong id="modal-title">—</strong>
+      <div class="modal-buttons">
+        <button class="osx-icon-btn" id="modal-close">✕</button>
+      </div>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- DIALOGUE -->
+<div id="dialogue">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <div id="dlg-portrait" class="dlg-portrait">🐰</div>
+      <div id="dlg-speaker" class="dlg-speaker">SPEAKER</div>
+    </div>
+    <div id="dlg-text" class="dlg-text"></div>
+    <div class="dlg-foot">
+      <span class="dlg-hint">E / SPACE / KLICK</span>
+      <div class="dlg-actions">
+        <button id="dlg-live" class="dlg-btn live">🎙 LIVE</button>
+        <button id="dlg-next" class="dlg-btn">WEITER ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-card">
+    <span class="badge">X42 // ST. PAULI WE // OS v1.0</span>
+    <h1>RED STREET HOOD <span>// DOVE WHISPERER</span></h1>
+    <div class="sub">2.5D JRPG · Medien-Labor · GitHub-Bibliothek · Dystopie-Spiegel</div>
+    <p>Willkommen im OS. Das untere Panel ist dein Telefon (GTA-Vibe). Das obere ist die Welt. Bewege dich, sprich mit Menschen, lies Poster und Terminals, sammle Intel, öffne Apps.</p>
+    <ul>
+      <li><strong>WASD / Pfeile</strong> bewegen · <strong>E / Space</strong> interagieren</li>
+      <li><strong>OS-Panel</strong> unten: Apps öffnen (Lolo, GitHub, Slots, Editor, Cards, Mirror, PDF)</li>
+      <li><strong>Dystopie-Spiegel</strong>: invertiert Farben + dreht Hue</li>
+      <li><strong>Loloconsole</strong>: Dateien reinziehen (Bild, Audio, Video, GLB, PDF, Text)</li>
+      <li><strong>GitHub</strong>: weltfriedenbtn + fremde User durchsuchen</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-start">▶ TRANSMISSION STARTEN</button>
+      <button class="btn pink" id="btn-pdf-intro">⬇ RED STREET HOOD PDF</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ===========================================================================
+   DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+   ---------------------------------------------------------------------------
+   Lege die PDF neben diese Datei: ./Red-Street-Hood-Presentation.pdf
+   (oder ../Red-Street-Hood-Presentation.pdf falls diese Datei im Unterordner liegt)
+   =========================================================================== */
+const PRESENTATION_PDF_URL = './Red-Street-Hood-Presentation.pdf';
+
+/* ===========================================================================
+   HELPERS
+   ========================================================================= */
+const TAU = Math.PI * 2;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const rand = (a,b)=>a+Math.random()*(b-a);
+
+/* ===========================================================================
+   DATA: MAPS (echte Standorte)
+   ========================================================================= */
+const MAPS = {
+  street: {
+    name: 'Reeperbahn // St. Pauli',
+    tiles: [
+      '########################################',
+      '#......................................#',
+      '#......................................#',
+      '#..######....######....######..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..#.D..#....#.D..#....#.D..#..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..######....######....######..........#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#...............................#####..#',
+      '#...............................#...#..#',
+      '#...............................#.D.#..#',
+      '#...............................#####..#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '########################################'
+    ],
+    exits: [
+      { x:5,  y:6,  to:'friesen',      toX:10, toY:12, label:'Friesenstraße 22 // Hammerbrook' },
+      { x:15, y:6,  to:'chau',         toX:12, toY:12, label:'Châu-und-Lân-Straße 6 // Moorfleet' },
+      { x:25, y:6,  to:'frauenzimmer', toX:12, toY:14, label:'FrauenZimmer // Hinrichsenstr. 4a' },
+      { x:34, y:16, to:'terminal',     toX:9,  toY:10, label:'X42 Network Terminal' }
+    ],
+    npcs: [
+      { id:'pigeon',  x:10, y:12, name:'Taubenpfleger',  color:'#ff88ee', icon:'🐦' },
+      { id:'musician',x:30, y:20, name:'Straßenmusiker', color:'#ffb800', icon:'🎸' },
+      { id:'activist',x:20, y:10, name:'Aktivistin',     color:'#00f0ff', icon:'✊' }
+    ],
+    objects: [
+      { id:'flyer_street',  x:2,  y:12, type:'flyer',  label:'Flyer // Red Street Hood',  icon:'📄', card:'flyer' },
+      { id:'poster_street', x:11, y:10, type:'poster', label:'Poster // Modul A–C',       icon:'📌', card:'modul_a' }
+    ],
+    decor: [
+      { x:3,  y:2, w:6, h:2, hue:180, text:'FRIESENSTR. 22 // S3' },
+      { x:13, y:2, w:6, h:2, hue:330, text:'CHÂU & LÂN // S21' },
+      { x:23, y:2, w:6, h:2, hue:180, text:'FRAUENZIMMER // U3' },
+      { x:32, y:13, w:5, h:2, hue:180, text:'X42 TERMINAL' }
+    ]
+  },
+  friesen: {
+    name: 'Friesenstraße 22 // Hammerbrook',
+    tiles: [
+      '####################','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','##########D#########'
+    ],
+    exits: [{ x:10, y:13, to:'street', toX:5, toY:7, label:'Zurück zur Reeperbahn' }],
+    npcs: [
+      { id:'mondhase_f', x:5,  y:6, name:'Mondhase',       color:'#00f0ff', icon:'🐰' },
+      { id:'sozial_f',   x:14, y:6, name:'Sozialarbeiter', color:'#ffb800', icon:'🧑‍💼' }
+    ],
+    objects: [
+      { id:'terminal_friesen', x:10, y:2, type:'terminal', label:'Computer // Fall 1', icon:'💻', card:'friesen' },
+      { id:'poster_friesen',   x:2,  y:4, type:'poster',   label:'Poster // Modul A',  icon:'📌', card:'modul_a' }
+    ],
+    decor: [
+      { x:3, y:10, w:3, h:1, hue:180, text:'BETT 400' },
+      { x:4, y:10, w:3, h:1, hue:180, text:'BETT 400' },
+      { x:5, y:10, w:3, h:1, hue:180, text:'BETT 400' }
+    ]
+  },
+  chau: {
+    name: 'Châu-und-Lân-Straße 6 // Moorfleet',
+    tiles: [
+      '########################','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','############D###########'
+    ],
+    exits: [{ x:12, y:13, to:'street', toX:15, toY:7, label:'Zurück zur Reeperbahn' }],
+    npcs: [
+      { id:'mondhase_h', x:8,  y:6, name:'Mondhase (Kollektiv)', color:'#00f0ff', icon:'🐰' },
+      { id:'security_h', x:16, y:6, name:'Sternenkatze // Security', color:'#00ff88', icon:'🐱' },
+      { id:'gedenken',   x:10, y:4, name:'Gedenken', color:'#ff3355', icon:'🕯' }
+    ],
+    objects: [
+      { id:'terminal_chau', x:12, y:2, type:'terminal', label:'Computer // Fall 3/4', icon:'💻', card:'chau' },
+      { id:'poster_chau',   x:2,  y:4, type:'poster',   label:'Poster // Modul B',  icon:'📌', card:'modul_b' },
+      { id:'gedenk_chau',   x:10, y:6, type:'terminal', label:'GEDENKEN // Halskestraße 1980', icon:'🕯', card:'chau' }
+    ],
+    decor: [
+      { x:4, y:10, w:3, h:1, hue:330, text:'BETT 300' },
+      { x:7, y:10, w:3, h:1, hue:330, text:'BETT 300' },
+      { x:10, y:10, w:3, h:1, hue:330, text:'BETT 300' }
+    ]
+  },
+  frauenzimmer: {
+    name: 'FrauenZimmer // Hinrichsenstr. 4a',
+    tiles: [
+      '########################','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '############D###########'
+    ],
+    exits: [{ x:12, y:15, to:'street', toX:25, toY:7, label:'Zurück zur Reeperbahn' }],
+    npcs: [
+      { id:'betreiberin_fz', x:8,  y:8, name:'Betreiberin FrauenZimmer', color:'#ff2a85', icon:'👩‍💼' },
+      { id:'bewohnerin_fz',  x:16, y:8, name:'Bewohnerin', color:'#00f0ff', icon:'🦸' }
+    ],
+    objects: [
+      { id:'terminal_fz', x:12, y:2, type:'terminal', label:'Computer // FrauenZimmer', icon:'💻', card:'frauenzimmer' },
+      { id:'flyer_fz',    x:2,  y:4, type:'flyer',    label:'Flyer // Red Street Hood PDF', icon:'📄', card:'flyer' }
+    ],
+    decor: [
+      { x:4,  y:12, w:3, h:1, hue:180, text:'ZIMMER 30' },
+      { x:8,  y:12, w:3, h:1, hue:180, text:'WOHNEN 20' },
+      { x:12, y:12, w:3, h:1, hue:180, text:'ZIMMER 30' }
+    ]
+  },
+  terminal: {
+    name: 'X42 Network Terminal',
+    tiles: [
+      '##################','#................#','#................#',
+      '#................#','#................#','#................#',
+      '#................#','#................#','#................#',
+      '#................#','#................#','#########D########'
+    ],
+    exits: [{ x:9, y:11, to:'street', toX:34, toY:17, label:'Zurück zur Reeperbahn' }],
+    npcs: [{ id:'prof_bunny', x:9, y:4, name:'Professor Bunny', color:'#00f0ff', icon:'🐰' }],
+    objects: [
+      { id:'main_terminal', x:9,  y:1, type:'terminal', label:'X42 Hauptterminal', icon:'🖥', card:'arendt' },
+      { id:'term_a',        x:3,  y:6, type:'terminal', label:'Modul A', icon:'💻', card:'modul_a' },
+      { id:'term_b',        x:15, y:6, type:'terminal', label:'Modul B', icon:'💻', card:'modul_b' },
+      { id:'term_c',        x:3,  y:9, type:'terminal', label:'Modul C', icon:'💻', card:'modul_c' },
+      { id:'transmit',      x:15, y:9, type:'terminal', label:'TRANSMIT', icon:'📡', card:'transmit' }
+    ],
+    decor: []
+  }
+};
+
+/* ===========================================================================
+   DATA: DIALOGUES
+   ========================================================================= */
+const DIALOGUES = {
+  pigeon: [
+    { speaker:'Taubenpfleger', icon:'🐦', text:'Die Tauben kennen dich, Red Riding Coat. Sie erinnern sich an jede Fütterung.' },
+    { speaker:'Taubenpfleger', icon:'🐦', text:'Sie sagen mir, wo die Kameras stehen. Und wo die Wölfe nachts patrouillieren.' },
+    { speaker:'Taubenpfleger', icon:'🐦', text:'Wenn du sie rufst, werden sie kommen. Bread Storm. Sie blenden die Optiken.' }
+  ],
+  musician: [
+    { speaker:'Straßenmusiker', icon:'🎸', text:'Ich spiele hier seit zwölf Jahren. Früher war die Reeperbahn laut. Heute ist sie stumm.' },
+    { speaker:'Straßenmusiker', icon:'🎸', text:'Die Leute gehen vorbei. Sie sehen nicht, wer auf der Straße schläft.' },
+    { speaker:'Straßenmusiker', icon:'🎸', text:'Aber du siehst sie. Das ist der Unterschied.' }
+  ],
+  activist: [
+    { speaker:'Aktivistin', icon:'✊', text:'Drei Shelter. Ein Terminal. Acht Intel. Dann kannst du transmit.' },
+    { speaker:'Aktivistin', icon:'✊', text:'Friesenstraße ist der Winternot. Châu-und-Lân die Großunterkunft. FrauenZimmer der Prototyp.' },
+    { speaker:'Aktivistin', icon:'✊', text:'Lies die Poster. Die Computer. Die Flyer. Alles ist da. Du musst nur hinsehen.' }
+  ],
+  mondhase_f: [
+    { speaker:'Mondhase', icon:'🐰', text:'Ich bin erst seit drei Tagen hier. Nachts höre ich die Wölfe.' },
+    { speaker:'Mondhase', icon:'🐰', text:'Die Tür lässt sich nicht abschließen. Ich traue mich nicht zu schlafen.' },
+    { speaker:'Mondhase', icon:'🐰', text:'Weißt du, ob meine Familie weiß, wo ich bin? Ich habe keine Möglichkeit, sie zu erreichen.' }
+  ],
+  sozial_f: [
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Wir tun, was wir können. Aber die Vorschriften...' },
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Ab der dritten Übernachtung müssen wir eine Sozialberatung machen. Viele gehen vorher.' },
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Ich weiß, dass das falsch ist. Aber ich bin nur ein Sachbearbeiter.' },
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Das ist Arendts „Herrschaft des Niemands“. Niemand ist schuld. Und alle.' }
+  ],
+  mondhase_h: [
+    { speaker:'Mondhase (Kollektiv)', icon:'🐰', text:'In der Großunterkunft ist es laut. Die Steinwölfe sind nachts unterwegs.' },
+    { speaker:'Mondhase (Kollektiv)', icon:'🐰', text:'Die Security macht nichts. Oder sie kann nicht.' },
+    { speaker:'Mondhase (Kollektiv)', icon:'🐰', text:'Ein eigenes Zimmer wäre alles. Nur ein abschließbarer Raum.' }
+  ],
+  security_h: [
+    { speaker:'Sternenkatze // Security', icon:'🐱', text:'Ich patrouilliere hier. Aber ich bin allein mit 80 Bewohnern.' },
+    { speaker:'Sternenkatze // Security', icon:'🐱', text:'Wenn ich eine Meldung mache, dauert es drei Tage, bis etwas passiert.' },
+    { speaker:'Sternenkatze // Security', icon:'🐱', text:'Die Garantenpflicht? Die liegt bei der Leitung, nicht bei mir.' }
+  ],
+  gedenken: [
+    { speaker:'Gedenktafel', icon:'🕯', text:'Am 24. August 1980 starben Đỗ Anh Lân und Nguyễn Ngọc Châu bei einem rassistischen Brandanschlag in der Halskestraße.' },
+    { speaker:'Gedenktafel', icon:'🕯', text:'Die Châu-und-Lân-Straße erinnert an sie. Die Stadt trägt ihre Namen.' },
+    { speaker:'Gedenktafel', icon:'🕯', text:'Aus dieser Geschichte kommt die Pflicht: Nie wieder. Für alle. Überall.' }
+  ],
+  betreiberin_fz: [
+    { speaker:'Betreiberin FrauenZimmer', icon:'👩‍💼', text:'30 Übernachtungsplätze. 20 Wohnplätze. Frauen, Mädchen, Kinder.' },
+    { speaker:'Betreiberin FrauenZimmer', icon:'👩‍💼', text:'Wir sind in Borgfelde, nahe U3 Lübecker Straße. Der Zugang ist geschützt.' },
+    { speaker:'Betreiberin FrauenZimmer', icon:'👩‍💼', text:'Aber wir sind nur ein Tropfen. Es gibt zu viele, die draußen bleiben.' }
+  ],
+  bewohnerin_fz: [
+    { speaker:'Bewohnerin', icon:'🦸', text:'Ich war drei Jahre auf der Straße. Jetzt habe ich ein Zimmer.' },
+    { speaker:'Bewohnerin', icon:'🦸', text:'Eine eigene Tür. Ein Schloss. Das ist alles, was ich brauchte.' },
+    { speaker:'Bewohnerin', icon:'🦸', text:'Die Menschen, die noch draußen sind — sie brauchen dasselbe. Keine Formulare. Eine Tür.' }
+  ],
+  prof_bunny: [
+    { speaker:'Professor Bunny', icon:'🐰', text:'Willkommen im X42-Netzwerk, Red Riding Coat.' },
+    { speaker:'Professor Bunny', icon:'🐰', text:'Hier sind alle Informationen. Das Konzeptbuch. Die Rechtsmodule.' },
+    { speaker:'Professor Bunny', icon:'🐰', text:'Wenn du bereit bist, transmit. Die Stadt wartet.' }
+  ]
+};
+
+/* ===========================================================================
+   DATA: INFO PANELS
+   ========================================================================= */
+const PANELS = {
+  flyer_street: { title:'FLYER // RED STREET HOOD', html:`<h2>RED STREET HOOD // ST. PAULI WE</h2><p><strong>Memory is resistance. Kindness is strength. Leave no neighbor behind.</strong></p><p>Dieses Flyer ist Teil der X42-Kampagne. Die vollständige Präsentation (PDF) findest du unten.</p><p><a class="btn pink" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="text-decoration:none;">⬇ RED STREET HOOD PRESENTATION (PDF)</a></p>` },
+  poster_street: { title:'POSTER // MODUL A–C', html:`<h2>DREI MODULE JE NACH GEFAHRENLAGE</h2><h3>Modul A // Verfassung & Menschenrechte</h3><p>Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · Art. 2 & 3 EMRK · Istanbul-Konvention</p><h3>Modul B // Persönliche Verantwortung im Amt</h3><p>§ 13 StGB (Beschützergarantenstellung) · § 221 StGB · § 323c StGB · § 839 BGB</p><h3>Modul C // Völkerstrafrecht</h3><p>§ 7 VStGB · §§ 3, 4 VStGB (Vorgesetztenverantwortlichkeit)</p>` },
+  terminal_friesen: { title:'TERMINAL // FRIESENSTRASSE 22', html:`<h2>Friesenstraße 22 // Hammerbrook</h2><p>400 Plätze. S-Bahn Hammerbrook (S3/S21). Winternotprogramm. Zugangshürden.</p><h3>Fall 1: Die Großunterkunft</h3><p>Ein gesundheitlich angeschlagener Mann wird nach einer Zwangsräumung in einer großen Sammelunterkunft untergebracht. Nachts kommt es zu Diebstählen, Lärm und Bedrohungen. Ohne abschließbare Tür flieht er aus Angst vor Gewalt bei Minusgraden zurück auf die Straße.</p><p><strong>Rechtliche Folge:</strong> Verletzung von Art. 1 Abs. 1, Art. 2 Abs. 2 GG (Modul A) sowie persönliche Garantenpflicht nach § 13 StGB bei Untätigkeit trotz Kenntnis (Modul B).</p><h3>Fall 2: Zugangshürde im Kälteschutz</h3><p>Verpflichtende Sozialberatungen und Identitätsprüfungen ab der dritten Übernachtung führen dazu, dass traumatisierte oder verängstigte Menschen den Kälteschutz meiden und draußen erfrieren. Verwaltungskontrolle darf niemals über dem Recht auf Leben (Art. 2 Abs. 2 Satz 1 GG) stehen.</p>` },
+  poster_friesen: { title:'POSTER // MODUL A', html:`<h2>MODUL A // VERFASSUNGS- & MENSCHENRECHTE</h2><ul><li><strong>Art. 1 Abs. 1 GG:</strong> Die Würde des Menschen ist unantastbar.</li><li><strong>Art. 2 Abs. 2 GG:</strong> Recht auf Leben und körperliche Unversehrtheit.</li><li><strong>Art. 20 Abs. 1 GG:</strong> Sozialstaatsprinzip.</li><li><strong>Art. 2 & 3 EMRK:</strong> Recht auf Leben, Verbot der Folter, Diskriminierungsverbot.</li><li><strong>Istanbul-Konvention:</strong> Schutz vor Gewalt gegen Frauen und häuslicher Gewalt.</li></ul>` },
+  terminal_chau: { title:'TERMINAL // CHÂU-UND-LÂN-STRASSE 6', html:`<h2>Châu-und-Lân-Straße 6 // Moorfleet</h2><p>300 Plätze. S-Bahn Moorfleet. Großunterkunft. Gedenkort Halskestraße 1980.</p><h2>Fall 3: Coercive Control und Fortsetzung der Kontrolle durch Ämter</h2><p>Betroffene nicht-körperlicher Zwangskontrolle (Evan Stark) scheitern an fehlenden Attesten, während starr geforderte Unterschriften oder unbegleitete Umgänge den Aufenthaltsort an den Täter verraten – ein Verstoß gegen die Istanbul-Konvention und Art. 2 Abs. 2 GG.</p><h2>Fall 4: Extremistische Strukturen in der Unterkunft</h2><p>Wenn organisierte extremistische oder kriminelle Gruppen andere Bewohner systematisch bedrohen, erpressen oder misshandeln und Leitungen trotz Meldung keine sofortige Trennung vollziehen, greifen neben der Garantenpflicht (§ 13 StGB) bei systematischer Duldung auch die Vorgesetztenverantwortlichkeit (§ 4 VStGB) und § 7 VStGB.</p>` },
+  poster_chau: { title:'POSTER // MODUL B', html:`<h2>MODUL B // PERSÖNLICHE VERANTWORTUNG IM AMT</h2><ul><li><strong>§ 13 StGB:</strong> Beschützergarantenstellung – wer es übernimmt, Gefahren abzuwehren, muss handeln.</li><li><strong>§ 221 StGB:</strong> Aussetzung.</li><li><strong>§ 323c StGB:</strong> Unterlassene Hilfeleistung.</li><li><strong>§ 839 BGB:</strong> Amtshaftung.</li></ul>` },
+  gedenk_chau: { title:'GEDENKEN // HALSKESTRASSE 1980', html:`<h2>GEDENKEN // HALSKESTRASSE 1980</h2><p>Am 24. August 1980 starben <strong>Đỗ Anh Lân</strong> und <strong>Nguyễn Ngọc Châu</strong> bei einem rassistischen Brandanschlag in der Halskestraße in Hamburg.</p><p>Die <strong>Châu-und-Lân-Straße</strong> in Moorfleet erinnert an sie. Die Stadt trägt ihre Namen.</p><p><em>Nie wieder. Für alle. Überall.</em></p>` },
+  terminal_fz: { title:'TERMINAL // FRAUENZIMMER', html:`<h2>FrauenZimmer // Hinrichsenstr. 4a // Borgfelde</h2><p>30 Übernachtungsplätze + 20 Wohnplätze. Frauen, Mädchen, Kinder. Nahe U3 Lübecker Straße.</p><h3>Konzept</h3><p>Geschützter Zugang, weibliches Personal, klare Regeln. Ein Ort, an dem Frauen zur Ruhe kommen können, ohne Angst vor Übergriffen.</p><h3>Was fehlt</h3><p>Mehr Plätze. Mehr Zimmer. Mehr Türen, die sich abschließen lassen. Weniger Formulare. Mehr Menschen, die ankommen dürfen.</p>` },
+  flyer_fz: { title:'FLYER // RED STREET HOOD PDF', html:`<h2>RED STREET HOOD // ST. PAULI WE</h2><p>Die vollständige Präsentation als PDF. Lade sie herunter und teile sie.</p><p><a class="btn pink" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="text-decoration:none;">⬇ RED STREET HOOD PRESENTATION (PDF)</a></p>` },
+  main_terminal: { title:'X42 HAUPTTERMINAL // KONZEPTBUCH', html:`
+    <h2>KONZEPTBUCH: VERWALTETE OHNMACHT</h2>
+    <p><strong>Wenn bürokratische Vorhänge Grundrechte aushöhlen – und wie wir das System sofort retten können.</strong></p>
+    <h2>Kapitel 1: Einleitung – Der unsichtbare Vorhang</h2>
+    <p>Deutschland gehört zu den wohlhabendsten, rechtlich am stärksten abgesicherten und administrativ am besten ausgestatteten Staaten der Welt. In der Realität – auf den Fluren großer Sammelunterkünfte, vor den Türen des Kälteschutzes oder in den Wartezimmern von Ämtern und Familiengerichten – erleben schutzbedürftige Menschen jedoch oft einen unsichtbaren Vorhang aus Zuständigkeiten, Formularpflichten und Zugangshürden.</p>
+    <h2>Kapitel 3: Theoretisches Fundament</h2>
+    <ul>
+      <li><strong>Hannah Arendt („Herrschaft des Niemands“ & „Gedankenlosigkeit“):</strong> Arbeitsteilige Bürokratien führen dazu, dass jeder nur Akten abarbeitet und niemand mehr Verantwortung für das menschliche Gesamtergebnis übernimmt.</li>
+      <li><strong>Evan Stark („Coercive Control“, 2007):</strong> Systematische Isolation, Überwachung und Abhängigkeit rauben Menschen ihre Autonomie; starre Behördenabläufe verlängern diese Ohnmacht.</li>
+      <li><strong>Historische Mahnung Hamburg-Langenhorn (1943–1945):</strong> Die Selektion von Patienten nach Aktenlage und die Todesmärsche mahnen dauerhaft: Nie wieder darf der Mensch zum bloßen Objekt von Verwaltung oder Nützlichkeit werden.</li>
+    </ul>
+    <h2>Kapitel 3.1: Arendt und die heutige Lage in Deutschland / Sachsen-Anhalt</h2>
+    <p><strong>Wichtige Abgrenzung:</strong> Eine Arendt’sche Analyse ist hier eine Strukturdiagnose, keine Gleichsetzung. Die Bundesrepublik ist ein demokratischer Rechtsstaat mit Gewaltenteilung, freien Wahlen und Grundrechten – kein totalitäres System. Arendts Begriffe helfen aber, administrative Blindheiten und Verantwortungsverluste präzise zu benennen.</p>
+    <h3>1. Bürokratie als „Herrschaft des Niemands“</h3>
+    <p>Wenn komplexe Antragsverfahren, Zuständigkeitsstreitigkeiten zwischen Sozialämtern, Justiz und Opferschutzstellen sowie starre Vorschriften dazu führen, dass Betroffene keine Hilfe erhalten, lässt sich oft kein einzelner Schuldiger ausmachen. Jeder Sachbearbeiter handelt „streng nach Vorschrift“. Genau das ist Arendts „Herrschaft des Niemands“: Verwaltung ohne sichtbaren Verantwortlichen. Aus „Gedankenlosigkeit“ im Alltag wird Schaden, obwohl niemand böse Absicht hat.</p>
+    <h3>2. Unsichtbarkeit von Armut und Opfern</h3>
+    <p>Arendt unterscheidet zwischen dem öffentlichen Raum, in dem Menschen als politische Subjekte sichtbar sind, und dem rein verwalteten Raum. Wer durch langwierige Opferschutzverfahren, Sozialentschädigungsrecht oder unzureichende soziale Sicherung zermürbt wird, verliert politische Handlungsfähigkeit. Extreme Armut und Ohnmacht schließen Menschen aus der gemeinsamen öffentlichen Welt aus. Der Staat schafft komplexe Gesetze, aber in der Praxis greifen sie wegen Personalmangel, hoher Hürden und Zuständigkeitschaos nicht.</p>
+    <h3>3. Regionale und geopolitische Spannungen – Deutschland / Sachsen-Anhalt</h3>
+    <p>In Bundesländern wie Sachsen-Anhalt wirken Strukturwandel, demografische Herausforderungen, Inflation, Energiepreise und Migrationsbewegungen zusammen. Eine Arendt’sche Analyse würde besonders auf die Erosion des Vertrauens in demokratische Institutionen blicken:</p>
+    <ul>
+      <li><strong>Ohnmacht und Politikverdrossenheit:</strong> Das Gefühl, einer übermächtigen und zugleich handlungsunfähig wirkenden Bürokratie ausgeliefert zu sein, kann demokratische Legitimation schwächen.</li>
+      <li><strong>Krisenmodus statt politischem Handeln:</strong> Wenn Politik und Verwaltung vor allem äußere Krisen „verwalten“, statt konkrete Missstände – fehlende Prävention, langsame Justiz, Armutsfolgen – sichtbar zu lösen, schwindet die Legitimation der Institutionen.</li>
+      <li><strong>Gefahr der Verschiebung:</strong> Nicht die Verwaltung selbst ist totalitär. Aber ein dauerhaftes Gefühl von „Niemand ist zuständig“ kann radikalen Vereinfachern Auftrieb geben. Die demokratische Antwort ist nicht weniger Verwaltung, sondern verantwortliche, sichtbare und menschenrechtsgebundene Verwaltung.</li>
+    </ul>
+    <h2>Kapitel 6: Prüf-Checkliste</h2>
+    <ul>
+      <li>1. Sofortiger, anonymer Schlafplatz in Kälte-/Notlage ohne Dokumentenzwang? (Art. 2 Abs. 2 GG)</li>
+      <li>2. Abschließbarer Rückzugsraum und 24/7-Sicherheit? (Art. 1, 2 GG; § 13 StGB)</li>
+      <li>3. Sofortige räumliche Trennung bei extremistischen/gewalttätigen Gruppen? (Art. 3 EMRK; § 13 StGB; § 7 VStGB)</li>
+      <li>4. Sofortschutz bei Coercive Control auch ohne Attest/Polizeibericht? (Istanbul-Konvention; Art. 2 GG)</li>
+      <li>5. Automatische Datensperre gegen Täterabfragen? (Art. 31 Istanbul-Konv.; § 839 BGB)</li>
+      <li>6. Dienstanweisung gegen das Wegschicken („Nicht zuständig“)? (Art. 20 Abs. 1 GG)</li>
+      <li>7. 48-Stunden-Sofortvorschuss bei akuter Existenznot? (Art. 1 i.V.m. Art. 20 GG)</li>
+      <li>8. Belehrung aller Leitungen & Security über § 13 StGB Garantenpflicht?</li>
+      <li>9. Anonymer externer Beschwerdeweg (Ombudsstelle) vorhanden? (Art. 13 EMRK)</li>
+      <li>10. Volle Ausschöpfung vorhandener Mittel und Leerstände? (Verhältnismäßigkeitsprinzip)</li>
+    </ul>
+  ` },
+  term_a: { title:'MODUL A // GRUNDRECHTE', html:`<h2>MODUL A // VERFASSUNGS- & MENSCHENRECHTE</h2><ul><li><strong>Art. 1 Abs. 1 GG</strong></li><li><strong>Art. 2 Abs. 2 GG</strong></li><li><strong>Art. 20 Abs. 1 GG</strong></li><li><strong>Art. 2 & 3 EMRK</strong></li><li><strong>Istanbul-Konvention</strong></li></ul>` },
+  term_b: { title:'MODUL B // GARANTENPFLICHT', html:`<h2>MODUL B // PERSÖNLICHE VERANTWORTUNG</h2><ul><li><strong>§ 13 StGB</strong> – Beschützergarantenstellung</li><li><strong>§ 221 StGB</strong> – Aussetzung</li><li><strong>§ 323c StGB</strong> – Unterlassene Hilfeleistung</li><li><strong>§ 839 BGB</strong> – Amtshaftung</li></ul>` },
+  term_c: { title:'MODUL C // VÖLKERSTRAFRECHT', html:`<h2>MODUL C // VÖLKERSTRAFRECHT</h2><ul><li><strong>§ 7 VStGB</strong> – Verbrechen gegen die Menschlichkeit</li><li><strong>§§ 3, 4 VStGB</strong> – Vorgesetztenverantwortlichkeit</li></ul>` },
+  transmit: { title:'TRANSMIT // BERICHT', html:`<h2>TRANSMISSION</h2><p id="transmit-status">Prüfe Intel…</p>` }
+};
+
+/* ===========================================================================
+   DATA: CARDS
+   ========================================================================= */
+const CARDS = {
+  friesen:      { name:'FRIESENSTRASSE',  sub:'HAMMERBROOK // 400',  icon:'🏠', hue:180 },
+  chau:         { name:'CHÂU & LÂN',       sub:'MOORFLEET // 300',    icon:'🕯', hue:330 },
+  frauenzimmer: { name:'FRAUENZIMMER',     sub:'BORGFLEDE // 30+20',  icon:'🌸', hue:180 },
+  arendt:       { name:'ARENDT',           sub:'HERRSCHAFT NIEMAND',  icon:'📖', hue:300 },
+  stark:        { name:'STARK',            sub:'COERCIVE CONTROL',    icon:'⛓', hue:240 },
+  modul_a:      { name:'MODUL A',          sub:'GRUNDRECHTE',         icon:'⚖', hue:180 },
+  modul_b:      { name:'MODUL B',          sub:'GARANTENPFLICHT',     icon:'🔒', hue:30  },
+  modul_c:      { name:'MODUL C',          sub:'VÖLKERSTRAFRECHT',    icon:'🌍', hue:0   },
+  flyer:        { name:'FLYER',            sub:'RED STREET HOOD',     icon:'📄', hue:180 },
+  transmit:     { name:'TRANSMIT',         sub:'SOLIDARITY',          icon:'📡', hue:180 }
+};
+
+/* ===========================================================================
+   STATE
+   ========================================================================= */
+const state = {
+  screen:'intro',
+  mapId:'street',
+  map:null,
+  player:{ x:0, y:0, facing:'down', anim:0 },
+  camera:{ x:0, y:0 },
+  intel:new Set(),
+  intelTotal:8,
+  cards:new Set(),
+  trust:0,
+  dialogue:null,
+  dialogueIndex:0,
+  keys:{},
+  pointer:{ active:false, x:0, y:0 },
+  near:null,
+  mirror:false,
+  osOpen:true,
+  editMode:false,
+  editTile:'#'
+};
+
+/* ===========================================================================
+   THREE.JS DOPAMINE BACKGROUND
+   ========================================================================= */
+const Bg = {
+  canvas:document.getElementById('bg'),
+  renderer:null, scene:null, camera:null,
+  particles:null, grid:null, ring:null,
+  analyser:null, data:null,
+  T:0,
+  init() {
+    this.renderer = new THREE.WebGLRenderer({ canvas:this.canvas, antialias:false, alpha:true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x05060b, 0.03);
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 200);
+    this.camera.position.set(0, 4, 14);
+    this.camera.lookAt(0, 0, 0);
+
+    const grid = new THREE.GridHelper(80, 80, 0x00f0ff, 0x101828);
+    grid.position.y = -2;
+    this.scene.add(grid);
+    this.grid = grid;
+
+    // Particles
+    const count = 600;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i*3]   = (Math.random()-0.5) * 40;
+      pos[i*3+1] = Math.random() * 20 - 2;
+      pos[i*3+2] = (Math.random()-0.5) * 40;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({ color:0xff2a85, size:0.15, transparent:true, opacity:0.85 });
+    this.particles = new THREE.Points(geo, mat);
+    this.scene.add(this.particles);
+
+    // Ring
+    const ringGeo = new THREE.RingGeometry(3, 3.2, 64);
+    const ringMat = new THREE.MeshBasicMaterial({ color:0x00f0ff, side:THREE.DoubleSide, transparent:true, opacity:0.4 });
+    this.ring = new THREE.Mesh(ringGeo, ringMat);
+    this.ring.rotation.x = -Math.PI/2;
+    this.ring.position.y = -1.9;
+    this.scene.add(this.ring);
+
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize() {
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.camera.aspect = window.innerWidth/window.innerHeight;
+    this.camera.updateProjectionMatrix();
+  },
+  setAudio(analyser, data) {
+    this.analyser = analyser;
+    this.data = data;
+  },
+  tick(dt) {
+    this.T += dt;
+    this.particles.rotation.y = this.T * 0.04;
+    this.ring.rotation.z = this.T * 0.3;
+    const pulse = 0.5 + 0.5 * Math.sin(this.T * 1.5);
+    this.particles.material.opacity = 0.6 + pulse * 0.4;
+
+    if (this.analyser && this.data) {
+      this.analyser.getByteFrequencyData(this.data);
+      let sum = 0;
+      for (let i = 0; i < this.data.length; i++) sum += this.data[i];
+      const energy = sum / (this.data.length * 255);
+      this.particles.material.size = 0.15 + energy * 0.5;
+      this.ring.material.opacity = 0.3 + energy * 0.6;
+      this.ring.scale.setScalar(1 + energy * 0.5);
+    }
+
+    this.renderer.render(this.scene, this.camera);
+  }
+};
+
+/* ===========================================================================
+   JRPG WORLD
+   ========================================================================= */
+const TILE = 40;
+const WALL_H = 40;
+
+const World = {
+  canvas:document.getElementById('world'),
+  ctx:null,
+  W:0, H:0,
+  init() {
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    this.W = window.innerWidth;
+    this.H = window.innerHeight;
+    this.canvas.width = Math.floor(this.W * dpr);
+    this.canvas.height = Math.floor(this.H * dpr);
+    this.canvas.style.width = this.W + 'px';
+    this.canvas.style.height = this.H + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+  loadMap(id, sx, sy) {
+    const m = MAPS[id];
+    state.mapId = id;
+    state.map = {
+      ...m,
+      rows: m.tiles.length,
+      cols: m.tiles[0].length,
+      w: m.tiles[0].length * TILE,
+      h: m.tiles.length * TILE
+    };
+    state.player.x = sx * TILE + TILE/2;
+    state.player.y = sy * TILE + TILE/2;
+    state.near = null;
+    updateHUD();
+  },
+  tileAt(px, py) {
+    const tx = Math.floor(px / TILE);
+    const ty = Math.floor(py / TILE);
+    if (!state.map || ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return '#';
+    return state.map.tiles[ty][tx];
+  },
+  isWalkable(px, py) {
+    const r = 10;
+    const checks = [[px,py],[px-r,py],[px+r,py],[px,py-r],[px,py+r]];
+    for (const [x,y] of checks) if (this.tileAt(x,y) === '#') return false;
+    return true;
+  },
+  tick(dt) {
+    if (state.screen !== 'game') { this.draw(); return; }
+    if (state.dialogue || state.osOpen && false) { this.draw(); return; }
+
+    let ix = 0, iy = 0;
+    const k = state.keys;
+    if (k['w'] || k['arrowup'])    iy -= 1;
+    if (k['s'] || k['arrowdown'])  iy += 1;
+    if (k['a'] || k['arrowleft'])  ix -= 1;
+    if (k['d'] || k['arrowright']) ix += 1;
+
+    if (state.pointer.active) {
+      const dx = state.pointer.x - state.player.x;
+      const dy = state.pointer.y - state.player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 12) { ix += dx/d; iy += dy/d; }
+    }
+
+    const m = Math.hypot(ix, iy);
+    if (m > 0) {
+      ix /= m; iy /= m;
+      const speed = 190;
+      const nx = state.player.x + ix * speed * dt;
+      const ny = state.player.y + iy * speed * dt;
+      if (this.isWalkable(nx, state.player.y)) state.player.x = nx;
+      if (this.isWalkable(state.player.x, ny)) state.player.y = ny;
+      if (Math.abs(ix) > Math.abs(iy)) state.player.facing = ix > 0 ? 'right' : 'left';
+      else if (iy !== 0) state.player.facing = iy > 0 ? 'down' : 'up';
+      state.player.anim += dt * 10;
+    } else state.player.anim = 0;
+
+    const tx = Math.floor(state.player.x / TILE);
+    const ty = Math.floor(state.player.y / TILE);
+    const exit = state.map.exits.find(e => e.x === tx && e.y === ty);
+    if (exit) { this.loadMap(exit.to, exit.toX, exit.toY); return; }
+
+    state.near = null;
+    const range = 54;
+    for (const n of state.map.npcs) {
+      const nx = n.x * TILE + TILE/2, ny = n.y * TILE + TILE/2;
+      if (Math.hypot(nx - state.player.x, ny - state.player.y) < range) {
+        state.near = { type:'npc', data:n }; break;
+      }
+    }
+    if (!state.near) {
+      for (const o of state.map.objects) {
+        const ox = o.x * TILE + TILE/2, oy = o.y * TILE + TILE/2;
+        if (Math.hypot(ox - state.player.x, oy - state.player.y) < range) {
+          state.near = { type:'object', data:o }; break;
+        }
+      }
+    }
+
+    const halfW = this.W/2, halfH = this.H/2;
+    let cx = state.player.x - halfW, cy = state.player.y - halfH;
+    cx = clamp(cx, 0, Math.max(0, state.map.w - this.W));
+    cy = clamp(cy, 0, Math.max(0, state.map.h - this.H));
+    state.camera.x = cx; state.camera.y = cy;
+
+    const prompt = document.getElementById('prompt');
+    if (state.near) {
+      prompt.style.display = 'block';
+      if (state.near.type === 'npc') prompt.textContent = `[E] SPRECHEN // ${state.near.data.name}`;
+      else prompt.textContent = `[E] ÖFFNEN // ${state.near.data.label}`;
+    } else prompt.style.display = 'none';
+
+    this.draw();
+  },
+  draw() {
+    if (!state.map) return;
+    const ctx = this.ctx, W = this.W, H = this.H;
+    ctx.fillStyle = '#05060b';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(-state.camera.x, -state.camera.y);
+
+    // Floor tiles
+    for (let ty = 0; ty < state.map.rows; ty++) {
+      for (let tx = 0; tx < state.map.cols; tx++) {
+        const t = state.map.tiles[ty][tx];
+        const x = tx * TILE, y = ty * TILE;
+        if (t === '#') continue;
+        if (t === '.') { ctx.fillStyle = state.mapId === 'street' ? '#0c111c' : '#141a28'; ctx.fillRect(x, y, TILE, TILE); }
+        else if (t === 'D') { ctx.fillStyle = '#0c111c'; ctx.fillRect(x, y, TILE, TILE); ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 2; ctx.strokeRect(x+6, y-WALL_H+4, TILE-12, WALL_H+TILE-8); }
+        else { ctx.fillStyle = '#0c111c'; ctx.fillRect(x, y, TILE, TILE); }
+        ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+        ctx.strokeRect(x+0.5, y+0.5, TILE-1, TILE-1);
+      }
+    }
+
+    // Decor
+    if (state.map.decor) {
+      for (const d of state.map.decor) {
+        const x = d.x * TILE, y = d.y * TILE, w = d.w * TILE, h = d.h * TILE;
+        const col = d.hue === 180 ? '0,240,255' : '255,42,133';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = `rgba(${col},0.25)`;
+        ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 18;
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = `rgba(${col},0.9)`;
+        ctx.font = '10px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(d.text, x + w/2, y + h/2 + 3);
+        ctx.restore();
+      }
+    }
+
+    // Walls + sorted renderables
+    const renderables = [];
+    for (let ty = 0; ty < state.map.rows; ty++) {
+      for (let tx = 0; tx < state.map.cols; tx++) {
+        if (state.map.tiles[ty][tx] === '#') {
+          renderables.push({ y: (ty+1)*TILE, draw: () => {
+            const x = tx*TILE, y = ty*TILE;
+            ctx.fillStyle = state.mapId === 'street' ? '#1a2233' : '#1e2640';
+            ctx.fillRect(x, y-WALL_H, TILE, TILE);
+            ctx.fillStyle = state.mapId === 'street' ? '#0d1220' : '#121828';
+            ctx.fillRect(x, y-WALL_H+TILE, TILE, WALL_H);
+            ctx.fillStyle = 'rgba(0,240,255,0.35)';
+            ctx.fillRect(x, y-WALL_H, TILE, 2);
+          }});
+        }
+      }
+    }
+    for (const o of state.map.objects) {
+      renderables.push({ y: o.y*TILE+TILE, draw: () => drawObject(ctx, o, state, TAU) });
+    }
+    for (const n of state.map.npcs) {
+      renderables.push({ y: n.y*TILE+TILE/2+12, draw: () => drawNPC(ctx, n, state, state.near && state.near.type==='npc' && state.near.data.id===n.id) });
+    }
+    renderables.push({ y: state.player.y+12, draw: () => drawPlayer(ctx, state) });
+    renderables.sort((a,b) => a.y - b.y);
+    for (const r of renderables) r.draw();
+
+    ctx.restore();
+  }
+};
+
+/* ===========================================================================
+   JRPG DRAW HELPERS
+   ========================================================================= */
+function drawObject(ctx, o, state, TAU) {
+  const x = o.x*TILE+TILE/2, y = o.y*TILE+TILE/2;
+  const col = o.type==='terminal' ? '#00f0ff' : o.type==='flyer' ? '#ffb800' : '#ff2a85';
+  ctx.save();
+  ctx.fillStyle = 'rgba(13,16,26,0.95)';
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.shadowColor = col; ctx.shadowBlur = 12;
+  if (o.type === 'terminal') {
+    ctx.fillRect(x-14, y-20, 28, 32);
+    ctx.fillStyle = col; ctx.fillRect(x-10, y-16, 20, 14);
+  } else {
+    ctx.fillRect(x-12, y-18, 24, 28);
+    ctx.fillStyle = col; ctx.fillRect(x-8, y-14, 16, 18);
+  }
+  ctx.shadowBlur = 0;
+  ctx.font = '16px monospace'; ctx.textAlign = 'center';
+  ctx.fillText(o.icon, x, y-4);
+  ctx.font = '8px monospace'; ctx.fillStyle = col;
+  ctx.fillText(o.label.split('//')[0].trim().substring(0, 12), x, y+18);
+  ctx.restore();
+}
+function drawNPC(ctx, n, state, isNear) {
+  const x = n.x*TILE+TILE/2, y = n.y*TILE+TILE/2;
+  const bob = Math.sin(performance.now()*0.003 + n.x) * 1.5;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath(); ctx.ellipse(x, y+12, 12, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = n.color; ctx.shadowColor = n.color; ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(x-10, y+12+bob);
+  ctx.quadraticCurveTo(x-12, y-8+bob, x, y-16+bob);
+  ctx.quadraticCurveTo(x+12, y-8+bob, x+10, y+12+bob);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#e8edf5';
+  ctx.beginPath(); ctx.arc(x, y-18+bob, 7, 0, TAU); ctx.fill();
+  ctx.font = '12px monospace'; ctx.textAlign = 'center';
+  ctx.fillText(n.icon, x, y-14+bob);
+  ctx.font = '9px monospace'; ctx.fillStyle = n.color;
+  ctx.fillText(n.name.split('//')[0].split('(')[0].trim(), x, y-30+bob);
+  if (isNear) {
+    ctx.fillStyle = '#00f0ff';
+    ctx.beginPath(); ctx.moveTo(x, y-38); ctx.lineTo(x-5, y-46); ctx.lineTo(x+5, y-46); ctx.closePath(); ctx.fill();
+  }
+}
+function drawPlayer(ctx, state) {
+  const p = state.player, x = p.x, y = p.y;
+  const bob = Math.sin(p.anim) * 2;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath(); ctx.ellipse(x, y+12, 14, 6, 0, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y+bob);
+  // legs
+  ctx.fillStyle = '#3a0a14';
+  const legSwing = Math.sin(p.anim) * 4;
+  ctx.fillRect(-8, 4, 6, 10+legSwing);
+  ctx.fillRect(2, 4, 6, 10-legSwing);
+  // coat
+  const grad = ctx.createLinearGradient(0, -18, 0, 10);
+  grad.addColorStop(0, '#ff2a85'); grad.addColorStop(1, '#8b0026');
+  ctx.fillStyle = grad;
+  ctx.shadowColor = '#ff2a85'; ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(-12, 10);
+  ctx.quadraticCurveTo(-14, -10, 0, -20);
+  ctx.quadraticCurveTo(14, -10, 12, 10);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // hood
+  ctx.fillStyle = '#8b0026';
+  ctx.beginPath(); ctx.arc(0, -18, 8, Math.PI, 0); ctx.fill();
+  // visor
+  const visorX = p.facing==='left' ? -3 : p.facing==='right' ? 3 : 0;
+  const visorY = p.facing==='up' ? -22 : -16;
+  ctx.fillStyle = '#00f0ff'; ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 10;
+  if (p.facing === 'up') ctx.fillRect(-6, visorY, 12, 3);
+  else { ctx.beginPath(); ctx.ellipse(visorX, visorY, 5, 2.5, 0, 0, TAU); ctx.fill(); }
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+/* ===========================================================================
+   INTERACT
+   ========================================================================= */
+function interact() {
+  if (state.screen !== 'game' || !state.near) return;
+  if (state.near.type === 'npc') {
+    const n = state.near.data;
+    const lines = DIALOGUES[n.id];
+    if (!lines) return;
+    Dialogue.start(lines, n.id);
+  } else {
+    const o = state.near.data;
+    openModal(o.id);
+    if (o.card && !state.cards.has(o.card)) {
+      state.cards.add(o.card);
+      state.trust += 1;
+      updateHUD();
+      OS.render();
+    }
+    if (!state.intel.has(o.id) && o.type !== 'transmit') {
+      state.intel.add(o.id);
+      updateHUD();
+      syncBridge();
+    }
+  }
+}
+
+/* ===========================================================================
+   DIALOGUE
+   ========================================================================= */
+const Dialogue = {
+  start(lines, npcId) {
+    state.dialogue = { lines, index:0, npcId };
+    this.show();
+    document.getElementById('dialogue').classList.add('open');
+  },
+  show() {
+    const d = state.dialogue; if (!d) return;
+    const line = d.lines[d.index];
+    document.getElementById('dlg-speaker').textContent = line.speaker;
+    document.getElementById('dlg-portrait').textContent = line.icon;
+    document.getElementById('dlg-text').textContent = line.text;
+    document.getElementById('dlg-live').style.display = d.index === d.lines.length-1 ? 'inline-block' : 'none';
+  },
+  next() {
+    const d = state.dialogue; if (!d) return;
+    if (d.index < d.lines.length-1) { d.index++; this.show(); }
+    else this.close();
+  },
+  close() {
+    state.dialogue = null;
+    document.getElementById('dialogue').classList.remove('open');
+    state.screen = 'game';
+  },
+  live() {
+    const speaker = state.dialogue ? state.dialogue.lines[state.dialogue.index].speaker : 'Red Riding Coat';
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type:'X42_LIVE_TALK', speaker }, '*');
+      }
+    } catch(e) {}
+    alert('🎙 LIVE TALK\n\nSprecher: ' + speaker + '\n\nHook aktiv: postMessage({type:"X42_LIVE_TALK", speaker:"' + speaker + '"}) an Parent-Frame.\n\nBinde hier deine OS-X-Live-Talk-App an.');
+  }
+};
+
+/* ===========================================================================
+   MODAL
+   ========================================================================= */
+function openModal(id) {
+  const p = PANELS[id]; if (!p) return;
+  document.getElementById('modal-title').textContent = p.title;
+  document.getElementById('modal-body').innerHTML = p.html;
+  document.getElementById('modal').classList.add('open');
+  if (id === 'transmit') {
+    const s = document.getElementById('transmit-status');
+    if (state.intel.size >= state.intelTotal) {
+      s.innerHTML = '✅ Alle Intel gesammelt. Transmission bereit. <button class="btn primary" onclick="window.__x42_transmit()">▶ TRANSMIT NOW</button>';
+    } else {
+      s.innerHTML = `⚠ Intel: ${state.intel.size} / ${state.intelTotal}. Sammle alle Intel, bevor du transmitest.`;
+    }
+  }
+  // Lolo special
+  if (id === 'main_terminal') {
+    // check if lolo object exists
+  }
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+window.__x42_transmit = function() {
+  closeModal();
+  alert('📡 TRANSMISSION SECURED\n\nMemory is resistance.\nKindness is strength.\nLeave no neighbor behind.\n\n— Red Street Hood // St. Pauli WE');
+  state.trust += 5;
+  updateHUD();
+};
+
+/* ===========================================================================
+   HUD
+   ========================================================================= */
+function updateHUD() {
+  document.getElementById('hud-loc').textContent = state.map ? state.map.name.split('//')[0].trim() : '—';
+  document.getElementById('hud-intel').textContent = state.intel.size + ' / ' + state.intelTotal;
+  document.getElementById('hud-trust').textContent = state.trust;
+}
+
+/* ===========================================================================
+   OS X BOTTOM SHEET
+   ========================================================================= */
+const OS = {
+  el:document.getElementById('osx'),
+  appsEl:document.getElementById('osx-apps'),
+  viewEl:document.getElementById('osx-view'),
+  apps:[],
+  init() {
+    this.apps = [
+      { id:'world',  icon:'🗺',  name:'WELT',    action:() => this.collapse() },
+      { id:'lolo',   icon:'🧪',  name:'LOLO',    action:() => AppLolo.open() },
+      { id:'github', icon:'📚',  name:'GITHUB',  action:() => AppGitHub.open() },
+      { id:'slot',   icon:'🎮',  name:'SLOTS',   action:() => AppSlot.open() },
+      { id:'editor', icon:'✏️',  name:'EDITOR',  action:() => AppEditor.open() },
+      { id:'mirror', icon:'◐',   name:'MIRROR',  action:() => toggleMirror() },
+      { id:'cards',  icon:'🎴',  name:'CARDS',   action:() => AppCards.open() },
+      { id:'pdf',    icon:'📄',  name:'PDF',     action:() => downloadPDF() }
+    ];
+    this.render();
+    // time
+    const updTime = () => {
+      const d = new Date();
+      document.getElementById('osx-time').textContent =
+        String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    };
+    updTime();
+    setInterval(updTime, 30000);
+    // handle drag toggle
+    document.getElementById('osx-handle').addEventListener('click', () => this.toggle());
+    document.getElementById('osx-min').addEventListener('click', () => this.collapse());
+  },
+  render() {
+    this.appsEl.innerHTML = '';
+    for (const a of this.apps) {
+      const el = document.createElement('div');
+      el.className = 'osx-app';
+      el.innerHTML = `<div class="osx-app-icon">${a.icon}</div><div class="osx-app-name">${a.name}</div>`;
+      el.addEventListener('click', a.action);
+      this.appsEl.appendChild(el);
+    }
+  },
+  toggle() {
+    this.el.classList.toggle('collapsed');
+    state.osOpen = !this.el.classList.contains('collapsed');
+    document.getElementById('btn-hud-os').classList.toggle('active', state.osOpen);
+  },
+  collapse() {
+    this.el.classList.add('collapsed');
+    state.osOpen = false;
+    document.getElementById('btn-hud-os').classList.remove('active');
+  },
+  expand() {
+    this.el.classList.remove('collapsed');
+    state.osOpen = true;
+    document.getElementById('btn-hud-os').classList.add('active');
+  }
+};
+
+/* ===========================================================================
+   APP: LOLOCONSOLE
+   ========================================================================= */
+const AppLolo = {
+  files:[],
+  open() {
+    const html = `
+      <div class="lolo-drop" id="lolo-drop">
+        <p>📂 Dateien hierher ziehen oder klicken — Bilder · Audio · Video · GLB · PDF · Text</p>
+        <input type="file" id="lolo-file" multiple hidden />
+      </div>
+      <div class="lolo-grid" id="lolo-grid"></div>
+    `;
+    document.getElementById('modal-title').textContent = '🧪 LOLOCONSOLE // MEDIEN-LABOR';
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal').classList.add('open');
+
+    const drop = document.getElementById('lolo-drop');
+    const inp = document.getElementById('lolo-file');
+    drop.addEventListener('click', () => inp.click());
+    inp.addEventListener('change', (e) => this.add(e.target.files));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.style.borderColor = '#00ff88'; });
+    drop.addEventListener('dragleave', () => { drop.style.borderColor = 'rgba(0,240,255,0.45)'; });
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.style.borderColor = 'rgba(0,240,255,0.45)';
+      this.add(e.dataTransfer.files);
+    });
+    this.render();
+  },
+  add(files) {
+    for (const f of files) {
+      this.files.push({
+        name:f.name, type:f.type || this.guessType(f.name),
+        url:URL.createObjectURL(f), size:f.size
+      });
+    }
+    this.render();
+  },
+  guessType(name) {
+    const ext = name.split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp','heic','bmp'].includes(ext)) return 'image/' + ext;
+    if (['mp3','wav','ogg','m4a','aac','flac'].includes(ext)) return 'audio/' + ext;
+    if (['mp4','webm','mov','m4v'].includes(ext)) return 'video/' + ext;
+    if (['glb','gltf','vrm'].includes(ext)) return 'model/' + ext;
+    if (['pdf'].includes(ext)) return 'application/pdf';
+    if (['txt','md','json','js','css','html'].includes(ext)) return 'text/plain';
+    return 'application/octet-stream';
+  },
+  render() {
+    const grid = document.getElementById('lolo-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    if (!this.files.length) { grid.innerHTML = '<p style="color:#8b9bb4;font-size:12px;grid-column:1/-1;">Noch keine Dateien. Ziehe etwas rein.</p>'; return; }
+    for (const f of this.files) {
+      const card = document.createElement('div');
+      card.className = 'lolo-card';
+      card.innerHTML = `<div class="badge">${f.type.split('/')[0].toUpperCase()}</div>`;
+      let media;
+      if (f.type.startsWith('image/')) {
+        media = document.createElement('img');
+        media.className = 'media';
+        media.src = f.url;
+        media.style.filter = 'drop-shadow(0 0 12px rgba(0,240,255,0.4))';
+        media.addEventListener('click', (e) => {
+          const rect = media.getBoundingClientRect();
+          const x = Math.floor((e.clientX - rect.left) / rect.width * media.naturalWidth);
+          const y = Math.floor((e.clientY - rect.top) / rect.height * media.naturalHeight);
+          const c = document.createElement('canvas');
+          c.width = media.naturalWidth; c.height = media.naturalHeight;
+          c.getContext('2d').drawImage(media, 0, 0);
+          const px = c.getContext('2d').getImageData(x, y, 1, 1).data;
+          const col = `rgb(${px[0]},${px[1]},${px[2]})`;
+          document.documentElement.style.setProperty('--cyan', col);
+          document.documentElement.style.setProperty('--border', col);
+          alert('🎨 Farbe extrahiert: ' + col + '\nUI-Palette aktualisiert.');
+        });
+      } else if (f.type.startsWith('audio/')) {
+        media = document.createElement('div');
+        media.className = 'media';
+        media.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#00f0ff22,#000);';
+        media.innerHTML = '<span style="font-size:34px;">🎵</span>';
+        const a = document.createElement('audio');
+        a.src = f.url; a.controls = true;
+        a.style.cssText = 'width:100%;margin-top:4px;';
+        media.appendChild(a);
+        // attach to bg visualizer
+        a.addEventListener('play', () => {
+          if (!Bg.analyser) {
+            try {
+              const ac = new (window.AudioContext || window.webkitAudioContext)();
+              const src = ac.createMediaElementSource(a);
+              const an = ac.createAnalyser(); an.fftSize = 64;
+              src.connect(an); an.connect(ac.destination);
+              Bg.setAudio(an, new Uint8Array(an.frequencyBinCount));
+            } catch(e){}
+          }
+        }, { once:true });
+      } else if (f.type.startsWith('video/')) {
+        media = document.createElement('video');
+        media.className = 'media';
+        media.src = f.url; media.controls = true; media.muted = true;
+        media.style.boxShadow = '0 0 18px rgba(255,42,133,0.4)';
+      } else if (f.type === 'application/pdf') {
+        media = document.createElement('iframe');
+        media.className = 'media';
+        media.src = f.url;
+        media.style.border = 'none';
+      } else if (f.type === 'model/glb' || f.type === 'model/gltf') {
+        media = document.createElement('div');
+        media.className = 'media';
+        media.style.cssText = 'display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#00ff8822,#000);color:#00ff88;font-size:11px;';
+        media.textContent = '🧊 ' + f.name + '\n(GLB – 3D-Viewer: Extension Point)';
+      } else {
+        media = document.createElement('div');
+        media.className = 'media';
+        media.style.cssText = 'display:flex;align-items:center;justify-content:center;background:#111;color:#00f0ff;font-size:11px;text-align:center;';
+        media.textContent = '📄 ' + f.name;
+      }
+      card.appendChild(media);
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = `<b>${f.name}</b>${(f.size/1024).toFixed(1)} KB`;
+      card.appendChild(meta);
+      grid.appendChild(card);
+    }
+  }
+};
+
+/* ===========================================================================
+   APP: GITHUB LIBRARY
+   ========================================================================= */
+const AppGitHub = {
+  user:'worldpeacebtn',
+  repos:[],
+  open() {
+    document.getElementById('modal-title').textContent = '📚 GITHUB LIBRARY';
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <input id="gh-user" value="${this.user}" placeholder="GitHub user"
+          style="flex:1;min-width:160px;background:rgba(0,0,0,0.4);border:1px solid rgba(0,240,255,0.3);
+          border-radius:6px;padding:8px 10px;color:#fff;font-family:inherit;font-size:12px;">
+        <button class="btn" id="gh-load">▶ LADEN</button>
+      </div>
+      <div id="gh-grid"></div>
+    `;
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('gh-load').addEventListener('click', () => {
+      this.user = document.getElementById('gh-user').value.trim() || 'worldpeacebtn';
+      this.load();
+    });
+    this.load();
+  },
+  async load() {
+    const grid = document.getElementById('gh-grid');
+    grid.innerHTML = '<p style="color:#8b9bb4;font-size:12px;">Lade Repos von ' + this.user + ' …</p>';
+    try {
+      const res = await fetch(`https://api.github.com/users/${this.user}/repos?per_page=100&sort=updated`);
+      if (!res.ok) throw new Error('API Fehler ' + res.status);
+      this.repos = await res.json();
+      this.render();
+    } catch (e) {
+      grid.innerHTML = '<p style="color:#ff3355;font-size:12px;">Fehler: ' + e.message + '<br>Rate-Limit? Versuche es später oder mit anderem User.</p>';
+    }
+  },
+  render() {
+    const grid = document.getElementById('gh-grid');
+    grid.innerHTML = '<div class="lolo-grid"></div>';
+    const inner = grid.querySelector('.lolo-grid');
+    if (!this.repos.length) { inner.innerHTML = '<p style="color:#8b9bb4;font-size:12px;">Keine Repos gefunden.</p>'; return; }
+    for (const r of this.repos) {
+      const card = document.createElement('div');
+      card.className = 'lolo-card';
+      card.innerHTML = `
+        <div class="media" style="display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a1020,#1a0a20);color:#00f0ff;font-size:13px;font-weight:700;padding:8px;">${r.name}</div>
+        <div class="meta">
+          <b>${r.full_name}</b>
+          <div style="margin:4px 0;font-size:9px;line-height:1.3;">${(r.description || '—').substring(0, 80)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <span style="color:#ff2a85;">★ ${r.stargazers_count}</span>
+            <button class="btn" style="padding:4px 8px;font-size:10px;" data-repo="${r.full_name}">ÖFFNEN</button>
+          </div>
+        </div>
+      `;
+      inner.appendChild(card);
+    }
+    inner.querySelectorAll('[data-repo]').forEach(btn => {
+      btn.addEventListener('click', () => this.openRepo(btn.dataset.repo));
+    });
+  },
+  async openRepo(fullName) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${fullName}/contents`);
+      const items = await res.json();
+      const htmls = items.filter(i => i.name.endsWith('.html'));
+      if (!htmls.length) { alert('Keine .html-Dateien in ' + fullName); return; }
+      // Open first html in slot
+      AppSlot.addSlot(fullName, htmls[0].download_url);
+      AppSlot.open();
+    } catch (e) { alert('Fehler: ' + e.message); }
+  }
+};
+
+/* ===========================================================================
+   APP: SLOT SYSTEM
+   ========================================================================= */
+const AppSlot = {
+  slots:[],
+  open() {
+    document.getElementById('modal-title').textContent = '🎮 SLOTS // EXTERNE APPS';
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+        <input id="slot-url" placeholder="https://… (Vercel, GitHub Pages, etc.)"
+          style="flex:1;min-width:200px;background:rgba(0,0,0,0.4);border:1px solid rgba(0,240,255,0.3);
+          border-radius:6px;padding:8px 10px;color:#fff;font-family:inherit;font-size:12px;">
+        <button class="btn primary" id="slot-add">＋ SLOT HINZUFÜGEN</button>
+      </div>
+      <div id="slot-grid"></div>
+    `;
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('slot-add').addEventListener('click', () => {
+      const url = document.getElementById('slot-url').value.trim();
+      if (url) this.addSlot(url.split('/').pop() || 'Extern', url);
+    });
+    this.render();
+  },
+  addSlot(name, url) {
+    this.slots.push({ name, url, id:'s' + Date.now() });
+  },
+  render() {
+    const grid = document.getElementById('slot-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    if (!this.slots.length) { grid.innerHTML = '<p style="color:#8b9bb4;font-size:12px;">Noch keine Slots. Füge eine URL hinzu oder lade ein Repo aus GitHub.</p>'; return; }
+    for (const s of this.slots) {
+      const card = document.createElement('div');
+      card.className = 'slot-card';
+      card.innerHTML = `
+        <iframe src="${s.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        <div class="meta">
+          <span>${s.name}</span>
+          <button class="btn" style="padding:4px 8px;font-size:10px;" data-rm="${s.id}">✕ ENTFERNEN</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    }
+    grid.querySelectorAll('[data-rm]').forEach(b => {
+      b.addEventListener('click', () => {
+        this.slots = this.slots.filter(x => x.id !== b.dataset.rm);
+        this.render();
+      });
+    });
+  }
+};
+
+/* ===========================================================================
+   APP: EDITOR
+   ========================================================================= */
+const AppEditor = {
+  open() {
+    document.getElementById('modal-title').textContent = '✏️ KARTEN-EDITOR';
+    document.getElementById('modal-body').innerHTML = `
+      <p style="color:#8b9bb4;font-size:12px;margin-bottom:12px;">
+        Aktive Karte: <b style="color:#00f0ff;">${state.map ? state.map.name : '—'}</b>
+      </p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
+        ${['#','.','D'].map(t => `<button class="btn edit-tile" data-tile="${t}" style="min-width:60px;">${t === '#' ? 'WAND' : t === '.' ? 'BODEN' : 'TÜR'}</button>`).join('')}
+      </div>
+      <p style="color:#8b9bb4;font-size:11px;margin-bottom:10px;">
+        Klicke auf die Welt, um Tiles zu setzen. Aktuell: <b id="edit-cur" style="color:#ff2a85;">${state.editTile}</b>
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn primary" id="edit-toggle">▶ EDIT-MODUS AKTIVIEREN</button>
+        <button class="btn" id="edit-export">⬇ JSON EXPORT</button>
+      </div>
+      <p style="color:#8b9bb4;font-size:10px;margin-top:14px;">
+        Extension: NPC-Platzierung, Decor, Türen mit Zielen — aktuell nur Tiles.
+      </p>
+    `;
+    document.getElementById('modal').classList.add('open');
+    document.querySelectorAll('.edit-tile').forEach(b => {
+      b.addEventListener('click', () => {
+        state.editTile = b.dataset.tile;
+        document.getElementById('edit-cur').textContent = state.editTile;
+      });
+    });
+    document.getElementById('edit-toggle').addEventListener('click', () => {
+      state.editMode = !state.editMode;
+      document.getElementById('edit-toggle').textContent = state.editMode ? '■ EDIT-MODUS BEENDEN' : '▶ EDIT-MODUS AKTIVIEREN';
+      closeModal();
+    });
+    document.getElementById('edit-export').addEventListener('click', () => {
+      if (!state.map) return;
+      const json = JSON.stringify({
+        name: state.map.name,
+        tiles: state.map.tiles,
+        exits: state.map.exits,
+        npcs: state.map.npcs,
+        objects: state.map.objects,
+        decor: state.map.decor
+      }, null, 2);
+      const blob = new Blob([json], { type:'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'map-' + state.mapId + '.json';
+      a.click();
+    });
+  }
+};
+
+/* ===========================================================================
+   APP: CARDS
+   ========================================================================= */
+const AppCards = {
+  open() {
+    const collected = state.cards.size;
+    const total = Object.keys(CARDS).length;
+    let html = `<p style="color:#8b9bb4;font-size:12px;margin-bottom:14px;">
+      Gesammelt: <b style="color:#00f0ff;">${collected} / ${total}</b> — Karten schalten sich durch Intel frei.
+    </p><div class="cards-grid">`;
+    for (const [id, c] of Object.entries(CARDS)) {
+      const has = state.cards.has(id);
+      html += `<div class="card-item ${has ? '' : 'locked'}" style="box-shadow:0 0 20px hsla(${c.hue},100%,50%,${has ? 0.4 : 0});">
+        <div class="card-icon" style="color:hsl(${c.hue},100%,60%);">${has ? c.icon : '?'}</div>
+        <div>
+          <div class="card-name">${has ? c.name : '???'}</div>
+          <div class="card-sub">${has ? c.sub : 'LOCKED'}</div>
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+    document.getElementById('modal-title').textContent = '🎴 CARDS // COLLECTION';
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal').classList.add('open');
+  }
+};
+
+/* ===========================================================================
+   MIRROR
+   ========================================================================= */
+function toggleMirror() {
+  state.mirror = !state.mirror;
+  document.body.classList.toggle('mirror', state.mirror);
+  document.getElementById('btn-hud-mirror').classList.toggle('active', state.mirror);
+}
+
+/* ===========================================================================
+   PDF DOWNLOAD
+   ========================================================================= */
+function downloadPDF() {
+  const a = document.createElement('a');
+  a.href = PRESENTATION_PDF_URL;
+  a.download = 'Red-Street-Hood-Presentation.pdf';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/* ===========================================================================
+   BRIDGE
+   ========================================================================= */
+function syncBridge() {
+  try {
+    if (window.parent && window.parent !== window && window.parent.X42_BRIDGE) {
+      window.parent.X42_BRIDGE.syncTrustToProtection(1);
+    }
+  } catch(e) {}
+}
+
+/* ===========================================================================
+   EVENTS
+   ========================================================================= */
+function bindEvents() {
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    state.keys[k] = true;
+    if (state.dialogue) {
+      if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); Dialogue.next(); }
+      return;
+    }
+    if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); interact(); }
+    if (k === 'm') toggleMirror();
+  });
+  window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
+
+  // pointer for JRPG (touch move)
+  const wc = document.getElementById('world');
+  wc.addEventListener('pointerdown', (e) => {
+    if (state.screen !== 'game' || state.editMode) return;
+    state.pointer.active = true;
+    state.pointer.x = e.clientX;
+    state.pointer.y = e.clientY;
+  });
+  wc.addEventListener('pointermove', (e) => {
+    if (state.pointer.active) { state.pointer.x = e.clientX; state.pointer.y = e.clientY; }
+  });
+  wc.addEventListener('pointerup', () => { state.pointer.active = false; });
+  wc.addEventListener('pointercancel', () => { state.pointer.active = false; });
+
+  // editor click
+  wc.addEventListener('click', (e) => {
+    if (!state.editMode || !state.map) return;
+    const tx = Math.floor((e.clientX + state.camera.x) / TILE);
+    const ty = Math.floor((e.clientY + state.camera.y) / TILE);
+    if (ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return;
+    const row = state.map.tiles[ty];
+    state.map.tiles[ty] = row.substring(0, tx) + state.editTile + row.substring(tx+1);
+  });
+
+  // dialogue
+  document.getElementById('dlg-next').addEventListener('click', () => Dialogue.next());
+  document.getElementById('dlg-live').addEventListener('click', () => Dialogue.live());
+
+  // modal close
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal').addEventListener('click', (e) => {
+    if (e.target.id === 'modal') closeModal();
+  });
+
+  // HUD buttons
+  document.getElementById('btn-hud-mirror').addEventListener('click', toggleMirror);
+  document.getElementById('btn-hud-os').addEventListener('click', () => OS.toggle());
+
+  // intro buttons
+  document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('intro').classList.add('hidden');
+    state.screen = 'game';
+    World.loadMap('street', 20, 18);
+    updateHUD();
+  });
+  document.getElementById('btn-pdf-intro').addEventListener('click', downloadPDF);
+}
+
+/* ===========================================================================
+   LOOP
+   ========================================================================= */
+let lastTs = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  let dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  dt = Math.min(dt, 0.05);
+  Bg.tick(dt);
+  World.tick(dt);
+}
+
+/* ===========================================================================
+   INIT
+   ========================================================================= */
+Bg.init();
+World.init();
+OS.init();
+bindEvents();
+World.loadMap('street', 20, 18);
+updateHUD();
+requestAnimationFrame(loop);
+
+/* ===========================================================================
+   GLOBAL API für Parent
+   ========================================================================= */
+window.X42_BRIDGE = {
+  syncTrustToProtection: (n=1) => { state.trust += n; updateHUD(); },
+  openApp: (id) => { OS.expand(); if (id === 'lolo') AppLolo.open(); },
+  toggleMirror: () => toggleMirror()
+};
+</script>
+</body>
+</html>
