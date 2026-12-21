@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>X42 // DEV ELEC OPER POCKET — St. Pauli WE</title>
+<style>
+:root{
+  --bg:#05060b; --body:#1a1e28; --body2:#12161f;
+  --cyan:#00f0ff; --pink:#ff2a85; --purple:#b455ff;
+  --green:#00ff88; --amber:#ffb800; --red:#ff3355;
+  --txt:#eaf2ff; --dim:#8a9ab4;
+  --glow:rgba(0,240,255,.4);
+  --screen-h:63vh;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{
+  height:100%;width:100%;overflow:hidden;
+  background:#000;color:var(--txt);
+  font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+  -webkit-font-smoothing:antialiased;user-select:none;touch-action:none;
+}
+
+/* ============================================================
+   CONSOLE FRAME (Game Boy style)
+   ============================================================ */
+#console{
+  position:fixed;inset:0;
+  max-width:520px;margin:0 auto;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,var(--body) 0%,var(--body2) 100%);
+  box-shadow:0 0 60px rgba(0,0,0,.9),inset 0 2px 0 rgba(255,255,255,.06);
+}
+
+/* Screen bezel */
+#screen-bezel{
+  position:relative;
+  height:var(--screen-h);
+  min-height:var(--screen-h);
+  margin:8px 8px 0;
+  background:#0a0c14;
+  border-radius:14px 14px 24px 24px;
+  border:2px solid #0d1018;
+  box-shadow:inset 0 0 0 3px #1a2030, inset 0 0 40px rgba(0,240,255,.08), 0 0 30px rgba(0,240,255,.12);
+  overflow:hidden;
+}
+
+#webgl{
+  position:absolute;inset:0;
+  width:100%;height:100%;display:block;
+  border-radius:12px 12px 22px 22px;
+  background:#04060c;
+}
+
+/* Power LED */
+#power-led{
+  position:absolute;top:8px;left:12px;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 10px var(--green);
+  animation:ledPulse 2s ease-in-out infinite;
+  z-index:5;
+}
+@keyframes ledPulse{0%,100%{opacity:.6}50%{opacity:1}}
+
+#brand-led{
+  position:absolute;top:7px;left:26px;
+  font-size:8px;color:var(--cyan);letter-spacing:.14em;
+  opacity:.7;z-index:5;font-weight:800;
+}
+
+/* Screen HUD (minimal, top of bezel) */
+#hud{
+  position:absolute;top:24px;left:8px;right:8px;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  pointer-events:none;z-index:4;
+}
+.hud-pill{
+  background:rgba(8,10,18,.82);
+  border:1px solid rgba(0,240,255,.35);
+  backdrop-filter:blur(8px);
+  border-radius:6px;padding:3px 8px;font-size:9.5px;
+  color:var(--txt);
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+}
+.hud-pill b{color:var(--cyan);font-weight:800;}
+
+#sim-bars{
+  position:absolute;top:58px;left:8px;
+  display:flex;flex-direction:column;gap:3px;
+  width:88px;z-index:4;pointer-events:none;
+}
+.bar{
+  height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);
+}
+.bar .fill{
+  height:100%;border-radius:2px;
+  transition:width .3s ease,background .3s ease;
+  box-shadow:0 0 6px currentColor;
+}
+
+#hud-actions{
+  position:absolute;top:24px;right:8px;
+  display:flex;flex-direction:column;gap:4px;
+  z-index:5;pointer-events:auto;
+}
+.hud-icon-btn{
+  width:32px;height:32px;border-radius:8px;
+  border:1px solid rgba(0,240,255,.4);
+  background:rgba(8,12,22,.9);
+  color:var(--cyan);font-size:15px;
+  cursor:pointer;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+  transition:all .18s;
+  box-shadow:inset 0 0 10px rgba(0,240,255,.1);
+}
+.hud-icon-btn:hover,.hud-icon-btn:active{
+  border-color:var(--cyan);
+  background:rgba(0,240,255,.18);
+  box-shadow:0 0 14px var(--glow);
+}
+
+#toast{
+  position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(20px);
+  background:rgba(180,85,255,.92);
+  color:#fff;padding:6px 14px;border-radius:8px;
+  font-size:11px;letter-spacing:.04em;
+  box-shadow:0 0 24px rgba(180,85,255,.5);
+  opacity:0;transition:all .28s ease;
+  pointer-events:none;z-index:6;
+  max-width:88%;text-align:center;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ============================================================
+   CONSOLE CONTROLS (bottom 1/3, Game Boy style)
+   ============================================================ */
+#controls{
+  position:relative;flex:1;
+  padding:14px 18px 12px;
+  display:flex;justify-content:space-between;align-items:flex-end;
+  background:linear-gradient(180deg,transparent,var(--body2) 60%);
+  min-height:0;
+}
+
+/* D-Pad */
+.dpad{
+  position:relative;width:96px;height:96px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  margin-bottom:12px;
+}
+.dp-btn{
+  position:absolute;width:32px;height:32px;
+  background:linear-gradient(145deg,#252b38,#161a24);
+  border:1px solid #2d3444;
+  color:var(--cyan);
+  font-size:11px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-family:inherit;
+  box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  transition:all .12s;
+  user-select:none;
+}
+.dp-btn:hover,.dp-btn:active{background:#2a3140;color:#fff;border-color:var(--cyan);}
+.dp-btn.up{top:0;left:32px;border-radius:6px 6px 0 0;}
+.dp-btn.down{bottom:0;left:32px;border-radius:0 0 6px 6px;}
+.dp-btn.left{left:0;top:32px;border-radius:6px 0 0 6px;}
+.dp-btn.right{right:0;top:32px;border-radius:0 6px 6px 0;}
+.dp-center{
+  position:absolute;left:32px;top:32px;width:32px;height:32px;
+  background:#1a1e28;border:1px solid #2d3444;
+  border-radius:2px;
+  box-shadow:inset 0 0 6px rgba(0,0,0,.6);
+}
+
+/* A/B buttons */
+.ab-group{
+  position:relative;
+  width:110px;height:96px;
+  flex-shrink:0;
+  margin-bottom:12px;
+}
+.ab-btn{
+  position:absolute;width:46px;height:46px;border-radius:50%;
+  font-family:inherit;font-size:12px;font-weight:800;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .14s;
+  border:2px solid;
+  box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 2px 4px rgba(255,255,255,.15),inset 0 -3px 6px rgba(0,0,0,.4);
+}
+.ab-btn.a{
+  right:0;top:0;
+  background:linear-gradient(145deg,#ff2a85,#8b0026);
+  border-color:#ff5fa8;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.ab-btn.b{
+  left:0;bottom:0;
+  background:linear-gradient(145deg,#00c8d8,#006a75);
+  border-color:#4de6f5;color:#041a1f;
+  text-shadow:0 1px 1px rgba(255,255,255,.4);
+}
+.ab-btn:hover,.ab-btn:active{
+  transform:scale(.94);
+  box-shadow:0 1px 4px rgba(0,0,0,.6),inset 0 1px 3px rgba(0,0,0,.4);
+  filter:brightness(1.15);
+}
+
+/* Select / Start */
+.ss-group{
+  position:absolute;left:50%;bottom:22px;transform:translateX(-50%);
+  display:flex;gap:14px;align-items:center;
+}
+.ss-btn{
+  font-family:inherit;font-size:8px;font-weight:700;letter-spacing:.1em;
+  background:#1a1e28;color:var(--dim);
+  border:1px solid #2d3444;
+  border-radius:3px;padding:5px 12px;
+  cursor:pointer;
+  transform:rotate(-14deg);
+  box-shadow:0 2px 3px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  transition:all .14s;
+}
+.ss-btn:hover,.ss-btn:active{
+  background:#2a3140;color:var(--cyan);border-color:var(--cyan);
+  transform:rotate(-14deg) translateY(-1px);
+}
+
+/* Speaker grille */
+#speaker{
+  position:absolute;right:14px;bottom:8px;
+  display:flex;gap:2px;
+}
+#speaker span{
+  width:2px;height:24px;background:#2d3444;border-radius:1px;
+  box-shadow:inset 0 0 2px rgba(0,0,0,.8);
+}
+
+/* Brand label */
+#brand-label{
+  position:absolute;left:50%;bottom:56px;transform:translateX(-50%);
+  font-size:9px;letter-spacing:.14em;color:var(--dim);font-weight:700;
+  font-style:italic;
+}
+#brand-label b{color:var(--pink);}
+
+/* ============================================================
+   MODALS
+   ============================================================ */
+.modal{
+  position:fixed;inset:0;z-index:50;
+  display:none;align-items:center;justify-content:center;
+  padding:12px;
+  background:rgba(4,6,12,.92);
+  backdrop-filter:blur(14px);
+}
+.modal.open{display:flex;}
+.modal-window{
+  width:100%;max-width:820px;height:88vh;
+  background:linear-gradient(160deg,rgba(8,12,24,.99),rgba(4,6,14,.99));
+  border:1px solid var(--cyan);border-radius:12px;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 0 50px var(--glow),inset 0 0 30px rgba(0,240,255,.06);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+}
+.modal-bar{
+  padding:10px 14px;background:rgba(16,22,38,.95);
+  border-bottom:1px solid rgba(0,240,255,.28);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.modal-bar strong{font-size:11.5px;color:var(--cyan);letter-spacing:.06em;}
+.modal-x{
+  width:26px;height:26px;border-radius:7px;
+  border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.05);color:var(--txt);
+  cursor:pointer;font-family:inherit;font-size:12px;
+  display:flex;align-items:center;justify-content:center;
+}
+.modal-x:hover{border-color:var(--cyan);color:var(--cyan);}
+.modal-body{
+  flex:1;overflow-y:auto;padding:16px 20px;
+  user-select:text;line-height:1.6;font-size:12.5px;
+}
+.modal-body h2{
+  color:var(--cyan);font-size:16px;margin:14px 0 6px;
+  border-bottom:1px solid rgba(0,240,255,.25);padding-bottom:3px;
+}
+.modal-body h2:first-child{margin-top:0;}
+.modal-body h3{color:#ff7eb6;font-size:13px;margin:10px 0 4px;}
+.modal-body p{margin-bottom:8px;color:#dbe3f0;}
+.modal-body ul{margin:0 0 10px 18px;color:#dbe3f0;}
+.modal-body code{color:var(--amber);background:rgba(0,0,0,.4);padding:1px 4px;border-radius:3px;}
+.modal-body a{color:var(--cyan);}
+
+/* Code modal */
+.code-window{
+  max-width:440px;height:auto;
+}
+.code-body{padding:22px 24px;text-align:center;}
+.code-body h2{color:var(--cyan);font-size:18px;margin-bottom:12px;}
+.code-body p{color:#dbe3f0;font-size:12.5px;line-height:1.5;margin-bottom:12px;}
+.code-body .hint{
+  font-size:10.5px;color:var(--purple);
+  background:rgba(180,85,255,.1);
+  border:1px dashed rgba(180,85,255,.4);
+  border-radius:8px;padding:8px 12px;
+  margin:12px 0 16px;font-style:italic;
+}
+.code-input{
+  width:100%;padding:12px 16px;
+  background:rgba(0,0,0,.5);
+  border:2px solid rgba(0,240,255,.35);
+  border-radius:8px;
+  color:#fff;font-family:inherit;
+  font-size:22px;text-align:center;letter-spacing:.4em;
+  outline:none;transition:all .18s;
+  margin-bottom:14px;
+}
+.code-input:focus{
+  border-color:var(--cyan);
+  box-shadow:0 0 20px var(--glow);
+}
+.code-input.wrong{
+  border-color:var(--red);
+  animation:shake .4s;
+}
+@keyframes shake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-8px)}
+  75%{transform:translateX(8px)}
+}
+.code-actions{display:flex;gap:8px;}
+.code-actions button{
+  flex:1;padding:10px 14px;
+  border-radius:8px;font-family:inherit;
+  font-size:12px;font-weight:700;cursor:pointer;
+  border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.04);color:var(--txt);
+  letter-spacing:.05em;
+}
+.code-actions button.primary{
+  border-color:var(--green);color:var(--green);
+  background:rgba(0,255,136,.14);
+}
+.code-actions button.primary:hover{
+  background:var(--green);color:#04120a;
+}
+
+/* Success flash */
+#flash-success{
+  position:fixed;inset:0;z-index:99;
+  background:radial-gradient(circle,rgba(0,255,136,.6),transparent 70%);
+  pointer-events:none;opacity:0;transition:opacity .3s;
+}
+#flash-success.show{opacity:1;}
+
+/* Bridge */
+.bridge-frame{
+  width:100%;height:420px;
+  border:1px solid rgba(0,255,136,.3);
+  border-radius:8px;background:#05070c;
+  margin-top:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;color:var(--dim);font-size:12px;
+}
+
+/* Library */
+.library-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;
+  margin-top:12px;
+}
+.lib-card{
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(180,85,255,.35);
+  border-radius:8px;padding:12px 10px;
+  text-align:center;cursor:pointer;
+  transition:all .18s;
+}
+.lib-card:hover{
+  border-color:var(--purple);background:rgba(180,85,255,.1);
+  transform:translateY(-2px);
+}
+.lib-icon{font-size:24px;display:block;margin-bottom:4px;}
+.lib-name{font-size:10px;color:var(--cyan);font-weight:700;}
+
+/* Touch hide on desktop */
+@media (pointer:fine){
+  .dp-btn:hover,.ab-btn:hover{transition:all .1s;}
+}
+
+/* Responsive tweaks */
+@media (max-width:380px){
+  :root{--screen-h:60vh;}
+  .dpad{width:84px;height:84px;}
+  .dp-btn{width:28px;height:28px;font-size:10px;}
+  .dp-btn.up{left:28px;}
+  .dp-btn.down{left:28px;}
+  .dp-btn.left{top:28px;}
+  .dp-btn.right{top:28px;}
+  .dp-center{left:28px;top:28px;width:28px;height:28px;}
+  .ab-group{width:96px;height:84px;}
+  .ab-btn{width:40px;height:40px;font-size:11px;}
+}
+</style>
+</head>
+<body>
+
+<div id="console">
+
+  <!-- SCREEN (top 2/3) -->
+  <div id="screen-bezel">
+    <canvas id="webgl"></canvas>
+    <div id="power-led"></div>
+    <div id="brand-led">X42 POCKET</div>
+
+    <div id="hud">
+      <div class="hud-pill"><b id="hud-hub">FRIESEN</b> · <span id="hud-comfort">28%</span></div>
+    </div>
+
+    <div id="sim-bars">
+      <div class="bar"><div class="fill" id="bar-heat" style="width:35%;background:#ffb800"></div></div>
+      <div class="bar"><div class="fill" id="bar-med"  style="width:30%;background:#ffb800"></div></div>
+      <div class="bar"><div class="fill" id="bar-sep"  style="width:25%;background:#ff3355"></div></div>
+      <div class="bar"><div class="fill" id="bar-vis"  style="width:20%;background:#ff3355"></div></div>
+    </div>
+
+    <div id="hud-actions">
+      <button class="hud-icon-btn" id="btn-menu" title="Cards Menu">◈</button>
+      <button class="hud-icon-btn" id="btn-book" title="Konzeptbuch">📖</button>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <!-- CONSOLE CONTROLS (bottom 1/3) -->
+  <div id="controls">
+    <div class="dpad">
+      <div class="dp-btn up"    data-dir="up">▲</div>
+      <div class="dp-btn left"  data-dir="left">◀</div>
+      <div class="dp-center"></div>
+      <div class="dp-btn right" data-dir="right">▶</div>
+      <div class="dp-btn down"  data-dir="down">▼</div>
+    </div>
+
+    <div class="ab-group">
+      <button class="ab-btn a" id="btn-a" title="Green Button">A</button>
+      <button class="ab-btn b" id="btn-b" title="Shield">B</button>
+    </div>
+
+    <div class="ss-group">
+      <button class="ss-btn" id="btn-select">SELECT</button>
+      <button class="ss-btn" id="btn-start">START</button>
+    </div>
+
+    <div id="brand-label">X42 <b>POCKET</b></div>
+
+    <div id="speaker">
+      <span></span><span></span><span></span><span></span>
+    </div>
+  </div>
+</div>
+
+<!-- CODE MODAL -->
+<div class="modal" id="code-modal">
+  <div class="modal-window code-window">
+    <div class="modal-bar">
+      <strong>🔒 SECRET DOOR // CODE ENTRY</strong>
+      <button class="modal-x" id="code-x">✕</button>
+    </div>
+    <div class="code-body">
+      <h2>ENTER CODE</h2>
+      <p>Dev Elec Oper left a message. Can you find it?</p>
+      <div class="hint">Hint: The developer's favorite number. The answer to everything.</div>
+      <input class="code-input" id="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="????" autocomplete="off">
+      <div class="code-actions">
+        <button id="code-cancel">CANCEL</button>
+        <button class="primary" id="code-submit">SUBMIT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK MODAL -->
+<div class="modal" id="book-modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong id="book-title">KONZEPTBUCH</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="modal-x" id="btn-print" title="Print">🖨</button>
+        <button class="modal-x" id="book-x">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="book-body"></div>
+  </div>
+</div>
+
+<!-- BRIDGE MODAL -->
+<div class="modal" id="bridge-modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong>🎮 BUNNYX MINIGAME SLOT</strong>
+      <button class="modal-x" id="bridge-x">✕</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>Externe Minigames</strong> — lege dein Spiel als <code>./minigame/index.html</code> im selben Repo ab.</p>
+      <button id="btn-mount" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:1px solid var(--green);background:rgba(0,255,136,.14);color:var(--green);font-family:inherit;font-weight:700;cursor:pointer;">▶ EXTERNE MINIGAME-URL EINBINDEN</button>
+      <div class="bridge-frame" id="bridge-frame">
+        <span>Kein Minigame geladen.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEV MESSAGE MODAL -->
+<div class="modal" id="dev-modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong>⚡ DEV ELEC OPER :3</strong>
+      <button class="modal-x" id="dev-x">✕</button>
+    </div>
+    <div class="modal-body">
+      <h2>⚡ DEV ELEC OPER :3</h2>
+      <p><strong>Code accepted. The developer left a message:</strong></p>
+      <blockquote style="border-left:3px solid var(--purple);padding:10px 14px;background:rgba(180,85,255,.08);border-radius:0 8px 8px 0;margin:12px 0;font-size:12.5px;line-height:1.6;">
+        „You found 42. Good. Now you know the secret:<br><br>
+        The answer to everything is not 42.<br>
+        It's that the pocket is small but the world is big.<br><br>
+        Now go press the Green Button.<br>
+        Also: I hid another secret. It's not in the code.<br>
+        It's in your heart. Or the concept book. Whatever.<br><br>
+        — <b style="color:var(--purple)">Dev Elec Oper :3</b>"
+      </blockquote>
+      <p style="font-size:11px;color:var(--dim);">P.S. Don't tell the algorithm.</p>
+      <p style="font-size:11px;color:var(--dim);">P.P.S. There are 11 more cards. One of them is a lie.</p>
+    </div>
+  </div>
+</div>
+
+<div id="flash-success"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ===========================================================================
+   DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+   Lege die PDF neben diese Datei: ./Red-Street-Hood-Presentation.pdf
+   =========================================================================== */
+const PRESENTATION_PDF_URL = './Red-Street-Hood-Presentation.pdf';
+
+const TAU = Math.PI * 2;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b - a) * t;
+const rand = (a,b) => a + Math.random() * (b - a);
+
+/* ===========================================================================
+   DATA: CARDS (12 on Fibonacci sphere)
+   ========================================================================= */
+const CARDS = [
+  { id:'book',     label:'KONZEPT',   icon:'📖', sub:'Buch',        color:'#00f0ff' },
+  { id:'modules',  label:'MODULE',    icon:'⚖', sub:'Recht',       color:'#ff2a85' },
+  { id:'arendt',   label:'ARENDT',    icon:'🌍', sub:'Analyse',     color:'#b455ff' },
+  { id:'friesen',  label:'FRIESEN',   icon:'🏠', sub:'Hammerbrook', color:'#00ff88' },
+  { id:'chau',     label:'CHÂU',      icon:'🕯', sub:'Moorfleet',   color:'#ffb800' },
+  { id:'frauen',   label:'FRAUEN',    icon:'🌸', sub:'Borgfelde',   color:'#ff88ee' },
+  { id:'minigame', label:'MINIGAME',  icon:'🎮', sub:'Bridge',      color:'#00f0ff' },
+  { id:'pdf',      label:'PDF',       icon:'📄', sub:'Download',    color:'#ff2a85' },
+  { id:'library',  label:'LIBRARY',   icon:'💖', sub:'Schrödinger', color:'#b455ff' },
+  { id:'green',    label:'GREEN',     icon:'●',  sub:'Activate',    color:'#00ff88' },
+  { id:'joy',      label:'JOY',       icon:'🕊', sub:'Dove',        color:'#ff2a85' },
+  { id:'secret',   label:'SECRET',    icon:'🔒', sub:'Locked',      color:'#b455ff', locked:true, code:'42' }
+];
+
+/* ===========================================================================
+   DATA: HUBS (3 real locations)
+   =========================================================================== */
+const HUBS = [
+  {
+    name:'Friesenstraße 22', sub:'Hammerbrook', short:'FRIESEN',
+    pos:new THREE.Vector3(-7, 0, 0),
+    defaults:{ heat:35, med:30, sep:25, vis:20 }
+  },
+  {
+    name:'Châu-und-Lân-Straße 6', sub:'Moorfleet', short:'CHÂU',
+    pos:new THREE.Vector3(0, 0, -4),
+    defaults:{ heat:45, med:25, sep:15, vis:30 }
+  },
+  {
+    name:'St. Pauli WE Prototype', sub:'Housing First', short:'ST. PAULI WE',
+    pos:new THREE.Vector3(7, 0, 0),
+    defaults:{ heat:85, med:80, sep:90, vis:88 }
+  }
+];
+
+/* ===========================================================================
+   DATA: CONCEPT BOOK / MODULES
+   =========================================================================== */
+const BOOK_CONTENT = `
+<h2>KONZEPTBUCH: VERWALTETE OHNMACHT</h2>
+<p><strong>Wenn bürokratische Vorhänge Grundrechte aushöhlen – und wie wir das System sofort retten können.</strong></p>
+
+<h2>Kapitel 1: Der unsichtbare Vorhang</h2>
+<p>Deutschland gehört zu den wohlhabendsten und rechtlich am stärksten abgesicherten Staaten der Welt. In der Realität – auf den Fluren großer Sammelunterkünfte, vor den Türen des Kälteschutzes oder in den Wartezimmern von Ämtern – erleben schutzbedürftige Menschen oft einen unsichtbaren Vorhang aus Zuständigkeiten, Formularpflichten und Zugangshürden.</p>
+
+<h2>Kapitel 2: Fallbeispiele (Hamburg)</h2>
+<h3>Fall 1: Die Großunterkunft</h3>
+<p>Ein gesundheitlich angeschlagener Mann wird nach Zwangsräumung in einer Sammelunterkunft untergebracht. Nachts Diebstähle, Lärm, Bedrohungen. Ohne abschließbare Tür flieht er bei Minusgraden zurück auf die Straße. → Verletzung von Art. 1 Abs. 1, Art. 2 Abs. 2 GG + Garantenpflicht § 13 StGB.</p>
+<h3>Fall 2: Zugangshürde Kälteschutz</h3>
+<p>Sozialberatungspflicht ab 3. Nacht → traumatisierte Menschen meiden den Kälteschutz → erfrieren. Verwaltungskontrolle schlägt nie Art. 2 Abs. 2 GG.</p>
+<h3>Fall 3: Coercive Control</h3>
+<p>Nicht-körperliche Zwangskontrolle (Evan Stark). Ämter verlangen Atteste, verraten Adressen. Verstoß Istanbul-Konvention + Art. 2 Abs. 2 GG.</p>
+<h3>Fall 4: Extremismus in der Unterkunft</h3>
+<p>Duldung von Bedrohung trotz Meldung → § 13 StGB + § 7 VStGB (Verbrechen gegen die Menschlichkeit).</p>
+
+<h2>Kapitel 3: Theoretisches Fundament</h2>
+<ul>
+  <li><strong>Hannah Arendt („Herrschaft des Niemands“ &amp; „Gedankenlosigkeit“):</strong> Arbeitsteilige Bürokratien — jeder nur Akten, niemand Verantwortung.</li>
+  <li><strong>Evan Stark („Coercive Control“, 2007):</strong> Isolation, Überwachung, Abhängigkeit rauben Autonomie.</li>
+  <li><strong>Hamburg-Langenhorn (1943–45):</strong> Selektion nach Aktenlage &amp; Todesmärsche. Nie wieder Objekt der Verwaltung.</li>
+</ul>
+
+<h2>Kapitel 3.1: Arendt &amp; Deutschland / Sachsen-Anhalt</h2>
+<p><strong>Abgrenzung:</strong> Demokratischer Rechtsstaat, keine Gleichsetzung mit Totalitarismus. Aber:</p>
+<ul>
+  <li><strong>Herrschaft des Niemands:</strong> Jeder handelt „nach Vorschrift“, niemand verantwortet das Ergebnis.</li>
+  <li><strong>Unsichtbarkeit:</strong> Armut &amp; Opfer werden zu Akten; politische Handlungsfähigkeit schwindet.</li>
+  <li><strong>Sachsen-Anhalt:</strong> Strukturwandel, Demografie, Inflation, Energie, Migration → Vertrauensverlust. Radikale gewinnen, wenn „Niemand zuständig“. Antwort: sichtbare, verantwortliche, menschenrechtsgebundene Verwaltung.</li>
+</ul>
+
+<h2>Kapitel 4: Drei Rechtsmodule</h2>
+<ul>
+  <li><strong>Modul A:</strong> Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · EMRK · Istanbul-Konvention</li>
+  <li><strong>Modul B:</strong> § 13 StGB (Garantenpflicht) · § 221 StGB · § 323c StGB · § 839 BGB</li>
+  <li><strong>Modul C:</strong> § 7 VStGB · §§ 3, 4 VStGB</li>
+</ul>
+
+<h2>Kapitel 5: Lösungen</h2>
+<ul>
+  <li>Bedingungsloser Lebensschutz (anonym, unbegrenzt)</li>
+  <li>Kleinstunterkünfte &amp; Housing First</li>
+  <li>One-Stop-Lotse (einmal erzählen, intern weiterleiten)</li>
+  <li>48h-Vertrauensvorschuss (eidesstattlich, Prüfung nachträglich)</li>
+  <li>Positive Anreize &amp; geprüfte Partner</li>
+</ul>
+
+<h2>Kapitel 6: 10-Punkte-Checkliste</h2>
+<ul>
+  <li>1. Anonymer Schlafplatz ohne Dokumentenzwang</li>
+  <li>2. Abschließbarer Rückzugsraum &amp; 24/7-Sicherheit</li>
+  <li>3. Sofortige Trennung bei Gewalt/Extremismus</li>
+  <li>4. Sofortschutz bei Coercive Control ohne Attest</li>
+  <li>5. Datensperre gegen Täterabfragen</li>
+  <li>6. Verbot des „Nicht zuständig“-Wegschickens</li>
+  <li>7. 48h-Sofortvorschuss</li>
+  <li>8. Garantenpflicht-Belehrung aller Leitungen</li>
+  <li>9. Anonyme Ombudsstelle</li>
+  <li>10. Leerstände &amp; Mittel sofort nutzen</li>
+</ul>
+
+<p style="font-size:9px;opacity:0.35;margin-top:20px;">
+// Dev Elec Oper: der Code steht in der Luft. Und in der Zahl, die alles beantwortet.
+</p>
+
+<p style="margin-top:16px;">
+  <a href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="color:var(--pink);font-weight:700;text-decoration:none;">⬇ RED STREET HOOD PDF</a>
+</p>
+`;
+
+const MODULES_CONTENT = `
+<h2>⚖ Drei Rechtsmodule</h2>
+<h3>Modul A — Verfassung &amp; Menschenrechte</h3>
+<p>Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · Art. 2 &amp; 3 EMRK · Istanbul-Konvention</p>
+<h3>Modul B — Persönliche Verantwortung im Amt</h3>
+<p>§ 13 StGB (Beschützergarantenstellung) · § 221 StGB (Aussetzung) · § 323c StGB (unterlassene Hilfeleistung) · § 839 BGB (Amtshaftung)</p>
+<h3>Modul C — Völkerstrafrecht</h3>
+<p>§ 7 VStGB (Verbrechen gegen die Menschlichkeit) · §§ 3, 4 VStGB (Vorgesetztenverantwortlichkeit)</p>
+`;
+
+const ARENDT_CONTENT = `
+<h2>🌍 Arendt &amp; Deutschland / Sachsen-Anhalt</h2>
+<p><strong>Abgrenzung:</strong> Die Bundesrepublik ist ein demokratischer Rechtsstaat – keine Gleichsetzung mit Totalitarismus. Aber Arendts Begriffe helfen, administrative Blindheiten zu benennen.</p>
+<h3>1. „Herrschaft des Niemands“</h3>
+<p>Komplexe Antragsverfahren + Zuständigkeitsstreitigkeiten → niemand verantwortlich. Jeder handelt „nach Vorschrift“.</p>
+<h3>2. Unsichtbarkeit</h3>
+<p>Armut &amp; Opfer werden zu Akten. Politische Handlungsfähigkeit schwindet.</p>
+<h3>3. Sachsen-Anhalt</h3>
+<p>Strukturwandel, Demografie, Inflation, Energie, Migration → Vertrauensverlust. Radikale gewinnen, wenn „Niemand zuständig“. Antwort: sichtbare, verantwortliche Verwaltung.</p>
+`;
+
+/* ===========================================================================
+   STATE
+   =========================================================================== */
+const state = {
+  activeHub: 0,
+  heat: 35, med: 30, sep: 25, vis: 20,
+  menuOpen: false,
+  secretUnlocked: false,
+  doveBurst: 0,
+  targetColor: new THREE.Color(0xff3355),
+  currentColor: new THREE.Color(0xff3355)
+};
+
+/* ===========================================================================
+   THREE.JS SETUP
+   =========================================================================== */
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05060b, 0.032);
+
+const camera = new THREE.PerspectiveCamera(52, canvas.clientWidth/canvas.clientHeight, 0.1, 200);
+camera.position.set(0, 11, 18);
+
+/* Camera target (for smooth transitions) */
+const targetCamPos = new THREE.Vector3(0, 11, 18);
+const targetCamLook = new THREE.Vector3(0, 0, 0);
+const currentCamLook = new THREE.Vector3(0, 0, 0);
+
+/* Lights */
+const ambientLight = new THREE.AmbientLight(0x88aaff, 0.85);
+scene.add(ambientLight);
+const keyLight = new THREE.PointLight(0x00f0ff, 2.5, 50);
+keyLight.position.set(0, 12, 0);
+scene.add(keyLight);
+const pinkLight = new THREE.PointLight(0xff2a85, 1.4, 50);
+pinkLight.position.set(-8, 6, -8);
+scene.add(pinkLight);
+
+/* Grid */
+const gridHelper = new THREE.GridHelper(50, 50, 0x00f0ff, 0x101828);
+gridHelper.position.y = -0.02;
+scene.add(gridHelper);
+
+/* ===========================================================================
+   HUB SCENE
+   =========================================================================== */
+const hubGroup = new THREE.Group();
+scene.add(hubGroup);
+
+const hubMeshes = [];
+
+HUBS.forEach((hub, i) => {
+  const g = new THREE.Group();
+  g.position.copy(hub.pos);
+
+  // Base platform
+  const baseGeo = new THREE.CylinderGeometry(3.2, 3.5, 0.25, 32);
+  const baseMat = new THREE.MeshStandardMaterial({
+    color: 0x101626,
+    emissive: i === 0 ? 0x00f0ff : 0x555555,
+    emissiveIntensity: 0.2,
+    roughness: 0.3,
+    metalness: 0.7
+  });
+  const base = new THREE.Mesh(baseGeo, baseMat);
+  base.userData = { hubIndex: i };
+  g.add(base);
+  hubMeshes.push(base);
+
+  // Glow ring
+  const ringGeo = new THREE.RingGeometry(3.35, 3.55, 48);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0x00f0ff,
+    side: THREE.DoubleSide,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = -Math.PI/2;
+  ring.position.y = 0.14;
+  g.add(ring);
+
+  // Small floating entities around hub (rabbits/wolves)
+  const entityGeo = new THREE.OctahedronGeometry(0.22, 0);
+  const entityMat = new THREE.MeshStandardMaterial({
+    color: 0x00f0ff,
+    emissive: 0x00f0ff,
+    emissiveIntensity: 0.7,
+    transparent: true,
+    opacity: 0.85
+  });
+  for (let j = 0; j < 6; j++) {
+    const e = new THREE.Mesh(entityGeo, entityMat.clone());
+    const a = (j/6) * TAU;
+    e.position.set(Math.cos(a)*2.4, 0.5, Math.sin(a)*2.4);
+    e.userData = { phase: Math.random()*TAU, orbitAngle: a };
+    g.add(e);
+  }
+
+  // Hub label sprite
+  const labelCanvas = document.createElement('canvas');
+  labelCanvas.width = 256;
+  labelCanvas.height = 64;
+  const lctx = labelCanvas.getContext('2d');
+  lctx.font = 'bold 22px monospace';
+  lctx.textAlign = 'center';
+  lctx.textBaseline = 'middle';
+  lctx.fillStyle = '#00f0ff';
+  lctx.shadowColor = '#00f0ff';
+  lctx.shadowBlur = 10;
+  lctx.fillText(hub.short, 128, 32);
+  const labelTex = new THREE.CanvasTexture(labelCanvas);
+  const labelMat = new THREE.SpriteMaterial({map: labelTex, transparent: true, opacity: 0.9, depthWrite: false});
+  const labelSprite = new THREE.Sprite(labelMat);
+  labelSprite.position.set(0, 4.5, 0);
+  labelSprite.scale.set(4, 1, 1);
+  g.add(labelSprite);
+
+  hubGroup.add(g);
+});
+
+/* Schrödinger's Box (moves to active hub) */
+const boxGeo = new THREE.BoxGeometry(4.2, 2.6, 4.2);
+const boxMat = new THREE.MeshPhysicalMaterial({
+  color: 0xffb800,
+  emissive: 0xff3355,
+  emissiveIntensity: 0.35,
+  transparent: true,
+  opacity: 0.4,
+  roughness: 0.15,
+  transmission: 0.4
+});
+const schrodingerBox = new THREE.Mesh(boxGeo, boxMat);
+schrodingerBox.position.set(-7, 1.4, 0);
+hubGroup.add(schrodingerBox);
+
+const boxEdges = new THREE.LineSegments(
+  new THREE.EdgesGeometry(boxGeo),
+  new THREE.LineBasicMaterial({ color: 0xffb800 })
+);
+schrodingerBox.add(boxEdges);
+
+/* ===========================================================================
+   MOON + STARS + PARTICLES
+   =========================================================================== */
+// Moon
+const moonGeo = new THREE.SphereGeometry(2.2, 32, 32);
+const moonMat = new THREE.MeshStandardMaterial({
+  color: 0xf0f4ff, emissive: 0x88aaff, emissiveIntensity: 0.85,
+  roughness: 0.7, metalness: 0.1
+});
+const moon = new THREE.Mesh(moonGeo, moonMat);
+moon.position.set(11, 11, -20);
+scene.add(moon);
+
+// Moon halo
+const moonHaloGeo = new THREE.RingGeometry(2.4, 3.2, 48);
+const moonHaloMat = new THREE.MeshBasicMaterial({
+  color: 0xa0c8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.4,
+  blending: THREE.AdditiveBlending
+});
+const moonHalo = new THREE.Mesh(moonHaloGeo, moonHaloMat);
+moonHalo.position.copy(moon.position);
+scene.add(moonHalo);
+
+// Stars
+const starGeo = new THREE.BufferGeometry();
+const starCount = 700;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPos[i*3]   = (Math.random() - 0.5) * 120;
+  starPos[i*3+1] = Math.random() * 40;
+  starPos[i*3+2] = (Math.random() - 0.5) * 120;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const starMat = new THREE.PointsMaterial({
+  color: 0xffffff, size: 0.14, transparent: true, opacity: 0.85, sizeAttenuation: true
+});
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// Drifting particles
+const particleCount = 450;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(particleCount * 3);
+for (let i = 0; i < particleCount; i++) {
+  pPos[i*3]   = (Math.random() - 0.5) * 42;
+  pPos[i*3+1] = Math.random() * 16 - 2;
+  pPos[i*3+2] = (Math.random() - 0.5) * 42;
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({
+  color: 0x00f0ff, size: 0.14, transparent: true, opacity: 0.75,
+  blending: THREE.AdditiveBlending
+});
+const particleSystem = new THREE.Points(pGeo, pMat);
+scene.add(particleSystem);
+
+// Hint sprite "DEV//42"
+const hintCanvas = document.createElement('canvas');
+hintCanvas.width = 256;
+hintCanvas.height = 64;
+const hctx = hintCanvas.getContext('2d');
+hctx.fillStyle = 'rgba(180,85,255,0.15)';
+hctx.fillRect(0, 0, 256, 64);
+hctx.font = 'bold 26px monospace';
+hctx.fillStyle = '#b455ff';
+hctx.textAlign = 'center';
+hctx.textBaseline = 'middle';
+hctx.shadowColor = '#b455ff';
+hctx.shadowBlur = 12;
+hctx.fillText('DEV // 42', 128, 32);
+const hintTex = new THREE.CanvasTexture(hintCanvas);
+const hintMat = new THREE.SpriteMaterial({ map: hintTex, transparent: true, opacity: 0.55, depthWrite: false });
+const hintSprite = new THREE.Sprite(hintMat);
+hintSprite.position.set(-6, 13, -14);
+hintSprite.scale.set(4, 1, 1);
+scene.add(hintSprite);
+
+/* ===========================================================================
+   CARD SPHERE MENU (Fibonacci sphere of holographic cards)
+   =========================================================================== */
+const cardGroup = new THREE.Group();
+cardGroup.visible = false;
+scene.add(cardGroup);
+
+const SPHERE_RADIUS = 5.5;
+const cardMeshes = [];
+
+CARDS.forEach((card, i) => {
+  const N = CARDS.length;
+  const phi = Math.acos(-1 + (2 * i + 1) / N);
+  const theta = Math.sqrt(N * Math.PI) * phi;
+  const x = Math.cos(theta) * Math.sin(phi) * SPHERE_RADIUS;
+  const y = Math.sin(theta) * Math.sin(phi) * SPHERE_RADIUS;
+  const z = Math.cos(phi) * SPHERE_RADIUS;
+
+  // Canvas texture — holographic
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const isLocked = card.locked && !state.secretUnlocked;
+
+  // Background gradient
+  const grad = ctx.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, 'rgba(10,20,40,0.85)');
+  grad.addColorStop(1, 'rgba(40,10,50,0.85)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Scan lines
+  ctx.fillStyle = 'rgba(255,255,255,0.025)';
+  for (let sy = 0; sy < 256; sy += 3) ctx.fillRect(0, sy, 256, 1);
+
+  // Border
+  ctx.strokeStyle = isLocked ? '#555' : card.color;
+  ctx.lineWidth = 6;
+  ctx.shadowColor = isLocked ? '#333' : card.color;
+  ctx.shadowBlur = 20;
+  ctx.strokeRect(8, 8, 240, 240);
+  ctx.shadowBlur = 0;
+
+  // Inner border
+  ctx.strokeStyle = isLocked ? 'rgba(120,120,120,0.3)' : card.color + '66';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(18, 18, 220, 220);
+
+  // Icon
+  ctx.font = '88px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = isLocked ? '#666' : card.color;
+  ctx.shadowBlur = 30;
+  ctx.fillText(isLocked ? '🔒' : card.icon, 128, 105);
+  ctx.shadowBlur = 0;
+
+  // Label
+  ctx.font = 'bold 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = isLocked ? '#888' : card.color;
+  ctx.fillText(isLocked ? '???' : card.label, 128, 190);
+
+  // Sub
+  ctx.font = '12px monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillText(isLocked ? 'locked' : card.sub, 128, 218);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    transparent: true,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const geo = new THREE.PlaneGeometry(2.4, 2.4);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.lookAt(x*2, y*2, z*2); // face outward from center
+  mesh.userData = { card, basePos: new THREE.Vector3(x, y, z) };
+  cardGroup.add(mesh);
+  cardMeshes.push(mesh);
+
+  // Glow halo behind card
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: isLocked ? 0x444444 : new THREE.Color(card.color).getHex(),
+    transparent: true,
+    opacity: 0.2,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    depthWrite: false
+  });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 3.0), glowMat);
+  glow.position.z = -0.08;
+  mesh.add(glow);
+});
+
+/* ===========================================================================
+   RAYCASTER & INPUT
+   =========================================================================== */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+function updatePointer(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!state.menuOpen) {
+    canvas.style.cursor = 'default';
+    return;
+  }
+  updatePointer(e.clientX, e.clientY);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(cardMeshes);
+  cardMeshes.forEach(m => m.scale.setScalar(1));
+  if (hits.length > 0) {
+    hits[0].object.scale.setScalar(1.15);
+    canvas.style.cursor = 'pointer';
+  } else {
+    canvas.style.cursor = 'default';
+  }
+});
+
+canvas.addEventListener('click', (e) => {
+  updatePointer(e.clientX, e.clientY);
+  raycaster.setFromCamera(pointer, camera);
+
+  if (state.menuOpen) {
+    const hits = raycaster.intersectObjects(cardMeshes);
+    if (hits.length > 0) {
+      triggerCard(hits[0].object.userData.card);
+    }
+  } else {
+    const hits = raycaster.intersectObjects(hubMeshes);
+    if (hits.length > 0) {
+      selectHub(hits[0].object.userData.hubIndex);
+    }
+  }
+});
+
+/* ===========================================================================
+   CARD ACTIONS
+   =========================================================================== */
+function triggerCard(card) {
+  switch(card.id) {
+    case 'book':
+      openBook(BOOK_CONTENT, '📖 KONZEPTBUCH');
+      break;
+    case 'modules':
+      openBook(MODULES_CONTENT, '⚖ RECHTSMODULE');
+      break;
+    case 'arendt':
+      openBook(ARENDT_CONTENT, '🌍 ARENDT / SACHSEN-ANHALT');
+      break;
+    case 'friesen':
+      selectHub(0);
+      closeMenu();
+      break;
+    case 'chau':
+      selectHub(1);
+      closeMenu();
+      break;
+    case 'frauen':
+      selectHub(2);
+      closeMenu();
+      break;
+    case 'minigame':
+      openModal('bridge-modal');
+      break;
+    case 'pdf':
+      downloadPDF();
+      break;
+    case 'library':
+      openLibrary();
+      break;
+    case 'green':
+      pressGreen();
+      closeMenu();
+      break;
+    case 'joy':
+      pressJoy();
+      closeMenu();
+      break;
+    case 'secret':
+      if (state.secretUnlocked) {
+        openModal('dev-modal');
+      } else {
+        openModal('code-modal');
+        setTimeout(() => document.getElementById('code-input').focus(), 100);
+      }
+      break;
+  }
+}
+
+/* ===========================================================================
+   CODE PUZZLE
+   =========================================================================== */
+function submitCode() {
+  const input = document.getElementById('code-input');
+  const val = input.value.trim();
+  if (val === '42' || val === '042') {
+    // SUCCESS
+    state.secretUnlocked = true;
+    closeModal('code-modal');
+    // Flash
+    const flash = document.getElementById('flash-success');
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 400);
+    // Update card texture
+    updateSecretCard();
+    // Open dev message
+    setTimeout(() => openModal('dev-modal'), 500);
+    // Toast
+    toast('⚡ DEV ELEC OPER :3 — UNLOCKED');
+  } else {
+    input.classList.add('wrong');
+    setTimeout(() => input.classList.remove('wrong'), 500);
+    input.value = '';
+    toast('❌ Wrong code. Try again.');
+  }
+}
+
+function updateSecretCard() {
+  const mesh = cardMeshes.find(m => m.userData.card.id === 'secret');
+  if (!mesh) return;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 256, 256);
+  grad.addColorStop(0, 'rgba(40,20,60,0.85)');
+  grad.addColorStop(1, 'rgba(20,40,60,0.85)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = 'rgba(255,255,255,0.03)';
+  for (let sy = 0; sy < 256; sy += 3) ctx.fillRect(0, sy, 256, 1);
+  ctx.strokeStyle = '#ffb800';
+  ctx.lineWidth = 6;
+  ctx.shadowColor = '#ffb800';
+  ctx.shadowBlur = 25;
+  ctx.strokeRect(8, 8, 240, 240);
+  ctx.shadowBlur = 0;
+  ctx.font = '88px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#ffb800';
+  ctx.shadowBlur = 30;
+  ctx.fillText('🎉', 128, 105);
+  ctx.shadowBlur = 0;
+  ctx.font = 'bold 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#ffb800';
+  ctx.fillText('DEV :3', 128, 190);
+  ctx.font = '12px monospace';
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fillText('Unlocked', 128, 218);
+  mesh.material.map = new THREE.CanvasTexture(c);
+  mesh.material.needsUpdate = true;
+}
+
+/* ===========================================================================
+   MODAL HELPERS
+   =========================================================================== */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function openBook(html, title) {
+  document.getElementById('book-title').textContent = title;
+  document.getElementById('book-body').innerHTML = html;
+  openModal('book-modal');
+}
+
+/* ===========================================================================
+   HUB SIMULATION
+   =========================================================================== */
+function updateSim() {
+  const avg = (state.heat + state.med + state.sep + state.vis) / 4;
+
+  // Colors
+  if (avg >= 75) state.targetColor.setHex(0x00ff88);
+  else if (avg >= 45) state.targetColor.setHex(0xffb800);
+  else state.targetColor.setHex(0xff3355);
+
+  // Update bars
+  document.getElementById('bar-heat').style.width = state.heat + '%';
+  document.getElementById('bar-med').style.width = state.med + '%';
+  document.getElementById('bar-sep').style.width = state.sep + '%';
+  document.getElementById('bar-vis').style.width = state.vis + '%';
+
+  // Color bars
+  const barColor = (v) => v >= 75 ? '#00ff88' : v >= 45 ? '#ffb800' : '#ff3355';
+  document.getElementById('bar-heat').style.background = barColor(state.heat);
+  document.getElementById('bar-med').style.background = barColor(state.med);
+  document.getElementById('bar-sep').style.background = barColor(state.sep);
+  document.getElementById('bar-vis').style.background = barColor(state.vis);
+
+  // HUD
+  document.getElementById('hud-hub').textContent = HUBS[state.activeHub].short;
+  document.getElementById('hud-comfort').textContent = Math.round(avg) + '%';
+
+  // Move box to active hub
+  const hub = HUBS[state.activeHub];
+  schrodingerBox.userData.targetPos = new THREE.Vector3(hub.pos.x, 1.4, hub.pos.z);
+  const openness = state.vis / 100;
+  schrodingerBox.userData.targetScaleY = Math.max(0.08, 1.0 - openness * 0.92);
+  schrodingerBox.userData.targetOpacity = Math.max(0.05, 0.48 - openness * 0.42);
+}
+
+function selectHub(index) {
+  state.activeHub = index;
+  const hub = HUBS[index];
+  state.heat = hub.defaults.heat;
+  state.med = hub.defaults.med;
+  state.sep = hub.defaults.sep;
+  state.vis = hub.defaults.vis;
+  updateSim();
+  toast('📍 ' + hub.name);
+}
+
+function pressGreen() {
+  state.heat = 92; state.med = 90; state.sep = 95; state.vis = 96;
+  state.doveBurst = 1.0;
+  updateSim();
+  toast('● GREEN BUTTON: Alles auf 90%+');
+}
+
+function pressShield() {
+  state.sep = Math.min(100, state.sep + 45);
+  state.vis = Math.min(100, state.vis + 40);
+  updateSim();
+  toast('🛡 SHIELD: Trennung +45 · Sichtbarkeit +40');
+}
+
+function pressJoy() {
+  state.doveBurst = 1.0;
+  state.heat = Math.min(100, state.heat + 20);
+  state.med = Math.min(100, state.med + 20);
+  updateSim();
+  toast('🕊 JOY: Dove Whisperer');
+}
+
+/* ===========================================================================
+   MENU TOGGLE
+   =========================================================================== */
+function openMenu() {
+  state.menuOpen = true;
+  hubGroup.visible = false;
+  cardGroup.visible = true;
+  targetCamPos.set(0, 0, 13);
+  targetCamLook.set(0, 0, 0);
+  toast('◈ CARDS MENU');
+}
+function closeMenu() {
+  state.menuOpen = false;
+  hubGroup.visible = true;
+  cardGroup.visible = false;
+  targetCamPos.set(0, 11, 18);
+  targetCamLook.set(0, 0, 0);
+}
+function toggleMenu() {
+  if (state.menuOpen) closeMenu(); else openMenu();
+}
+
+/* ===========================================================================
+   LIBRARY / MINIGAME / PDF
+   =========================================================================== */
+function openLibrary() {
+  document.getElementById('book-title').textContent = '💖 SCHRÖDINGER\'S LIBRARY';
+  document.getElementById('book-body').innerHTML = `
+    <p style="color:var(--dim);font-size:11px;">OBSERVER: DETECTED | ST. PAULI WE</p>
+    <h2 style="background:linear-gradient(90deg,#ff2a85,#ffb800,#00ff88,#00f0ff,#b455ff);-webkit-background-clip:text;color:transparent;font-size:14px;text-align:center;margin:12px 0;">DARK PAST · TWILIGHT PRESENT · BRIGHT FUTURE</h2>
+    <div class="library-grid">
+      <div class="lib-card" onclick="toast('🎵 Audio-Visualizer geladen')">
+        <span class="lib-icon">🎵</span><div class="lib-name">Audio Viz</div>
+      </div>
+      <div class="lib-card" onclick="toast('🖼 Media Upload — nutze Lolo')">
+        <span class="lib-icon">🖼</span><div class="lib-name">Media Upload</div>
+      </div>
+      <div class="lib-card" onclick="toast('✨ Neural Link +5 Trust')">
+        <span class="lib-icon">🧠</span><div class="lib-name">Neural Link</div>
+      </div>
+      <div class="lib-card" onclick="toast('🌈 Synthesize')">
+        <span class="lib-icon">✨</span><div class="lib-name">Synthesize</div>
+      </div>
+    </div>
+    <p style="font-size:10px;color:var(--dim);margin-top:14px;">Use 🧪 Lolo für Media Uploads.</p>
+  `;
+  openModal('book-modal');
+}
+
+function downloadPDF() {
+  const a = document.createElement('a');
+  a.href = PRESENTATION_PDF_URL;
+  a.download = 'Red-Street-Hood-Presentation.pdf';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('📄 PDF Download gestartet');
+}
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ===========================================================================
+   BUTTON EVENTS
+   =========================================================================== */
+document.getElementById('btn-menu').addEventListener('click', toggleMenu);
+document.getElementById('btn-book').addEventListener('click', () => openBook(BOOK_CONTENT, '📖 KONZEPTBUCH'));
+
+// D-pad
+document.querySelectorAll('.dp-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const dir = btn.dataset.dir;
+    if (dir === 'left') selectHub((state.activeHub + 2) % 3);
+    else if (dir === 'right') selectHub((state.activeHub + 1) % 3);
+    else if (dir === 'up') selectHub(0);
+    else if (dir === 'down') selectHub(2);
+  });
+});
+
+// A/B
+document.getElementById('btn-a').addEventListener('click', pressGreen);
+document.getElementById('btn-b').addEventListener('click', pressShield);
+
+// Select / Start
+document.getElementById('btn-select').addEventListener('click', toggleMenu);
+document.getElementById('btn-start').addEventListener('click', () => openBook(BOOK_CONTENT, '📖 KONZEPTBUCH'));
+
+// Modal closers
+document.getElementById('code-x').addEventListener('click', () => closeModal('code-modal'));
+document.getElementById('code-cancel').addEventListener('click', () => closeModal('code-modal'));
+document.getElementById('code-submit').addEventListener('click', submitCode);
+document.getElementById('code-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') submitCode();
+});
+document.getElementById('book-x').addEventListener('click', () => closeModal('book-modal'));
+document.getElementById('btn-print').addEventListener('click', () => window.print());
+document.getElementById('bridge-x').addEventListener('click', () => closeModal('bridge-modal'));
+document.getElementById('dev-x').addEventListener('click', () => closeModal('dev-modal'));
+
+document.getElementById('btn-mount').addEventListener('click', () => {
+  document.getElementById('bridge-frame').innerHTML = 
+    '<iframe src="./minigame/index.html" style="width:100%;height:100%;border:none;border-radius:8px;"></iframe>';
+});
+
+// Modal backdrop click
+document.querySelectorAll('.modal').forEach(m => {
+  m.addEventListener('click', (e) => {
+    if (e.target === m) m.classList.remove('open');
+  });
+});
+
+// Keyboard shortcuts (desktop)
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.target.tagName === 'INPUT') return;
+  if (k === 'escape') {
+    document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
+    if (state.menuOpen) closeMenu();
+  }
+  if (k === 'm') toggleMenu();
+  if (k === 'b') openBook(BOOK_CONTENT, '📖 KONZEPTBUCH');
+  if (k === 'g') pressGreen();
+  if (k === 's') pressShield();
+  if (k === 'j') pressJoy();
+  if (k === '1') selectHub(0);
+  if (k === '2') selectHub(1);
+  if (k === '3') selectHub(2);
+});
+
+/* ===========================================================================
+   RESIZE
+   =========================================================================== */
+function resize() {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+setTimeout(resize, 50);
+
+/* ===========================================================================
+   ANIMATION LOOP
+   =========================================================================== */
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const elapsed = clock.getElapsedTime();
+
+  // Color lerp
+  state.currentColor.lerp(state.targetColor, 1 - Math.exp(-4.5 * dt));
+
+  // Box follows active hub
+  if (schrodingerBox.userData.targetPos) {
+    schrodingerBox.position.lerp(schrodingerBox.userData.targetPos, 1 - Math.exp(-6 * dt));
+    schrodingerBox.scale.y += ((schrodingerBox.userData.targetScaleY || 1) - schrodingerBox.scale.y) * (1 - Math.exp(-6 * dt));
+    schrodingerBox.position.y = 1.4 * schrodingerBox.scale.y + 0.1;
+    boxMat.opacity += ((schrodingerBox.userData.targetOpacity || 0.4) - boxMat.opacity) * (1 - Math.exp(-6 * dt));
+  }
+  boxMat.color.copy(state.currentColor);
+  boxMat.emissive.copy(state.currentColor);
+  boxEdges.material.color.copy(state.currentColor);
+  pMat.color.copy(state.currentColor);
+  keyLight.color.copy(state.currentColor);
+
+  // Camera transitions
+  camera.position.lerp(targetCamPos, 1 - Math.exp(-4 * dt));
+  currentCamLook.lerp(targetCamLook, 1 - Math.exp(-4 * dt));
+  camera.lookAt(currentCamLook);
+
+  // Card sphere rotation
+  if (state.menuOpen) {
+    cardGroup.rotation.y = elapsed * 0.25;
+    cardGroup.rotation.x = Math.sin(elapsed * 0.3) * 0.15;
+  }
+
+  // Hub entity orbits
+  hubGroup.children.forEach((hubG, hIdx) => {
+    if (!hubG.children) return;
+    hubG.children.forEach(child => {
+      if (child.userData.orbitAngle !== undefined) {
+        const a = child.userData.orbitAngle + elapsed * 0.6;
+        child.position.x = Math.cos(a) * 2.4;
+        child.position.z = Math.sin(a) * 2.4;
+        child.position.y = 0.5 + Math.abs(Math.sin(elapsed * 2 + child.userData.phase)) * 0.4;
+        child.rotation.y = elapsed * 2;
+      }
+    });
+  });
+
+  // Stars twinkle
+  stars.rotation.y = elapsed * 0.012;
+  starMat.opacity = 0.7 + Math.sin(elapsed * 1.5) * 0.15;
+
+  // Moon halo pulse
+  const s = 1 + Math.sin(elapsed * 0.9) * 0.04;
+  moonHalo.scale.setScalar(s);
+
+  // Dove burst
+  if (state.doveBurst > 0) {
+    state.doveBurst = Math.max(0, state.doveBurst - dt * 0.4);
+  }
+  particleSystem.rotation.y = elapsed * (0.04 + state.doveBurst * 0.4);
+
+  // Hint sprite float
+  hintSprite.position.y = 13 + Math.sin(elapsed * 1.2) * 0.3;
+  hintSprite.material.opacity = 0.4 + Math.sin(elapsed * 1.8) * 0.15;
+
+  renderer.render(scene, camera);
+}
+
+/* ===========================================================================
+   INIT
+   =========================================================================== */
+updateSim();
+animate();
+
+// Expose helper for inline onclick
+window.toast = toast;
+</script>
+</body>
+</html>
