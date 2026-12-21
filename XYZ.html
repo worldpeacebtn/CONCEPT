@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>X42 POCKET // ST. PAULI WE — Story Sim</title>
+<style>
+:root{
+  --bg:#05060b; --body:#1a1e28; --body2:#12161f;
+  --cyan:#00f0ff; --pink:#ff2a85; --purple:#b455ff;
+  --green:#00ff88; --amber:#ffb800; --red:#ff3355;
+  --txt:#eaf2ff; --dim:#8a9ab4;
+  --glow:rgba(0,240,255,.4);
+  --screen-h:63vh;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{
+  height:100%;width:100%;overflow:hidden;background:#000;color:var(--txt);
+  font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+  -webkit-font-smoothing:antialiased;user-select:none;touch-action:none;
+}
+#console{
+  position:fixed;inset:0;max-width:540px;margin:0 auto;
+  display:flex;flex-direction:column;
+  background:linear-gradient(180deg,var(--body) 0%,var(--body2) 100%);
+  box-shadow:0 0 60px rgba(0,0,0,.9),inset 0 2px 0 rgba(255,255,255,.06);
+}
+#screen-bezel{
+  position:relative;height:var(--screen-h);min-height:var(--screen-h);
+  margin:8px 8px 0;background:#0a0c14;
+  border-radius:14px 14px 24px 24px;
+  border:2px solid #0d1018;
+  box-shadow:inset 0 0 0 3px #1a2030,inset 0 0 40px rgba(0,240,255,.08),0 0 30px rgba(0,240,255,.12);
+  overflow:hidden;
+}
+#webgl{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  border-radius:12px 12px 22px 22px;background:#04060c;
+}
+#scanlines{
+  position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);
+  opacity:.55;mix-blend-mode:multiply;
+}
+#vignette{
+  position:absolute;inset:0;pointer-events:none;z-index:6;
+  background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.6) 100%);
+  border-radius:12px 12px 22px 22px;
+}
+#power-led{
+  position:absolute;top:8px;left:12px;width:8px;height:8px;border-radius:50%;
+  background:var(--green);box-shadow:0 0 10px var(--green);
+  animation:ledPulse 2s ease-in-out infinite;z-index:7;
+}
+@keyframes ledPulse{0%,100%{opacity:.6}50%{opacity:1}}
+#brand-led{
+  position:absolute;top:7px;left:26px;font-size:8px;color:var(--cyan);
+  letter-spacing:.14em;opacity:.75;z-index:7;font-weight:800;
+}
+#hud{
+  position:absolute;top:22px;left:8px;right:8px;z-index:5;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  pointer-events:none;
+}
+.hud-pill{
+  background:rgba(8,10,18,.82);border:1px solid rgba(0,240,255,.35);
+  backdrop-filter:blur(8px);border-radius:6px;padding:3px 8px;font-size:9.5px;
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+}
+.hud-pill b{color:var(--cyan);font-weight:800;}
+#sim-bars{
+  position:absolute;top:50px;left:8px;z-index:5;pointer-events:none;
+  display:flex;flex-direction:column;gap:3px;width:92px;
+}
+.bar{height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);}
+.bar .fill{height:100%;width:0%;border-radius:2px;transition:width .35s ease,background .3s ease;
+  box-shadow:0 0 6px currentColor;}
+#hud-actions{
+  position:absolute;top:50px;right:8px;z-index:5;pointer-events:auto;
+  display:flex;flex-direction:column;gap:4px;
+}
+.hud-icon-btn{
+  width:32px;height:32px;border-radius:8px;
+  border:1px solid rgba(0,240,255,.4);background:rgba(8,12,22,.9);
+  color:var(--cyan);font-size:15px;cursor:pointer;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);transition:all .18s;
+  box-shadow:inset 0 0 10px rgba(0,240,255,.1);
+}
+.hud-icon-btn:hover,.hud-icon-btn:active{
+  border-color:var(--cyan);background:rgba(0,240,255,.18);
+  box-shadow:0 0 14px var(--glow);
+}
+
+/* VN overlay */
+#vn{
+  position:absolute;left:8px;right:8px;bottom:8px;z-index:8;
+  padding:10px 12px 8px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(6,10,18,.5),rgba(4,6,12,.95));
+  border:1px solid rgba(0,240,255,.25);
+  backdrop-filter:blur(6px);
+  opacity:0;transform:translateY(10px);transition:all .25s ease;
+  pointer-events:none;
+}
+#vn.show{opacity:1;transform:translateY(0);pointer-events:auto;}
+#vn-speaker{font-size:10px;color:var(--cyan);letter-spacing:.08em;margin-bottom:4px;
+  display:flex;align-items:center;gap:5px;}
+#vn-name{font-weight:800;}
+#vn-text{font-size:12.5px;line-height:1.5;color:#eaf2ff;min-height:40px;}
+#vn-choices{display:flex;flex-direction:column;gap:5px;margin-top:8px;
+  max-height:170px;overflow-y:auto;}
+.vn-choice{
+  width:100%;text-align:left;font-family:inherit;font-size:11px;font-weight:700;
+  padding:8px 10px;border-radius:8px;cursor:pointer;
+  border:1px solid rgba(0,240,255,.35);
+  background:rgba(8,14,26,.9);color:var(--txt);
+  transition:all .15s;letter-spacing:.02em;
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+}
+.vn-choice:hover{border-color:var(--cyan);background:rgba(0,240,255,.12);}
+.vn-choice.active{border-color:var(--amber);background:rgba(255,184,0,.14);
+  box-shadow:0 0 12px rgba(255,184,0,.35);}
+#vn-hint{font-size:9px;color:var(--dim);text-align:right;margin-top:6px;letter-spacing:.04em;}
+
+#act-title{
+  position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;opacity:0;transition:opacity .4s;background:rgba(4,6,12,.6);
+}
+#act-title.show{opacity:1;}
+#act-title-text{
+  font-size:17px;font-weight:800;letter-spacing:.12em;color:#fff;text-align:center;
+  padding:12px 18px;border-top:1px solid var(--cyan);border-bottom:1px solid var(--cyan);
+  text-shadow:0 0 20px var(--cyan);transform:scale(.94);transition:transform .5s;
+  max-width:90%;
+}
+#act-title.show #act-title-text{transform:scale(1);}
+
+#fade{position:absolute;inset:0;z-index:9;background:#000;opacity:0;
+  pointer-events:none;transition:opacity .2s;}
+#fade.on{opacity:1;}
+
+#cards-hint{
+  position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:8;
+  font-size:10px;color:var(--purple);background:rgba(4,6,12,.9);
+  padding:6px 12px;border-radius:8px;border:1px solid rgba(180,85,255,.4);
+  opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;
+}
+#cards-hint.show{opacity:1;}
+
+#toast{
+  position:absolute;left:50%;top:96px;transform:translateX(-50%) translateY(-12px);
+  background:rgba(180,85,255,.94);color:#fff;padding:6px 13px;border-radius:8px;
+  font-size:10.5px;letter-spacing:.03em;
+  box-shadow:0 0 24px rgba(180,85,255,.5);
+  opacity:0;transition:all .25s ease;pointer-events:none;z-index:8;
+  max-width:88%;text-align:center;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* Controls */
+#controls{
+  position:relative;flex:1;padding:14px 18px 12px;
+  display:flex;justify-content:space-between;align-items:flex-end;
+  background:linear-gradient(180deg,transparent,var(--body2) 60%);
+  min-height:0;
+}
+.dpad{position:relative;width:96px;height:96px;display:flex;align-items:center;
+  justify-content:center;flex-shrink:0;margin-bottom:12px;}
+.dp-btn{
+  position:absolute;width:32px;height:32px;
+  background:linear-gradient(145deg,#252b38,#161a24);
+  border:1px solid #2d3444;color:var(--cyan);font-size:11px;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;font-family:inherit;
+  box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  transition:all .12s;user-select:none;
+}
+.dp-btn:hover,.dp-btn:active{background:#2a3140;color:#fff;border-color:var(--cyan);}
+.dp-btn.up{top:0;left:32px;border-radius:6px 6px 0 0;}
+.dp-btn.down{bottom:0;left:32px;border-radius:0 0 6px 6px;}
+.dp-btn.left{left:0;top:32px;border-radius:6px 0 0 6px;}
+.dp-btn.right{right:0;top:32px;border-radius:0 6px 6px 0;}
+.dp-center{position:absolute;left:32px;top:32px;width:32px;height:32px;
+  background:#1a1e28;border:1px solid #2d3444;border-radius:2px;
+  box-shadow:inset 0 0 6px rgba(0,0,0,.6);}
+
+.ab-group{position:relative;width:110px;height:96px;flex-shrink:0;margin-bottom:12px;}
+.ab-btn{
+  position:absolute;width:46px;height:46px;border-radius:50%;
+  font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .14s;
+  border:2px solid;
+  box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 2px 4px rgba(255,255,255,.15),inset 0 -3px 6px rgba(0,0,0,.4);
+}
+.ab-btn.a{right:0;top:0;background:linear-gradient(145deg,#ff2a85,#8b0026);
+  border-color:#ff5fa8;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);}
+.ab-btn.b{left:0;bottom:0;background:linear-gradient(145deg,#00c8d8,#006a75);
+  border-color:#4de6f5;color:#041a1f;text-shadow:0 1px 1px rgba(255,255,255,.4);}
+.ab-btn:hover,.ab-btn:active{transform:scale(.94);
+  box-shadow:0 1px 4px rgba(0,0,0,.6),inset 0 1px 3px rgba(0,0,0,.4);
+  filter:brightness(1.15);}
+
+.ss-group{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);
+  display:flex;gap:14px;align-items:center;}
+.ss-btn{
+  font-family:inherit;font-size:8px;font-weight:700;letter-spacing:.1em;
+  background:#1a1e28;color:var(--dim);border:1px solid #2d3444;
+  border-radius:3px;padding:5px 12px;cursor:pointer;transform:rotate(-14deg);
+  box-shadow:0 2px 3px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+  transition:all .14s;
+}
+.ss-btn:hover,.ss-btn:active{background:#2a3140;color:var(--cyan);border-color:var(--cyan);
+  transform:rotate(-14deg) translateY(-1px);}
+#speaker{position:absolute;right:14px;bottom:8px;display:flex;gap:2px;}
+#speaker span{width:2px;height:24px;background:#2d3444;border-radius:1px;
+  box-shadow:inset 0 0 2px rgba(0,0,0,.8);}
+#brand-label{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);
+  font-size:9px;letter-spacing:.14em;color:var(--dim);font-weight:700;font-style:italic;}
+#brand-label b{color:var(--pink);}
+
+/* Modals */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+  padding:12px;background:rgba(4,6,12,.92);backdrop-filter:blur(14px);}
+.modal.open{display:flex;}
+.modal-window{width:100%;max-width:820px;height:88vh;
+  background:linear-gradient(160deg,rgba(8,12,24,.99),rgba(4,6,14,.99));
+  border:1px solid var(--cyan);border-radius:12px;display:flex;flex-direction:column;
+  overflow:hidden;box-shadow:0 0 50px var(--glow),inset 0 0 30px rgba(0,240,255,.06);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);}
+.modal-bar{padding:10px 14px;background:rgba(16,22,38,.95);
+  border-bottom:1px solid rgba(0,240,255,.28);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.modal-bar strong{font-size:11.5px;color:var(--cyan);letter-spacing:.06em;}
+.modal-x{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;font-family:inherit;
+  font-size:12px;display:flex;align-items:center;justify-content:center;}
+.modal-x:hover{border-color:var(--cyan);color:var(--cyan);}
+.modal-body{flex:1;overflow-y:auto;padding:16px 20px;user-select:text;line-height:1.6;font-size:12.5px;}
+.modal-body h2{color:var(--cyan);font-size:16px;margin:14px 0 6px;
+  border-bottom:1px solid rgba(0,240,255,.25);padding-bottom:3px;}
+.modal-body h2:first-child{margin-top:0;}
+.modal-body h3{color:#ff7eb6;font-size:13px;margin:10px 0 4px;}
+.modal-body p{margin-bottom:8px;color:#dbe3f0;}
+.modal-body ul{margin:0 0 10px 18px;color:#dbe3f0;}
+.modal-body code{color:var(--amber);background:rgba(0,0,0,.4);padding:1px 4px;border-radius:3px;}
+.modal-body a{color:var(--cyan);}
+.modal-body blockquote{border-left:3px solid var(--purple);padding:10px 14px;
+  background:rgba(180,85,255,.08);border-radius:0 8px 8px 0;margin:12px 0;font-size:12.5px;line-height:1.6;}
+
+.code-window{max-width:440px;height:auto;}
+.code-body{padding:22px 24px;text-align:center;}
+.code-body h2{color:var(--cyan);font-size:18px;margin-bottom:12px;}
+.code-body p{color:#dbe3f0;font-size:12.5px;line-height:1.5;margin-bottom:12px;}
+.code-body .hint{font-size:10.5px;color:var(--purple);background:rgba(180,85,255,.1);
+  border:1px dashed rgba(180,85,255,.4);border-radius:8px;padding:8px 12px;
+  margin:12px 0 16px;font-style:italic;}
+.code-input{width:100%;padding:12px 16px;background:rgba(0,0,0,.5);
+  border:2px solid rgba(0,240,255,.35);border-radius:8px;color:#fff;font-family:inherit;
+  font-size:22px;text-align:center;letter-spacing:.4em;outline:none;
+  transition:all .18s;margin-bottom:14px;}
+.code-input:focus{border-color:var(--cyan);box-shadow:0 0 20px var(--glow);}
+.code-input.wrong{border-color:var(--red);animation:shake .4s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.code-actions{display:flex;gap:8px;}
+.code-actions button{flex:1;padding:10px 14px;border-radius:8px;font-family:inherit;
+  font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.04);color:var(--txt);letter-spacing:.05em;}
+.code-actions button.primary{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.14);}
+.code-actions button.primary:hover{background:var(--green);color:#04120a;}
+
+#flash-success{position:fixed;inset:0;z-index:99;
+  background:radial-gradient(circle,rgba(0,255,136,.55),transparent 70%);
+  pointer-events:none;opacity:0;transition:opacity .3s;}
+#flash-success.show{opacity:1;}
+
+@media (max-width:380px){
+  :root{--screen-h:60vh;}
+  .dpad{width:84px;height:84px;}
+  .dp-btn{width:28px;height:28px;font-size:10px;}
+  .dp-btn.up{left:28px;}
+  .dp-btn.down{left:28px;}
+  .dp-btn.left{top:28px;}
+  .dp-btn.right{top:28px;}
+  .dp-center{left:28px;top:28px;width:28px;height:28px;}
+  .ab-group{width:96px;height:84px;}
+  .ab-btn{width:40px;height:40px;font-size:11px;}
+}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+
+<div id="console">
+  <div id="screen-bezel">
+    <canvas id="webgl"></canvas>
+    <div id="scanlines"></div>
+    <div id="vignette"></div>
+    <div id="power-led"></div>
+    <div id="brand-led">X42 POCKET</div>
+
+    <div id="hud">
+      <div class="hud-pill"><b id="hud-loc">ST. PAULI</b></div>
+      <div class="hud-pill"><b id="hud-comfort">28%</b></div>
+    </div>
+
+    <div id="sim-bars">
+      <div class="bar"><div class="fill" id="bar-heat"></div></div>
+      <div class="bar"><div class="fill" id="bar-med"></div></div>
+      <div class="bar"><div class="fill" id="bar-sep"></div></div>
+      <div class="bar"><div class="fill" id="bar-vis"></div></div>
+    </div>
+
+    <div id="hud-actions">
+      <button class="hud-icon-btn" id="btn-cards" title="Karten">🃏</button>
+      <button class="hud-icon-btn" id="btn-book" title="Konzeptbuch">📖</button>
+    </div>
+
+    <div id="vn">
+      <div id="vn-speaker"><span id="vn-icon">❖</span> <span id="vn-name">X42</span></div>
+      <div id="vn-text"></div>
+      <div id="vn-choices"></div>
+      <div id="vn-hint">A = WEITER</div>
+    </div>
+
+    <div id="act-title"><div id="act-title-text"></div></div>
+    <div id="fade"></div>
+    <div id="cards-hint">KLICK KARTE · SELECT = ZURÜCK</div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="controls">
+    <div class="dpad">
+      <div class="dp-btn up" data-dir="up">▲</div>
+      <div class="dp-btn left" data-dir="left">◀</div>
+      <div class="dp-center"></div>
+      <div class="dp-btn right" data-dir="right">▶</div>
+      <div class="dp-btn down" data-dir="down">▼</div>
+    </div>
+    <div class="ab-group">
+      <button class="ab-btn a" id="btn-a">A</button>
+      <button class="ab-btn b" id="btn-b">B</button>
+    </div>
+    <div class="ss-group">
+      <button class="ss-btn" id="btn-select">SELECT</button>
+      <button class="ss-btn" id="btn-start">START</button>
+    </div>
+    <div id="brand-label">X42 <b>POCKET</b></div>
+    <div id="speaker"><span></span><span></span><span></span><span></span></div>
+  </div>
+</div>
+
+<!-- CODE -->
+<div class="modal" id="code-modal">
+  <div class="modal-window code-window">
+    <div class="modal-bar"><strong>🔒 SECRET // CODE</strong><button class="modal-x" id="code-x">✕</button></div>
+    <div class="code-body">
+      <h2>ENTER CODE</h2>
+      <p>Dev Elec Oper hat eine Nachricht hinterlassen. Findest du sie?</p>
+      <div class="hint">Tipp: Die Antwort auf alles. Der Entwickler hat sie in die Luft geschrieben.</div>
+      <input class="code-input" id="code-input" type="text" inputmode="numeric" maxlength="4" placeholder="????" autocomplete="off">
+      <div class="code-actions">
+        <button id="code-cancel">CANCEL</button>
+        <button class="primary" id="code-submit">SUBMIT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEV -->
+<div class="modal" id="dev-modal">
+  <div class="modal-window">
+    <div class="modal-bar"><strong>⚡ DEV ELEC OPER :3</strong><button class="modal-x" id="dev-x">✕</button></div>
+    <div class="modal-body">
+      <h2>⚡ DEV ELEC OPER :3</h2>
+      <p><strong>Code accepted. The developer left a message:</strong></p>
+      <blockquote>
+        „You found 42. Good. Now you know the secret:<br><br>
+        The answer to everything is not 42.<br>
+        It's that the pocket is small but the world is big.<br><br>
+        Now go press the Green Button.<br>
+        Also: I hid another secret. It's not in the code.<br>
+        It's in your heart. Or the concept book. Whatever.<br><br>
+        — <b style="color:var(--purple)">Dev Elec Oper :3</b>"
+      </blockquote>
+      <p style="font-size:11px;color:var(--dim);">P.S. Don't tell the algorithm.</p>
+      <p style="font-size:11px;color:var(--dim);">P.P.S. There are 16 cards. One of them is a lie.</p>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK -->
+<div class="modal" id="book-modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong id="book-title">📖 KONZEPTBUCH</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="modal-x" id="btn-print" title="Print">🖨</button>
+        <button class="modal-x" id="book-x">✕</button>
+      </div>
+    </div>
+    <div class="modal-body" id="book-body"></div>
+  </div>
+</div>
+
+<div id="flash-success"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ===========================================================================
+   DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+   Lege die PDF neben diese Datei: ./Red-Street-Hood-Presentation.pdf
+   =========================================================================== */
+const PRESENTATION_PDF_URL = './Red-Street-Hood-Presentation.pdf';
+
+const TAU = Math.PI * 2;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rand = (a,b) => a + Math.random() * (b - a);
+const shuffle = (arr) => { const a = arr.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* ===========================================================================
+   CARD DEFS
+   =========================================================================== */
+const CARD_DEFS = {
+  red_hood:    { name:'RED HOOD',       icon:'🧥', color:'#ff2a85', desc:'Start', hint:'' },
+  friesen:     { name:'FRIESEN 22',     icon:'🏠', color:'#00f0ff', desc:'400 Betten', hint:'Besuche Friesenstraße 22' },
+  chau:        { name:'CHÂU & LÂN',     icon:'🕯', color:'#ff3355', desc:'1980 / 300', hint:'Moorfleet' },
+  frauen:      { name:'FRAUENZIMMER',   icon:'🌸', color:'#ff88ee', desc:'30+20', hint:'Borgfelde' },
+  arendt:      { name:'ARENDT',         icon:'📖', color:'#b455ff', desc:'Niemand', hint:'Sozialarbeiter' },
+  stark:       { name:'STARK',          icon:'⛓', color:'#ff88ee', desc:'Coercive', hint:'X42 Tisch' },
+  modul_a:     { name:'MODUL A',        icon:'⚖', color:'#00ff88', desc:'GG / EMRK', hint:'X42 Tisch' },
+  modul_b:     { name:'MODUL B',        icon:'🔒', color:'#ffb800', desc:'§ 13 StGB', hint:'Garantenpflicht' },
+  modul_c:     { name:'MODUL C',        icon:'🌍', color:'#ff3355', desc:'§ 7 VStGB', hint:'VStGB' },
+  no_means_no: { name:'NO MEANS NO',    icon:'🛡', color:'#ffd24d', desc:'Gold', hint:'X42 Tisch' },
+  rainbow:     { name:'RAINBOW',        icon:'🌈', color:'#b455ff', desc:'24 Forms', hint:'X42 Tisch' },
+  x42:         { name:'X42',            icon:'✕', color:'#00f0ff', desc:'Utopia Now', hint:'X42 Tisch' },
+  utopia:      { name:'UTOPIA NOW',     icon:'🌱', color:'#00ff88', desc:'Ending', hint:'Komfort ≥ 70%' },
+  twilight:    { name:'TWILIGHT',       icon:'🌗', color:'#b455ff', desc:'Ending', hint:'Komfort 45–69%' },
+  dystopia:    { name:'DYSTOPIA',       icon:'☠', color:'#ff3355', desc:'Ending', hint:'Komfort < 45%' },
+  secret:      { name:'???',            icon:'🔒', color:'#b455ff', desc:'42', hint:'Code 42', locked:true }
+};
+
+/* ===========================================================================
+   STORY
+   =========================================================================== */
+const STORY = {
+  start: {
+    env:'street', act:'AKT I // DREI FROSTTAGE',
+    loc:'REEPERBAHN // -4°C',
+    speaker:'ERZÄHLER', icon:'❄',
+    lines:[
+      `Dritter Frosttag in St. Pauli. Der Wind schneidet durch jede Jacke.`,
+      `400 Betten in der Friesenstraße 22. 300 in der Châu-und-Lân-Straße 6.`,
+      `Und eine Regel, die über allem steht: Wer keine Adresse hat, ist unsichtbar.`,
+      `Du bist Red Hood. Du bist neu hier. Du hast eine Wahl.`
+    ],
+    choices:[
+      { text:'→ Friesenstraße 22 (Hammerbrook)', next:'friesen' },
+      { text:'→ Châu-und-Lân-Straße 6 (Moorfleet)', next:'chau' },
+      { text:'→ Auf der Straße bleiben', next:'street_night', fx:{ vis:-10, heat:-10 } }
+    ]
+  },
+  friesen: {
+    env:'shelter', loc:'FRIESENSTR. 22 // 400 BETTEN',
+    unlock:['friesen'], speaker:'MONDHASE', icon:'🐰', fx:{ heat:5 },
+    lines:[
+      `Halle B. 400 Betten, 50 Zentimeter Abstand. Kein Schloss, keine Tür.`,
+      `„Ich bin Bett 47“, sagt der Mondhase. „Klingt wie ein Roboter, oder?“`,
+      `Nachts: Schritte, Diebstähle, Husten. Die Deckenlampen flackern im Takt der Überforderung.`,
+      `Draußen sind es minus vier. Drinnen sind es minus Würde.`
+    ],
+    choices:[
+      { text:'Rede mit dem Sozialarbeiter', next:'friesen_social' },
+      { text:'Suche eine abschließbare Tür', next:'friesen_door' },
+      { text:'Zurück auf die Straße', next:'street_night', fx:{ heat:-10 } }
+    ]
+  },
+  friesen_social: {
+    env:'shelter', loc:'FRIESENSTR. 22 // VERWALTUNG',
+    unlock:['arendt'], speaker:'SOZIALARBEITER', icon:'🧑‍💼',
+    lines:[
+      `„Ab der dritten Nacht müssen wir eine Sozialberatung machen. Vorschrift.“`,
+      `„80 Bewohner, 6 Stunden. Das sind 4,5 Minuten pro Mensch.“`,
+      `Er tippt auf einen Stapel Formulare. „Ich bin nur Sachbearbeiter.“`,
+      `Hannah Arendt nannte das die Herrschaft des Niemands: Jeder handelt nach Vorschrift, niemand verantwortet das Ergebnis.`
+    ],
+    choices:[
+      { text:'Zitier § 13 StGB (Garantenpflicht)', next:'friesen_garant', fx:{ trust:6, sep:6 } },
+      { text:'Frag nach einer Tür mit Schloss', next:'friesen_door' }
+    ]
+  },
+  friesen_door: {
+    env:'shelter', loc:'FRIESENSTR. 22 // TÜREN',
+    speaker:'MONDHASE', icon:'🐰',
+    lines:[
+      `400 Betten. Null Türen mit Schloss. Der Flur riecht nach Desinfektion und Angst.`,
+      `„Wenn ich schlafe, weiß ich nicht, wer neben mir steht.“`,
+      `Art. 2 Abs. 2 GG: Leben und körperliche Unversehrtheit. Verwaltungskontrolle steht darunter.`
+    ],
+    choices:[
+      { text:'→ Châu-und-Lân (Moorfleet)', next:'chau', fx:{ med:5 } },
+      { text:'→ X42 Terminal', next:'terminal' }
+    ]
+  },
+  friesen_garant: {
+    env:'shelter', loc:'FRIESENSTR. 22 // § 13 STGB',
+    unlock:['modul_b'], speaker:'SOZIALARBEITER', icon:'🧑‍💼',
+    lines:[
+      `„§ 13 StGB? Beschützergarantenstellung?“ Er schaut kurz auf.`,
+      `„Wer eine Gefahr übernimmt, muss sie abwehren. Ja. Aber die Leitung...“`,
+      `Der Satz endet nicht. Ein Formular wartet.`,
+      `Du hast einen Riss in die Wand aus Zuständigkeiten gemacht.`
+    ],
+    choices:[
+      { text:'→ Châu-und-Lân', next:'chau', fx:{ trust:4 } },
+      { text:'→ X42 Terminal', next:'terminal' }
+    ]
+  },
+  chau: {
+    env:'street', loc:'CHÂU-UND-LÂN-STR. 6 // MOORFLEET',
+    unlock:['chau'], speaker:'ERZÄHLER', icon:'🕯',
+    lines:[
+      `Dreißig Minuten mit der S-Bahn. Moorfleet. 300 Plätze, große Halle.`,
+      `Die Straße trägt zwei Namen: Đỗ Anh Lân und Nguyễn Ngọc Châu.`,
+      `1980: rassistischer Brandanschlag in der Halskestraße. Zwei Menschen, 30 und 31 Jahre.`,
+      `Die Gedenktafel glüht schwach im Neonlicht.`
+    ],
+    choices:[
+      { text:'Lies die Gedenktafel', next:'chau_gedenk' },
+      { text:'Rede mit Security', next:'chau_security' },
+      { text:'→ FrauenZimmer (Borgfelde)', next:'frauen' }
+    ]
+  },
+  frauen: {
+    env:'shelter', loc:'HINRICHSENSTR. 4A // BORGFELDE',
+    unlock:['frauen'], speaker:'BETREIBERIN', icon:'🌸', fx:{ med:6, vis:4 },
+    lines:[
+      `FrauenZimmer, Borgfelde. 30 Übernachtungsplätze, 20 Wohnplätze.`,
+      `„Der einzige Schutzraum dieser Art in Hamburg“, sagt die Betreiberin.`,
+      `„2018–2020: 750 Abweisungen. Warteliste: 18 Monate.“`,
+      `Eine Tür mit Schloss. Mehr verlangt hier niemand.`
+    ],
+    choices:[
+      { text:'→ X42 Terminal', next:'terminal' },
+      { text:'→ Châu-und-Lân', next:'chau' }
+    ]
+  },
+  chau_gedenk: {
+    env:'memorial', loc:'GEDENKEN // HALSKESTRASSE 1980',
+    speaker:'GEDENKTAFEL', icon:'🕯', fx:{ trust:5, vis:5 },
+    lines:[
+      `ĐỖ ANH LÂN · NGUYỄN NGỌC CHÂU · 24. AUGUST 1980`,
+      `Der Täter war 24. Das Motiv: Rassismus. Das Urteil: sieben Jahre.`,
+      `2013 wurde die Straße in Moorfleet benannt. 33 Jahre später.`,
+      `„Nie wieder. Für alle. Überall.“`
+    ],
+    choices:[
+      { text:'Rede mit Security', next:'chau_security' },
+      { text:'→ X42 Terminal', next:'terminal' }
+    ]
+  },
+  chau_security: {
+    env:'street', loc:'CHÂU-UND-LÂN // SECURITY',
+    speaker:'STERNENKATZE', icon:'🐱',
+    lines:[
+      `„Zwei Kollegen. 300 Bewohner. Keine Konfliktausbildung.“`,
+      `„Ich habe eine Weste und ein Funkgerät. 12,50 Euro die Stunde.“`,
+      `„Die Garantenpflicht? Die liegt bei der Leitung. Steht im Vertrag.“`,
+      `Hinter ihr: eine Kamera, die langsam schwenkt.`
+    ],
+    choices:[
+      { text:'Zitier § 7 VStGB', next:'chau_vstgb', fx:{ trust:5 } },
+      { text:'→ X42 Terminal', next:'terminal' }
+    ]
+  },
+  chau_vstgb: {
+    env:'dystopia', loc:'CHÂU-UND-LÂN // § 7 VSTGB',
+    unlock:['modul_c'], speaker:'ERZÄHLER', icon:'⚖', fx:{ vis:5, sep:5 },
+    lines:[
+      `§ 7 VStGB: Verbrechen gegen die Menschlichkeit bei ausgedehnten oder systematischen Angriffen.`,
+      `Duldung kann strafbar sein. Vorgesetztenverantwortung: §§ 3, 4 VStGB.`,
+      `Die Kamera schwenkt. Der Regen fällt härter.`,
+      `Für eine Sekunde sieht die Straße aus wie eine Warnung.`
+    ],
+    choices:[
+      { text:'→ X42 Terminal', next:'terminal' }
+    ]
+  },
+  street_night: {
+    env:'dystopia', loc:'STRASSE // -4°C // REGEN',
+    speaker:'ERZÄHLER', icon:'☠',
+    lines:[
+      `Die Straße ist nass, rot und laut. Kameras schwenken wie Raubtiere.`,
+      `Ein Steinwolf patrouilliert. Ein Schild: NIEMAND ZUSTÄNDIG.`,
+      `Kälte frisst Konzentration. Ohnmacht frisst Würde.`,
+      `Art. 2 Abs. 2 GG gilt auch hier. Aber niemand liest es vor.`
+    ],
+    choices:[
+      { text:'→ Friesenstraße 22', next:'friesen', fx:{ heat:5 } },
+      { text:'→ X42 Terminal', next:'terminal' }
+    ]
+  },
+  terminal: {
+    env:'table', loc:'X42 NETWORK TERMINAL // DER TISCH',
+    speaker:'PROFESSOR BUNNY', icon:'🐰',
+    lines:[
+      `Ein runder Tisch. Drei Gestalten mit Hasenohren. Karten schweben.`,
+      `„Willkommen, Red Hood“, sagt Professor Bunny. „Hier werden Entscheidungen gezogen.“`,
+      `„Zieh drei Karten. Sie verändern, was du siehst – und was dich sieht.“`,
+      `„Manche Karten sind versteckt. Der Entwickler hat die Zahl in die Luft geschrieben.“`
+    ],
+    special:'draw'
+  },
+  decision: {
+    env:'table', loc:'X42 // ENTSCHEIDUNG',
+    speaker:'PROFESSOR BUNNY', icon:'🐰',
+    lines:[],
+    special:'decide'
+  },
+  utopia: {
+    env:'utopia', loc:'X42 // UTOPIA NOW',
+    unlock:['utopia'], speaker:'RAINBOW RABBIT', icon:'🌈',
+    fx:{ heat:20, med:20, sep:20, vis:20, trust:20 },
+    lines:[
+      `Der Tisch öffnet sich. Licht flutet durch die Halle.`,
+      `„Du hast genug Karten gezogen“, sagt Rainbow Rabbit. „Jetzt drück den Green Button.“`,
+      `Aus Betten werden Türen mit Schlössern. Aus Formularen werden Menschen.`,
+      `X42 UTOPIA NOW. Die Stadt erinnert sich an Freundlichkeit.`
+    ],
+    choices:[
+      { text:'↻ Nochmal spielen', action:'restart' },
+      { text:'🃏 Karten ansehen', action:'cards' },
+      { text:'📖 Konzeptbuch', action:'book' }
+    ]
+  },
+  twilight: {
+    env:'street', loc:'X42 // TWILIGHT',
+    unlock:['twilight'], speaker:'PROFESSOR BUNNY', icon:'🐰',
+    lines:[
+      `Du hast Karten gezogen, aber nicht genug. Der Tisch bleibt halb offen.`,
+      `„Teil-Sichtbarkeit“, sagt Professor Bunny. „Immerhin: Du hast gefragt.“`,
+      `Die Stadt bleibt ein Vorhang aus Zuständigkeiten. Aber ein Riss ist da.`,
+      `Vielleicht reicht ein zweiter Versuch.`
+    ],
+    choices:[
+      { text:'↻ Nochmal spielen', action:'restart' },
+      { text:'🃏 Karten ansehen', action:'cards' },
+      { text:'📖 Konzeptbuch', action:'book' }
+    ]
+  },
+  dystopia: {
+    env:'dystopia', loc:'X42 // DYSTOPIA',
+    unlock:['dystopia'], speaker:'ERZÄHLER', icon:'☠',
+    lines:[
+      `Die Karten fallen. Der Tisch wird dunkel.`,
+      `„Niemand war zuständig“, sagt eine Stimme. „Alle haben nach Vorschrift gehandelt.“`,
+      `Regen. Kameras. Ein Schild: 400 BETTEN, 0 SCHLÖSSER.`,
+      `Vielleicht beim nächsten Mal. Vielleicht mit mehr Karten.`
+    ],
+    choices:[
+      { text:'↻ Nochmal spielen', action:'restart' },
+      { text:'🃏 Karten ansehen', action:'cards' },
+      { text:'📖 Konzeptbuch', action:'book' }
+    ]
+  }
+};
+
+/* ===========================================================================
+   BOOK HTML
+   =========================================================================== */
+const BOOK_HTML = `
+<h2>KONZEPTBUCH: VERWALTETE OHNMACHT</h2>
+<p><strong>Wenn bürokratische Vorhänge Grundrechte aushöhlen – und wie wir das System sofort retten können.</strong></p>
+
+<h2>Kapitel 1: Der unsichtbare Vorhang</h2>
+<p>Deutschland gehört zu den wohlhabendsten und rechtlich am stärksten abgesicherten Staaten der Welt. In der Realität – auf den Fluren großer Sammelunterkünfte, vor den Türen des Kälteschutzes oder in den Wartezimmern von Ämtern – erleben schutzbedürftige Menschen oft einen unsichtbaren Vorhang aus Zuständigkeiten, Formularpflichten und Zugangshürden.</p>
+<p>Wenn der Staat über die Mittel verfügt, Leben und Würde zu schützen, diese Hilfe aber hinter bürokratischen Verfahren blockiert, kehrt sich die Verfassungsordnung um: Die Vorschrift wird wichtiger als der Mensch.</p>
+
+<h2>Kapitel 2: Fallbeispiele (Hamburg)</h2>
+<h3>Fall 1: Die Großunterkunft</h3>
+<p>Ein gesundheitlich angeschlagener Mann wird nach Zwangsräumung in einer Sammelunterkunft untergebracht. Nachts Diebstähle, Lärm, Bedrohungen. Ohne abschließbare Tür flieht er bei Minusgraden zurück auf die Straße. → Verletzung von Art. 1 Abs. 1, Art. 2 Abs. 2 GG + Garantenpflicht § 13 StGB.</p>
+<h3>Fall 2: Zugangshürde Kälteschutz</h3>
+<p>Sozialberatungspflicht ab 3. Nacht → traumatisierte Menschen meiden den Kälteschutz → erfrieren. Verwaltungskontrolle schlägt nie Art. 2 Abs. 2 GG.</p>
+<h3>Fall 3: Coercive Control</h3>
+<p>Nicht-körperliche Zwangskontrolle (Evan Stark). Ämter verlangen Atteste, verraten Adressen. Verstoß Istanbul-Konvention + Art. 2 Abs. 2 GG.</p>
+<h3>Fall 4: Extremismus in der Unterkunft</h3>
+<p>Duldung von Bedrohung trotz Meldung → § 13 StGB + § 7 VStGB (Verbrechen gegen die Menschlichkeit).</p>
+
+<h2>Kapitel 3: Theoretisches Fundament</h2>
+<ul>
+  <li><strong>Hannah Arendt („Herrschaft des Niemands“ &amp; „Gedankenlosigkeit“):</strong> Arbeitsteilige Bürokratien — jeder nur Akten, niemand Verantwortung.</li>
+  <li><strong>Evan Stark („Coercive Control“, 2007):</strong> Isolation, Überwachung, Abhängigkeit rauben Autonomie.</li>
+  <li><strong>Hamburg-Langenhorn (1943–45):</strong> Selektion nach Aktenlage &amp; Todesmärsche. Nie wieder Objekt der Verwaltung.</li>
+</ul>
+
+<h2>Kapitel 3.1: Arendt &amp; Deutschland / Sachsen-Anhalt</h2>
+<p><strong>Abgrenzung:</strong> Demokratischer Rechtsstaat, keine Gleichsetzung mit Totalitarismus. Aber:</p>
+<ul>
+  <li><strong>Herrschaft des Niemands:</strong> Jeder handelt „nach Vorschrift“, niemand verantwortet das Ergebnis.</li>
+  <li><strong>Unsichtbarkeit:</strong> Armut &amp; Opfer werden zu Akten; politische Handlungsfähigkeit schwindet.</li>
+  <li><strong>Sachsen-Anhalt:</strong> Strukturwandel, Demografie, Inflation, Energie, Migration → Vertrauensverlust. Radikale gewinnen, wenn „Niemand zuständig“. Antwort: sichtbare, verantwortliche, menschenrechtsgebundene Verwaltung.</li>
+</ul>
+
+<h2>Kapitel 4: Drei Rechtsmodule</h2>
+<ul>
+  <li><strong>Modul A:</strong> Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · EMRK · Istanbul-Konvention</li>
+  <li><strong>Modul B:</strong> § 13 StGB (Garantenpflicht) · § 221 StGB · § 323c StGB · § 839 BGB</li>
+  <li><strong>Modul C:</strong> § 7 VStGB · §§ 3, 4 VStGB</li>
+</ul>
+
+<h2>Kapitel 5: Lösungen</h2>
+<ul>
+  <li>Bedingungsloser Lebensschutz (anonym, unbegrenzt)</li>
+  <li>Kleinstunterkünfte &amp; Housing First</li>
+  <li>One-Stop-Lotse (einmal erzählen, intern weiterleiten)</li>
+  <li>48h-Vertrauensvorschuss (eidesstattlich, Prüfung nachträglich)</li>
+  <li>Positive Anreize &amp; geprüfte Partner</li>
+</ul>
+
+<h2>Kapitel 6: 10-Punkte-Checkliste</h2>
+<ul>
+  <li>1. Anonymer Schlafplatz ohne Dokumentenzwang</li>
+  <li>2. Abschließbarer Rückzugsraum &amp; 24/7-Sicherheit</li>
+  <li>3. Sofortige Trennung bei Gewalt/Extremismus</li>
+  <li>4. Sofortschutz bei Coercive Control ohne Attest</li>
+  <li>5. Datensperre gegen Täterabfragen</li>
+  <li>6. Verbot des „Nicht zuständig“-Wegschickens</li>
+  <li>7. 48h-Sofortvorschuss</li>
+  <li>8. Garantenpflicht-Belehrung aller Leitungen</li>
+  <li>9. Anonyme Ombudsstelle</li>
+  <li>10. Leerstände &amp; Mittel sofort nutzen</li>
+</ul>
+
+<p style="font-size:9px;opacity:0.35;margin-top:20px;">
+// Dev Elec Oper: der Code steht in der Luft. Und in der Zahl, die alles beantwortet.
+</p>
+
+<p style="margin-top:16px;">
+  <a href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="color:var(--pink);font-weight:700;text-decoration:none;">⬇ RED STREET HOOD PDF</a>
+</p>
+`;
+
+/* ===========================================================================
+   STATE
+   =========================================================================== */
+const S = {
+  started:false,
+  nodeId:null,
+  currentNode:null,
+  lines:[],
+  lineIdx:0,
+  typing:false,
+  fullText:'',
+  charIdx:0,
+  choices:null,
+  choicesShown:false,
+  choiceIdx:0,
+  stats:{ heat:35, med:30, sep:25, vis:20 },
+  trust:0,
+  cards:new Set(['red_hood']),
+  pool:[],
+  drawCount:0,
+  inDraw:false,
+  secretUnlocked:false,
+  secretHint:false,
+  savedEnv:'street',
+  env:'street'
+};
+
+/* ===========================================================================
+   AUDIO
+   =========================================================================== */
+let audioCtx = null;
+function ensureAudio(){
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+}
+function beep(freq=440, dur=0.05, type='sine', gain=0.03){
+  if (!audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = gain;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime;
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch(e){}
+}
+
+/* ===========================================================================
+   THREE SETUP
+   =========================================================================== */
+const canvas = document.getElementById('webgl');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x04060c, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x05060b, 0.032);
+
+const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 200);
+camera.position.set(0, 4, 10);
+
+scene.add(new THREE.AmbientLight(0x88aaff, 0.7));
+const hemi = new THREE.HemisphereLight(0x88aaff, 0x080810, 0.55);
+scene.add(hemi);
+
+/* Stars global */
+const starGeo = new THREE.BufferGeometry();
+const starCount = 700;
+const starPos = new Float32Array(starCount * 3);
+for (let i=0;i<starCount;i++){
+  starPos[i*3]   = (Math.random()-0.5)*140;
+  starPos[i*3+1] = Math.random()*45 - 2;
+  starPos[i*3+2] = (Math.random()-0.5)*140;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+const starMat = new THREE.PointsMaterial({color:0xffffff, size:0.16, transparent:true, opacity:0.85, sizeAttenuation:true});
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+/* Camera controller */
+const camCtl = {
+  angle:0, radius:10, y:4,
+  targetAngle:0, targetRadius:10, targetY:4,
+  look:new THREE.Vector3(0,2,0),
+  targetLook:new THREE.Vector3(0,2,0),
+  orbit:0
+};
+
+let currentEnvObj = null;
+let currentEnvName = null;
+let envToken = 0;
+
+function snapCamera(env){
+  camCtl.look.copy(env.camera.look);
+  const dx = env.camera.pos.x - env.camera.look.x;
+  const dz = env.camera.pos.z - env.camera.look.z;
+  camCtl.radius = Math.hypot(dx,dz);
+  camCtl.angle = Math.atan2(dx,dz);
+  camCtl.y = env.camera.pos.y;
+  camCtl.targetLook.copy(env.camera.look);
+  camCtl.targetRadius = camCtl.radius;
+  camCtl.targetAngle = camCtl.angle;
+  camCtl.targetY = camCtl.y;
+  camCtl.orbit = env.camera.orbit || 0;
+}
+
+function disposeGroup(g){
+  g.traverse(o=>{
+    if (o.geometry) o.geometry.dispose();
+    if (o.material){
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m=>{ if (m.map) m.map.dispose(); m.dispose(); });
+    }
+  });
+}
+
+function setEnv(name, force=false){
+  if (currentEnvName === name && !force) return;
+  const my = ++envToken;
+  const fade = document.getElementById('fade');
+  fade.classList.add('on');
+  setTimeout(()=>{
+    if (my !== envToken) return;
+    if (currentEnvObj){ scene.remove(currentEnvObj.group); disposeGroup(currentEnvObj.group); currentEnvObj = null; }
+    let obj;
+    switch(name){
+      case 'street': obj = envStreet(); break;
+      case 'shelter': obj = envShelter(); break;
+      case 'table': obj = envCardTable(); break;
+      case 'utopia': obj = envUtopia(); break;
+      case 'dystopia': obj = envDystopia(); break;
+      case 'memorial': obj = envMemorial(); break;
+      case 'cards': obj = envCardRoom(); break;
+      default: obj = envStreet();
+    }
+    currentEnvObj = obj;
+    currentEnvName = name;
+    S.env = name;
+    scene.add(obj.group);
+    snapCamera(obj);
+    if (name === 'dystopia') { scene.fog.color.setHex(0x120406); scene.fog.density = 0.05; }
+    else if (name === 'utopia') { scene.fog.color.setHex(0x041a16); scene.fog.density = 0.022; }
+    else if (name === 'shelter' || name === 'memorial') { scene.fog.color.setHex(0x05070c); scene.fog.density = 0.04; }
+    else { scene.fog.color.setHex(0x05060b); scene.fog.density = 0.032; }
+    requestAnimationFrame(()=>fade.classList.remove('on'));
+  }, 70);
+}
+
+/* ===========================================================================
+   HELPERS: canvas textures
+   =========================================================================== */
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function makeTextPlane(text, color, scale=1){
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  const fs = Math.min(80, 950 / Math.max(3, text.length));
+  ctx.font = 'bold ' + fs + 'px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = color; ctx.shadowBlur = 22;
+  ctx.fillStyle = color;
+  ctx.fillText(text, 256, 68);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.strokeText(text, 256, 68);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({map:tex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide});
+  return new THREE.Mesh(new THREE.PlaneGeometry(3 * scale, 0.75 * scale), mat);
+}
+
+function makeFullCardTexture(def, unlocked){
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(8,12,24,0.92)';
+  ctx.fillRect(0,0,256,384);
+  ctx.fillStyle = 'rgba(255,255,255,0.025)';
+  for (let y=0;y<384;y+=3) ctx.fillRect(0,y,256,1);
+  const col = unlocked ? def.color : '#555';
+  ctx.strokeStyle = col; ctx.lineWidth = 8;
+  ctx.shadowColor = unlocked ? def.color : '#333'; ctx.shadowBlur = 24;
+  roundRectPath(ctx,10,10,236,364,18); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = unlocked ? def.color + '88' : '#44444488';
+  ctx.lineWidth = 1;
+  roundRectPath(ctx,22,22,212,340,12); ctx.stroke();
+  ctx.font = '120px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = unlocked ? def.color : '#555'; ctx.shadowBlur = 26;
+  ctx.fillStyle = unlocked ? def.color : '#666';
+  ctx.fillText(unlocked ? def.icon : '🔒', 128, 160);
+  ctx.shadowBlur = 0;
+  ctx.font = 'bold 22px "JetBrains Mono", monospace';
+  ctx.fillStyle = unlocked ? '#eaf2ff' : '#777';
+  ctx.fillText(unlocked ? def.name : '???', 128, 285);
+  ctx.font = '13px monospace';
+  ctx.fillStyle = unlocked ? def.color : '#666';
+  ctx.fillText(unlocked ? def.desc : 'locked', 128, 315);
+  if (!unlocked){
+    ctx.font = '11px monospace'; ctx.fillStyle = '#666';
+    ctx.fillText(def.hint || '42?', 128, 342);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/* ===========================================================================
+   CHARACTER BUILDER (bunny-eared neon humanoid)
+   =========================================================================== */
+function makeBunnyChar({color='#ff2a85', earColor=null, scale=1, seated=false}={}){
+  const g = new THREE.Group();
+  const c = new THREE.Color(color);
+  const em = new THREE.MeshStandardMaterial({color:0x111111, emissive:c, emissiveIntensity:0.95, roughness:0.4, metalness:0.2});
+  const lineMat = new THREE.LineBasicMaterial({color:c, transparent:true, opacity:0.85});
+
+  // torso
+  const torsoGeo = new THREE.CylinderGeometry(0.26, 0.34, 0.8, 10, 1, true);
+  const torso = new THREE.Mesh(torsoGeo, em); torso.position.y = 0.6; g.add(torso);
+  const torsoL = new THREE.LineSegments(new THREE.EdgesGeometry(torsoGeo), lineMat);
+  torsoL.position.copy(torso.position); g.add(torsoL);
+
+  // head
+  const headGeo = new THREE.SphereGeometry(0.28, 12, 10);
+  const head = new THREE.Mesh(headGeo, em); head.position.y = 1.25; g.add(head);
+
+  // visor
+  const visorGeo = new THREE.SphereGeometry(0.29, 12, 8, 0, TAU, 0, Math.PI * 0.42);
+  const visorMat = new THREE.MeshBasicMaterial({color:0x00f0ff, transparent:true, opacity:0.85, blending:THREE.AdditiveBlending, depthWrite:false});
+  const visor = new THREE.Mesh(visorGeo, visorMat);
+  visor.position.y = 1.28; visor.rotation.x = 0.25; g.add(visor);
+
+  // ears
+  const earGeo = new THREE.ConeGeometry(0.11, 0.72, 8);
+  const earMat = new THREE.MeshStandardMaterial({color:0x111111, emissive:new THREE.Color(earColor || color), emissiveIntensity:1.1});
+  const earL = new THREE.Mesh(earGeo, earMat); earL.position.set(-0.16, 1.85, 0); earL.rotation.z = 0.12; g.add(earL);
+  const earR = earL.clone(); earR.position.x = 0.16; earR.rotation.z = -0.12; g.add(earR);
+
+  // arms
+  const armGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.7, 6);
+  const armL = new THREE.Mesh(armGeo, em); armL.position.set(-0.42, 0.65, 0); armL.rotation.z = 0.7; g.add(armL);
+  const armR = armL.clone(); armR.position.x = 0.42; armR.rotation.z = -0.7; g.add(armR);
+
+  // legs
+  if (!seated){
+    const legGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.7, 6);
+    const legL = new THREE.Mesh(legGeo, em); legL.position.set(-0.14, 0.05, 0); g.add(legL);
+    const legR = legL.clone(); legR.position.x = 0.14; g.add(legR);
+  } else {
+    const legGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.55, 6);
+    const legL = new THREE.Mesh(legGeo, em); legL.position.set(-0.14, 0.22, 0.25); legL.rotation.x = Math.PI/2; g.add(legL);
+    const legR = legL.clone(); legR.position.x = 0.14; g.add(legR);
+  }
+
+  // star
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), new THREE.MeshBasicMaterial({color:0xffffff}));
+  star.position.set(0, 1.42, 0.26); g.add(star);
+
+  g.scale.setScalar(scale);
+  g.userData = {earL, earR, armL, armR, head, visor, torso, star, color:c, phase:Math.random()*TAU};
+  return g;
+}
+
+function makeMoon(x,y,z){
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.SphereGeometry(2.0, 24, 24), new THREE.MeshBasicMaterial({color:0xf4f8ff}));
+  g.add(m);
+  const halo = new THREE.Mesh(new THREE.RingGeometry(2.2, 3.2, 40),
+    new THREE.MeshBasicMaterial({color:0x88bbff, transparent:true, opacity:0.35, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false}));
+  g.add(halo);
+  g.position.set(x,y,z);
+  g.userData = {halo};
+  return g;
+}
+
+/* ===========================================================================
+   ENVIRONMENTS
+   =========================================================================== */
+function envStreet(){
+  const group = new THREE.Group();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80,80),
+    new THREE.MeshStandardMaterial({color:0x05070f, roughness:0.22, metalness:0.88}));
+  ground.rotation.x = -Math.PI/2; group.add(ground);
+  const grid = new THREE.GridHelper(80, 60, 0x0a3a4a, 0x081820);
+  grid.position.y = 0.01; group.add(grid);
+
+  for (let i=0;i<10;i++){
+    const side = i%2 ? 1 : -1;
+    const z = -5 - Math.floor(i/2)*7;
+    const h = 6 + (i*3)%7;
+    const w = 5 + (i%3)*1.5;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w,h,4),
+      new THREE.MeshStandardMaterial({color:0x080c18, emissive:0x101a2a, emissiveIntensity:0.6, roughness:0.6}));
+    b.position.set(side*(10 + (i%2)*2), h/2, z);
+    group.add(b);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(w*0.8, 0.15),
+      new THREE.MeshBasicMaterial({color: i%3 ? 0x00f0ff : 0xff2a85, transparent:true, opacity:0.7, blending:THREE.AdditiveBlending}));
+    strip.position.set(b.position.x - side*2.51, h*0.6, z);
+    strip.rotation.y = side>0 ? -Math.PI/2 : Math.PI/2;
+    group.add(strip);
+  }
+
+  const signs = [
+    {t:'SAFARI', c:'#00ff88', p:[-8,5,-8], s:2.0, rot:Math.PI/2},
+    {t:'REEPERBAHN', c:'#ff2a85', p:[8,6,-10], s:2.2, rot:-Math.PI/2},
+    {t:'FRIESENSTR. 22 // S3', c:'#00f0ff', p:[0,3.2,-14], s:3.0, rot:0},
+    {t:'X42', c:'#b455ff', p:[-9,3,-4], s:1.5, rot:Math.PI/2},
+    {t:'WINTERNOT // 24/7', c:'#00f0ff', p:[0,4.0,-12.6], s:2.2, rot:0}
+  ];
+  signs.forEach(sg=>{
+    const m = makeTextPlane(sg.t, sg.c, sg.s);
+    m.position.set(...sg.p);
+    m.rotation.y = sg.rot;
+    group.add(m);
+  });
+
+  const kiosk = new THREE.Mesh(new THREE.BoxGeometry(3.4,3.2,0.3),
+    new THREE.MeshStandardMaterial({color:0x050810, emissive:0x003344, emissiveIntensity:0.6}));
+  kiosk.position.set(0,1.8,-13); group.add(kiosk);
+  const kioskEdges = new THREE.LineSegments(new THREE.EdgesGeometry(kiosk.geometry),
+    new THREE.LineBasicMaterial({color:0x00f0ff}));
+  kioskEdges.position.copy(kiosk.position); group.add(kioskEdges);
+
+  const rainGeo = new THREE.BufferGeometry();
+  const RN = 500; const rp = new Float32Array(RN*3);
+  for (let i=0;i<RN;i++){
+    rp[i*3] = (Math.random()-0.5)*40;
+    rp[i*3+1] = Math.random()*20;
+    rp[i*3+2] = (Math.random()-0.5)*40;
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rp,3));
+  const rain = new THREE.Points(rainGeo,
+    new THREE.PointsMaterial({color:0x66ccff, size:0.06, transparent:true, opacity:0.6, blending:THREE.AdditiveBlending}));
+  group.add(rain);
+
+  const mond = makeBunnyChar({color:'#00f0ff', scale:0.9});
+  mond.position.set(-1.5,0,-11); mond.rotation.y = 0.5; group.add(mond);
+
+  const moon = makeMoon(8, 10, -30); group.add(moon);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,4.2,9), look:new THREE.Vector3(0,2.2,-8), orbit:0.08},
+    update(dt,t){
+      const pos = rainGeo.attributes.position.array;
+      for (let i=0;i<RN;i++){
+        pos[i*3+1] -= dt*18;
+        if (pos[i*3+1] < 0) pos[i*3+1] = 20;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+      const u = mond.userData;
+      u.head.position.y = 1.25 + Math.sin(t*1.6 + u.phase)*0.03;
+      u.earL.rotation.z = 0.12 + Math.sin(t*4)*0.06;
+      u.earR.rotation.z = -0.12 - Math.sin(t*4)*0.06;
+      moon.rotation.y = t*0.05;
+      moon.userData.halo.material.opacity = 0.3 + Math.sin(t*0.9)*0.08;
+    }
+  };
+}
+
+function envShelter(){
+  const group = new THREE.Group();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(14,6,18),
+    new THREE.MeshStandardMaterial({color:0x0a0e16, roughness:0.9, metalness:0.1, side:THREE.BackSide}));
+  room.position.y = 3; group.add(room);
+
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,18),
+    new THREE.MeshStandardMaterial({color:0x0b1018, roughness:0.8}));
+  floor.rotation.x = -Math.PI/2; floor.position.y = 0.01; group.add(floor);
+
+  const light = new THREE.PointLight(0x88ccff, 1.6, 18);
+  light.position.set(0,4.8,0); group.add(light);
+  const tube = new THREE.Mesh(new THREE.BoxGeometry(3,0.08,0.2),
+    new THREE.MeshBasicMaterial({color:0xaaddff}));
+  tube.position.set(0,5.6,0); group.add(tube);
+
+  const bedMat = new THREE.MeshStandardMaterial({color:0x141a26, emissive:0x0a1830, emissiveIntensity:0.5, roughness:0.6});
+  const blanketMat = new THREE.MeshStandardMaterial({color:0x1a2438, emissive:0x204060, emissiveIntensity:0.4});
+
+  for (let i=0;i<6;i++){
+    const z = -6 + i*2.2;
+    for (const side of [-1,1]){
+      const bx = side*5;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4,0.12,1.1), bedMat);
+      frame.position.set(bx,0.5,z); group.add(frame);
+      const mat1 = new THREE.Mesh(new THREE.BoxGeometry(2.2,0.12,0.95), blanketMat);
+      mat1.position.set(bx,0.62,z); group.add(mat1);
+      const top = frame.clone(); top.position.y = 1.7; group.add(top);
+      const mat2 = mat1.clone(); mat2.position.y = 1.82; group.add(mat2);
+      for (const dz of [-0.5,0.5]){
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.08,1.8,0.08), bedMat);
+        post.position.set(bx + side*1.1, 0.9, z+dz); group.add(post);
+      }
+    }
+  }
+
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,0.12),
+    new THREE.MeshStandardMaterial({color:0x1a1020, emissive:0x3a0010, emissiveIntensity:0.5}));
+  door.position.set(0,1.1,-8.9); group.add(door);
+  const doorX = makeTextPlane('KEIN SCHLOSS', '#ff3355', 1.4);
+  doorX.position.set(0,2.5,-8.8); group.add(doorX);
+  const sign = makeTextPlane('400 BETTEN // 50 CM', '#00f0ff', 2.2);
+  sign.position.set(0,4.6,-8.6); group.add(sign);
+
+  const mond = makeBunnyChar({color:'#00f0ff', scale:0.85, seated:true});
+  mond.position.set(-5, 0.7, -1.5); mond.rotation.y = Math.PI/2; group.add(mond);
+
+  const dustGeo = new THREE.BufferGeometry();
+  const DN = 200; const dp = new Float32Array(DN*3);
+  for (let i=0;i<DN;i++){
+    dp[i*3] = (Math.random()-0.5)*12;
+    dp[i*3+1] = Math.random()*4;
+    dp[i*3+2] = (Math.random()-0.5)*16;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dp,3));
+  const dust = new THREE.Points(dustGeo,
+    new THREE.PointsMaterial({color:0x99bbff, size:0.03, transparent:true, opacity:0.5}));
+  group.add(dust);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,2.4,6.5), look:new THREE.Vector3(0,1.3,-4), orbit:0.02},
+    update(dt,t){
+      tube.material.color.setHSL(0.58, 0.6, 0.6 + Math.sin(t*8)*0.1);
+      light.intensity = 1.5 + Math.sin(t*9)*0.3;
+      const u = mond.userData;
+      u.head.position.y = 1.25 + Math.sin(t*1.2)*0.02;
+      u.earL.rotation.z = 0.12 + Math.sin(t*3.5)*0.05;
+      u.earR.rotation.z = -0.12 - Math.sin(t*3.5)*0.05;
+      dust.rotation.y = t*0.02;
+    }
+  };
+}
+
+function envCardTable(){
+  const group = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(14,64),
+    new THREE.MeshStandardMaterial({color:0x05070e, roughness:0.4, metalness:0.6}));
+  floor.rotation.x = -Math.PI/2; group.add(floor);
+
+  const portal = new THREE.Mesh(new THREE.TorusGeometry(4.2,0.08,12,64),
+    new THREE.MeshBasicMaterial({color:0x00f0ff, transparent:true, opacity:0.7, blending:THREE.AdditiveBlending}));
+  portal.position.set(0,2.6,-6); group.add(portal);
+  const portal2 = portal.clone();
+  portal2.scale.setScalar(0.75);
+  portal2.material = portal.material.clone();
+  portal2.material.color.setHex(0xb455ff);
+  group.add(portal2);
+
+  const table = new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.8,0.18,48),
+    new THREE.MeshStandardMaterial({color:0x081018, emissive:0x003a44, emissiveIntensity:0.8, roughness:0.3, metalness:0.5}));
+  table.position.y = 1.0; group.add(table);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(2.65,0.05,8,64),
+    new THREE.MeshBasicMaterial({color:0x00f0ff}));
+  rim.rotation.x = Math.PI/2; rim.position.y = 1.1; group.add(rim);
+
+  const xmat = new THREE.MeshBasicMaterial({color:0x00f0ff, transparent:true, opacity:0.9, blending:THREE.AdditiveBlending});
+  const bar1 = new THREE.Mesh(new THREE.BoxGeometry(1.2,0.02,0.12), xmat);
+  bar1.position.set(0,1.11,0); bar1.rotation.y = Math.PI/4; group.add(bar1);
+  const bar2 = bar1.clone(); bar2.rotation.y = -Math.PI/4; group.add(bar2);
+
+  const chars = [
+    {c:'#00f0ff', a:Math.PI*1.5},
+    {c:'#b455ff', a:Math.PI*1.2},
+    {c:'#ff2a85', a:Math.PI*1.8}
+  ];
+  const charObjs = [];
+  chars.forEach(ch=>{
+    const m = makeBunnyChar({color:ch.c, scale:1.05, seated:true});
+    const r = 3.4;
+    m.position.set(Math.cos(ch.a)*r, 0.55, Math.sin(ch.a)*r);
+    m.rotation.y = Math.atan2(-m.position.x, -m.position.z);
+    group.add(m); charObjs.push(m);
+  });
+
+  const cardsGroup = new THREE.Group();
+  cardsGroup.position.y = 2.6; group.add(cardsGroup);
+  const symbols = ['♠','♥','♦','♣','X','★','✚','◆'];
+  const colors = ['#00f0ff','#ff2a85','#ffb800','#00ff88','#b455ff','#ff88ee','#ffffff','#ff3355'];
+  const floatCards = [];
+  for (let i=0;i<10;i++){
+    const c = document.createElement('canvas'); c.width=128; c.height=192;
+    const xctx = c.getContext('2d');
+    xctx.fillStyle='rgba(6,10,20,0.9)'; xctx.fillRect(0,0,128,192);
+    xctx.strokeStyle=colors[i%colors.length]; xctx.lineWidth=5;
+    xctx.shadowColor=colors[i%colors.length]; xctx.shadowBlur=14;
+    roundRectPath(xctx,6,6,116,180,10); xctx.stroke();
+    xctx.shadowBlur=0;
+    xctx.font='64px serif'; xctx.textAlign='center'; xctx.textBaseline='middle';
+    xctx.fillStyle=colors[i%colors.length];
+    xctx.fillText(symbols[i%symbols.length],64,96);
+    const tex = new THREE.CanvasTexture(c);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.8),
+      new THREE.MeshBasicMaterial({map:tex, transparent:true, opacity:0.9, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false}));
+    m.userData = {a:(i/10)*TAU, r:1.8 + (i%3)*0.5, y:(i%4)*0.3, speed:0.3 + (i%3)*0.15};
+    cardsGroup.add(m); floatCards.push(m);
+  }
+
+  for (let i=0;i<12;i++){
+    const chip = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.04,16),
+      new THREE.MeshStandardMaterial({color: i%3 ? 0x00f0ff : 0xff2a85, emissive: i%3 ? 0x00f0ff : 0xff2a85, emissiveIntensity:0.8}));
+    const a = Math.random()*TAU, r = 1.2 + Math.random()*1.2;
+    chip.position.set(Math.cos(a)*r, 1.12, Math.sin(a)*r); group.add(chip);
+  }
+
+  const spGeo = new THREE.BufferGeometry();
+  const SN = 250; const sp = new Float32Array(SN*3);
+  for (let i=0;i<SN;i++){
+    sp[i*3] = (Math.random()-0.5)*14;
+    sp[i*3+1] = Math.random()*6;
+    sp[i*3+2] = (Math.random()-0.5)*14;
+  }
+  spGeo.setAttribute('position', new THREE.BufferAttribute(sp,3));
+  const sparks = new THREE.Points(spGeo,
+    new THREE.PointsMaterial({color:0xffd24d, size:0.05, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending}));
+  group.add(sparks);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,3.4,7.6), look:new THREE.Vector3(0,1.9,0), orbit:0.06},
+    update(dt,t){
+      portal.rotation.z = t*0.2;
+      portal2.rotation.z = -t*0.3;
+      floatCards.forEach((c,i)=>{
+        const u = c.userData;
+        const a = u.a + t*u.speed;
+        c.position.set(Math.cos(a)*u.r, Math.sin(t*0.8 + u.y)*0.3 + u.y, Math.sin(a)*u.r*0.7 - 0.5);
+        c.rotation.y = a + Math.PI;
+        c.rotation.z = Math.sin(t+i)*0.2;
+      });
+      charObjs.forEach((m,i)=>{
+        const u = m.userData;
+        u.head.position.y = 1.25 + Math.sin(t*1.4 + i*2)*0.03;
+        u.earL.rotation.z = 0.12 + Math.sin(t*3+i)*0.08;
+        u.earR.rotation.z = -0.12 - Math.sin(t*3+i)*0.08;
+      });
+      sparks.rotation.y = t*0.05;
+    }
+  };
+}
+
+function envUtopia(){
+  const group = new THREE.Group();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80,80),
+    new THREE.MeshStandardMaterial({color:0x041a16, roughness:0.5, metalness:0.2}));
+  ground.rotation.x = -Math.PI/2; group.add(ground);
+  const grid = new THREE.GridHelper(80, 40, 0x00ffaa, 0x063a2a);
+  grid.position.y = 0.02; group.add(grid);
+
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(30,8),
+    new THREE.MeshStandardMaterial({color:0x003a4a, emissive:0x00aacc, emissiveIntensity:0.4, roughness:0.1, metalness:0.9, transparent:true, opacity:0.8}));
+  water.rotation.x = -Math.PI/2; water.position.set(0,0.05,-2); group.add(water);
+
+  for (let i=0;i<14;i++){
+    const x = (Math.random()-0.5)*24;
+    const z = (Math.random()-0.5)*18 - 2;
+    if (Math.abs(z+2) < 4) continue;
+    const h = 0.4 + Math.random()*0.8;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.09,h,8),
+      new THREE.MeshStandardMaterial({color:0xdddddd, emissive:0x88ffcc, emissiveIntensity:0.6}));
+    stem.position.set(x,h/2,z); group.add(stem);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22 + Math.random()*0.18, 12, 8, 0, TAU, 0, Math.PI/2),
+      new THREE.MeshStandardMaterial({color: i%2 ? 0xff2a85 : 0x00ff88, emissive: i%2 ? 0xff2a85 : 0x00ff88, emissiveIntensity:0.9}));
+    cap.position.set(x,h,z); group.add(cap);
+  }
+
+  const tree = new THREE.Group(); tree.position.set(0,0,-6); group.add(tree);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.8,5,10),
+    new THREE.MeshStandardMaterial({color:0x1a2a2a, emissive:0x00aa88, emissiveIntensity:0.4}));
+  trunk.position.y = 2.5; tree.add(trunk);
+  for (let i=0;i<26;i++){
+    const a = Math.random()*TAU, r = Math.random()*3.2, y = 3.6 + Math.random()*2.8;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.35 + Math.random()*0.35, 8, 6),
+      new THREE.MeshStandardMaterial({color: i%3 ? 0x00ff88 : 0xff66cc, emissive: i%3 ? 0x00ff88 : 0xff66cc, emissiveIntensity:0.9}));
+    leaf.position.set(Math.cos(a)*r, y, Math.sin(a)*r*0.7); tree.add(leaf);
+  }
+
+  const tower = new THREE.Group(); tower.position.set(-9,0,-12); group.add(tower);
+  const tbody = new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.6,9,12),
+    new THREE.MeshStandardMaterial({color:0x0a1420, emissive:0x00f0ff, emissiveIntensity:0.5}));
+  tbody.position.y = 4.5; tower.add(tbody);
+  for (let i=1;i<=4;i++){
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.7,0.06,8,32),
+      new THREE.MeshBasicMaterial({color:0x00f0ff, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending}));
+    ring.rotation.x = Math.PI/2; ring.position.y = i*2; tower.add(ring);
+  }
+  const tsign = makeTextPlane('X42', '#00f0ff', 2.0);
+  tsign.position.set(0,10.2,0); tower.add(tsign);
+
+  const bGeo = new THREE.BufferGeometry();
+  const BN = 400; const bp = new Float32Array(BN*3);
+  for (let i=0;i<BN;i++){
+    bp[i*3] = (Math.random()-0.5)*30;
+    bp[i*3+1] = Math.random()*10;
+    bp[i*3+2] = (Math.random()-0.5)*30;
+  }
+  bGeo.setAttribute('position', new THREE.BufferAttribute(bp,3));
+  const butterflies = new THREE.Points(bGeo,
+    new THREE.PointsMaterial({color:0xff88ee, size:0.08, transparent:true, opacity:0.9, blending:THREE.AdditiveBlending}));
+  group.add(butterflies);
+
+  const rGeo = new THREE.BufferGeometry();
+  const RN = 300; const rp = new Float32Array(RN*3);
+  for (let i=0;i<RN;i++){
+    rp[i*3] = (Math.random()-0.5)*30;
+    rp[i*3+1] = Math.random()*12;
+    rp[i*3+2] = (Math.random()-0.5)*30;
+  }
+  rGeo.setAttribute('position', new THREE.BufferAttribute(rp,3));
+  const rainbowP = new THREE.Points(rGeo,
+    new THREE.PointsMaterial({color:0x00ffd5, size:0.09, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending}));
+  group.add(rainbowP);
+
+  const prof = makeBunnyChar({color:'#00f0ff', scale:1.1});
+  prof.position.set(-1.4,0,1); prof.rotation.y = 0.4; group.add(prof);
+  const rab = makeBunnyChar({color:'#b455ff', scale:1.05});
+  rab.position.set(1.4,0,1.2); rab.rotation.y = -0.4; group.add(rab);
+
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(2.5,24,24),
+    new THREE.MeshBasicMaterial({color:0xfff0aa}));
+  sun.position.set(10,12,-20); group.add(sun);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,5,11), look:new THREE.Vector3(0,2.4,-4), orbit:0.1},
+    update(dt,t){
+      butterflies.rotation.y = t*0.03;
+      rainbowP.rotation.y = -t*0.02;
+      butterflies.position.y = Math.sin(t*0.6)*0.4;
+      water.material.emissiveIntensity = 0.35 + Math.sin(t*1.8)*0.12;
+      const pu = prof.userData, ru = rab.userData;
+      pu.armR.rotation.z = -0.7 - Math.max(0, Math.sin(t*2))*0.8;
+      ru.armL.rotation.z = 0.7 + Math.max(0, Math.sin(t*2+1))*0.8;
+      pu.earL.rotation.z = 0.12 + Math.sin(t*4)*0.08;
+      ru.earR.rotation.z = -0.12 - Math.sin(t*4)*0.08;
+      sun.scale.setScalar(1 + Math.sin(t*1.2)*0.03);
+    }
+  };
+}
+
+function envDystopia(){
+  const group = new THREE.Group();
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80,80),
+    new THREE.MeshStandardMaterial({color:0x050304, roughness:0.2, metalness:0.9}));
+  ground.rotation.x = -Math.PI/2; group.add(ground);
+
+  for (let i=0;i<8;i++){
+    const side = i%2 ? 1 : -1;
+    const z = -4 - Math.floor(i/2)*8;
+    const h = 8 + (i%3)*3;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(4,h,5),
+      new THREE.MeshStandardMaterial({color:0x0a0507, emissive:0x2a0008, emissiveIntensity:0.6}));
+    b.position.set(side*9, h/2, z); group.add(b);
+  }
+
+  const camMat = new THREE.MeshStandardMaterial({color:0x111111, emissive:0xff3355, emissiveIntensity:0.8});
+  const coneMat = new THREE.MeshBasicMaterial({color:0xff3355, transparent:true, opacity:0.12, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false});
+  const cameras = [];
+  for (let i=0;i<4;i++){
+    const g2 = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.35,0.7), camMat); g2.add(box);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6,4,24,1,true), coneMat);
+    cone.rotation.x = Math.PI/2; cone.position.z = 2.2; g2.add(cone);
+    g2.position.set((i%2 ? 1 : -1)*5.5, 5.5, -4 - i*3);
+    g2.rotation.y = (i%2 ? 1 : -1) * -0.6;
+    group.add(g2); cameras.push({g:g2, phase:i*1.7});
+  }
+
+  for (let i=0;i<20;i++){
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08,2.2,0.08),
+      new THREE.MeshStandardMaterial({color:0x222222, emissive:0x330000, emissiveIntensity:0.3}));
+    post.position.set(-9 + i*0.9, 1.1, -9); group.add(post);
+  }
+  const wire = new THREE.Mesh(new THREE.PlaneGeometry(18,2),
+    new THREE.MeshBasicMaterial({color:0xff3355, wireframe:true, transparent:true, opacity:0.3}));
+  wire.position.set(0,1.2,-9); group.add(wire);
+
+  const sign = makeTextPlane('NIEMAND ZUSTÄNDIG', '#ff3355', 4.0);
+  sign.position.set(0,4.2,-12); group.add(sign);
+  const sign2 = makeTextPlane('§ 13 STGB // IGNORIERT', '#ff3355', 2.5);
+  sign2.position.set(0,3.0,-12); group.add(sign2);
+
+  const mond = makeBunnyChar({color:'#ff3355', scale:0.85, seated:true});
+  mond.position.set(0,0.6,-3); group.add(mond);
+
+  const wolves = [];
+  for (let i=0;i<5;i++){
+    const w = new THREE.Mesh(new THREE.TetrahedronGeometry(0.34),
+      new THREE.MeshStandardMaterial({color:0x220008, emissive:0xff3355, emissiveIntensity:1}));
+    w.position.set((Math.random()-0.5)*10, 0.6, -5 + Math.random()*6);
+    group.add(w); wolves.push(w);
+  }
+
+  const rainGeo = new THREE.BufferGeometry();
+  const RN = 700; const rp = new Float32Array(RN*3);
+  for (let i=0;i<RN;i++){
+    rp[i*3] = (Math.random()-0.5)*40;
+    rp[i*3+1] = Math.random()*20;
+    rp[i*3+2] = (Math.random()-0.5)*40;
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rp,3));
+  const rain = new THREE.Points(rainGeo,
+    new THREE.PointsMaterial({color:0xff6688, size:0.06, transparent:true, opacity:0.5, blending:THREE.AdditiveBlending}));
+  group.add(rain);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,3.6,9), look:new THREE.Vector3(0,2.2,-7), orbit:0.03},
+    update(dt,t){
+      cameras.forEach(c=>{ c.g.rotation.y += Math.sin(t*0.5 + c.phase)*dt*0.4; });
+      const pos = rainGeo.attributes.position.array;
+      for (let i=0;i<RN;i++){
+        pos[i*3+1] -= dt*22;
+        if (pos[i*3+1] < 0) pos[i*3+1] = 20;
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+      wolves.forEach((w,i)=>{
+        w.rotation.y = t + i;
+        w.position.x += Math.sin(t*0.7 + i)*dt*0.6;
+      });
+      mond.userData.head.position.y = 1.25 + Math.sin(t*1.1)*0.02;
+    }
+  };
+}
+
+function envMemorial(){
+  const group = new THREE.Group();
+  const room = new THREE.Mesh(new THREE.BoxGeometry(12,7,12),
+    new THREE.MeshStandardMaterial({color:0x08060a, roughness:0.9, side:THREE.BackSide}));
+  room.position.y = 3.5; group.add(room);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12,12),
+    new THREE.MeshStandardMaterial({color:0x0a0808, roughness:0.8}));
+  floor.rotation.x = -Math.PI/2; floor.position.y = 0.01; group.add(floor);
+
+  const names = [['ĐỖ ANH LÂN', -1.4], ['NGUYỄN NGỌC CHÂU', 1.4]];
+  names.forEach(([name, x])=>{
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8,4,0.8),
+      new THREE.MeshStandardMaterial({color:0x111111, emissive:0xffb800, emissiveIntensity:0.15}));
+    pillar.position.set(x,2,-4); group.add(pillar);
+    const label = makeTextPlane(name, '#ffb800', 1.3);
+    label.position.set(x,3.2,-3.55); group.add(label);
+  });
+  const year = makeTextPlane('1980', '#ff3355', 2.0);
+  year.position.set(0,4.8,-5.5); group.add(year);
+
+  const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,0.5,10),
+    new THREE.MeshStandardMaterial({color:0xeeeedd, emissive:0xffb800, emissiveIntensity:0.4}));
+  candle.position.set(0,0.25,-2.2); group.add(candle);
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09,10,10),
+    new THREE.MeshBasicMaterial({color:0xffdd66}));
+  flame.position.set(0,0.58,-2.2); group.add(flame);
+  const light = new THREE.PointLight(0xffaa33, 1.4, 8);
+  light.position.set(0,0.9,-2.2); group.add(light);
+
+  const eGeo = new THREE.BufferGeometry();
+  const EN = 120; const ep = new Float32Array(EN*3);
+  for (let i=0;i<EN;i++){
+    ep[i*3] = (Math.random()-0.5)*6;
+    ep[i*3+1] = Math.random()*4;
+    ep[i*3+2] = (Math.random()-0.5)*6 - 2;
+  }
+  eGeo.setAttribute('position', new THREE.BufferAttribute(ep,3));
+  const embers = new THREE.Points(eGeo,
+    new THREE.PointsMaterial({color:0xffb800, size:0.05, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending}));
+  group.add(embers);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,2.4,4.5), look:new THREE.Vector3(0,2.2,-4), orbit:0.02},
+    update(dt,t){
+      flame.scale.setScalar(1 + Math.sin(t*10)*0.15);
+      light.intensity = 1.3 + Math.sin(t*9)*0.25;
+      embers.rotation.y = t*0.03;
+    }
+  };
+}
+
+function envCardRoom(){
+  const group = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40,40),
+    new THREE.MeshStandardMaterial({color:0x05060c, roughness:0.6, metalness:0.4}));
+  floor.rotation.x = -Math.PI/2; group.add(floor);
+
+  for (let i=0;i<3;i++){
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3 + i*1.6, 0.03, 8, 64),
+      new THREE.MeshBasicMaterial({color:[0x00f0ff,0xb455ff,0xff2a85][i], transparent:true, opacity:0.5, blending:THREE.AdditiveBlending}));
+    ring.position.y = 1 + i*0.4;
+    ring.rotation.x = Math.PI/2 + (i-1)*0.15;
+    group.add(ring);
+  }
+
+  const sphere = new THREE.Group();
+  group.add(sphere);
+  const cardMeshes = [];
+  const ids = Object.keys(CARD_DEFS);
+  const N = ids.length;
+  const R = 4.6;
+
+  ids.forEach((id, i)=>{
+    const def = CARD_DEFS[id];
+    const unlocked = S.cards.has(id) || (id === 'secret' && S.secretUnlocked);
+    const tex = makeFullCardTexture(def, unlocked);
+    const mat = new THREE.MeshBasicMaterial({map:tex, transparent:true, side:THREE.DoubleSide, depthWrite:false});
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.875), mat);
+    const phi = Math.acos(-1 + (2*i + 1)/N);
+    const theta = Math.sqrt(N*Math.PI) * phi;
+    mesh.position.set(
+      Math.cos(theta)*Math.sin(phi)*R,
+      Math.sin(theta)*Math.sin(phi)*R,
+      Math.cos(phi)*R
+    );
+    mesh.lookAt(mesh.position.clone().multiplyScalar(2));
+    mesh.userData = {cardId:id};
+    sphere.add(mesh);
+    cardMeshes.push(mesh);
+  });
+
+  const hint = makeTextPlane('DEV // 42', '#b455ff', 1.6);
+  hint.position.set(0, 7.2, 0); group.add(hint);
+
+  const pg = new THREE.BufferGeometry();
+  const pn = 300; const pp = new Float32Array(pn*3);
+  for (let i=0;i<pn;i++){
+    pp[i*3] = (Math.random()-0.5)*24;
+    pp[i*3+1] = (Math.random()-0.5)*12;
+    pp[i*3+2] = (Math.random()-0.5)*24;
+  }
+  pg.setAttribute('position', new THREE.BufferAttribute(pp,3));
+  const pts = new THREE.Points(pg,
+    new THREE.PointsMaterial({color:0xb455ff, size:0.07, transparent:true, opacity:0.7, blending:THREE.AdditiveBlending}));
+  group.add(pts);
+
+  return {
+    group,
+    camera:{pos:new THREE.Vector3(0,0.8,9.5), look:new THREE.Vector3(0,0,0), orbit:0.15},
+    cardMeshes,
+    sphere,
+    update(dt,t){
+      sphere.rotation.y = t*0.18;
+      sphere.rotation.x = Math.sin(t*0.25)*0.1;
+      cardMeshes.forEach((m,i)=>{
+        const s = 1 + Math.sin(t*2 + i)*0.03;
+        m.scale.setScalar(s);
+      });
+      pts.rotation.y = -t*0.04;
+      hint.position.y = 7.2 + Math.sin(t*1.2)*0.25;
+    }
+  };
+}
+
+/* ===========================================================================
+   VN SYSTEM
+   =========================================================================== */
+let typeTimer = null;
+
+function setVNText(str){
+  const el = document.getElementById('vn-text');
+  el.textContent = '';
+  S.fullText = str;
+  S.charIdx = 0;
+  S.typing = true;
+  clearInterval(typeTimer);
+  typeTimer = setInterval(()=>{
+    S.charIdx++;
+    el.textContent = S.fullText.slice(0, S.charIdx);
+    if (S.charIdx >= S.fullText.length){
+      clearInterval(typeTimer);
+      S.typing = false;
+    }
+  }, 16);
+}
+
+function finishTyping(){
+  clearInterval(typeTimer);
+  S.typing = false;
+  document.getElementById('vn-text').textContent = S.fullText;
+}
+
+function showChoices(){
+  if (S.choicesShown || !S.choices) return;
+  S.choicesShown = true;
+  const wrap = document.getElementById('vn-choices');
+  wrap.innerHTML = '';
+  S.choices.forEach((ch, i)=>{
+    const b = document.createElement('button');
+    b.className = 'vn-choice';
+    b.textContent = ch.text;
+    b.addEventListener('click', (e)=>{ e.stopPropagation(); choose(i); });
+    wrap.appendChild(b);
+  });
+  document.getElementById('vn-hint').textContent = '▲▼ WÄHLEN · A = OK';
+  S.choiceIdx = 0;
+  updateChoiceHighlight();
+}
+
+function updateChoiceHighlight(){
+  document.querySelectorAll('.vn-choice').forEach((el, i)=>{
+    el.classList.toggle('active', i === S.choiceIdx);
+  });
+}
+
+function hideChoices(){
+  document.getElementById('vn-choices').innerHTML = '';
+  S.choices = null;
+  S.choicesShown = false;
+  document.getElementById('vn-hint').textContent = 'TAP / A = WEITER';
+}
+
+function advance(){
+  if (!S.started){ startGame(); return; }
+  if (currentEnvName === 'cards') return;
+  if (S.inDraw) return;
+  if (S.typing){ finishTyping(); return; }
+  const node = S.currentNode;
+  if (!node) return;
+  if (S.lineIdx < node.lines.length - 1){
+    S.lineIdx++;
+    setVNText(node.lines[S.lineIdx]);
+    return;
+  }
+  if (S.choices && !S.choicesShown){ showChoices(); return; }
+  if (node.special === 'draw'){ startDraw(); return; }
+  if (node.next){ enterNode(node.next); return; }
+}
+
+function choose(i){
+  const ch = S.choices && S.choices[i];
+  if (!ch) return;
+  beep(620, 0.05, 'square', 0.04);
+  document.getElementById('vn-choices').innerHTML = '';
+  S.choices = null;
+  S.choicesShown = false;
+  document.getElementById('vn-hint').textContent = 'TAP / A = WEITER';
+  if (ch.fx) applyFx(ch.fx);
+  if (ch.unlock) ch.unlock.forEach(unlockCard);
+  if (ch.action === 'restart'){ restart(); return; }
+  if (ch.action === 'cards'){ openCards(); return; }
+  if (ch.action === 'book'){ openBook(); return; }
+  if (ch.action === 'draw'){ drawCard(ch.cardId); return; }
+  if (ch.next){ enterNode(ch.next); return; }
+}
+
+/* ===========================================================================
+   DRAW MINI-GAME
+   =========================================================================== */
+function startDraw(){
+  if (S.drawCount >= 3){ S.inDraw = false; enterNode('decision'); return; }
+  S.inDraw = true;
+  const picks = [];
+  while (picks.length < 3 && S.pool.length){
+    const idx = Math.floor(Math.random()*S.pool.length);
+    picks.push(S.pool.splice(idx,1)[0]);
+  }
+  S.currentNode = {
+    lines:[`Zug ${S.drawCount+1}/3 — Wähle eine Karte.`],
+    choices:null,
+    special:'draw'
+  };
+  S.lineIdx = 0;
+  setVNText(S.currentNode.lines[0]);
+  S.choices = picks.map(id=>{
+    if (id === '42hint') return { text:'🃏 42 — Der Entwickler-Code', action:'draw', cardId:id };
+    const d = CARD_DEFS[id];
+    return { text:`🃏 ${d.name} — ${d.desc}`, action:'draw', cardId:id };
+  });
+  showChoices();
+}
+
+function drawCard(id){
+  S.inDraw = true;
+  if (id === '42hint'){
+    S.secretHint = true;
+    toast('🔢 42 — Der Code ist 42. (Dev Elec Oper)');
+    applyFx({ trust:4 });
+  } else {
+    const d = CARD_DEFS[id];
+    unlockCard(id);
+    applyFx({ heat:6, med:6, sep:6, vis:6, trust:3 });
+    toast(`🃏 ${d.name} — ${d.desc}`);
+  }
+  beep(740, 0.08, 'triangle', 0.05);
+  S.drawCount++;
+  if (S.drawCount >= 3){
+    S.inDraw = false;
+    setTimeout(()=>enterNode('decision'), 650);
+  } else {
+    setTimeout(()=>{ S.inDraw = false; startDraw(); }, 650);
+  }
+}
+
+/* ===========================================================================
+   NODE FLOW
+   =========================================================================== */
+function enterNode(id){
+  let node = STORY[id];
+  if (!node) return;
+
+  if (id === 'decision'){
+    const avg = Math.round((S.stats.heat + S.stats.med + S.stats.sep + S.stats.vis) / 4);
+    const lines = [
+      `Komfort: ${avg}%.`,
+      avg >= 70 ? 'Die Karten leuchten grün. Der Tisch öffnet sich.' :
+      avg >= 45 ? 'Die Karten flackern gelb. Ein Riss im Vorhang.' :
+                  'Die Karten fallen. Kaltes Rot.'
+    ];
+    node = {
+      env:'table', loc:'X42 // ENTSCHEIDUNG',
+      speaker:'PROFESSOR BUNNY', icon:'🐰',
+      lines,
+      next: avg >= 70 ? 'utopia' : avg >= 45 ? 'twilight' : 'dystopia'
+    };
+  }
+
+  S.nodeId = id;
+  S.currentNode = node;
+  S.lineIdx = 0;
+  S.choices = node.choices ? node.choices.slice() : null;
+  S.choicesShown = false;
+  S.inDraw = false;
+  hideChoices();
+
+  if (node.env) setEnv(node.env);
+  if (node.act) showAct(node.act);
+  if (node.unlock) node.unlock.forEach(unlockCard);
+  if (node.fx) applyFx(node.fx);
+
+  if (node.loc) document.getElementById('hud-loc').textContent = node.loc;
+
+  document.getElementById('vn-icon').textContent = node.icon || '❖';
+  document.getElementById('vn-name').textContent = node.speaker || '';
+
+  document.getElementById('vn').classList.add('show');
+
+  if (node.special === 'draw'){
+    S.pool = shuffle(['modul_a','modul_b','modul_c','stark','no_means_no','rainbow','x42','42hint']);
+    S.drawCount = 0;
+  }
+
+  if (node.lines && node.lines.length){
+    setVNText(node.lines[0]);
+  } else if (node.next){
+    enterNode(node.next);
+  }
+}
+
+function applyFx(fx){
+  if (!fx) return;
+  ['heat','med','sep','vis'].forEach(k=>{
+    if (fx[k]) S.stats[k] = clamp(S.stats[k] + fx[k], 0, 100);
+  });
+  if (fx.trust) S.trust += fx.trust;
+  updateBars();
+}
+
+function unlockCard(id){
+  if (!CARD_DEFS[id] || S.cards.has(id)) return;
+  S.cards.add(id);
+  beep(880, 0.08, 'triangle', 0.05);
+  toast('🃏 KARTE: ' + CARD_DEFS[id].name);
+  if (currentEnvName === 'cards') refreshCardRoom();
+}
+
+function updateBars(){
+  const st = S.stats;
+  setBar('bar-heat', st.heat);
+  setBar('bar-med', st.med);
+  setBar('bar-sep', st.sep);
+  setBar('bar-vis', st.vis);
+  const avg = Math.round((st.heat + st.med + st.sep + st.vis) / 4);
+  const c = document.getElementById('hud-comfort');
+  c.textContent = avg + '%';
+  c.style.color = avg >= 70 ? '#00ff88' : avg >= 45 ? '#ffb800' : '#ff3355';
+}
+
+function setBar(id, v){
+  const el = document.getElementById(id);
+  el.style.width = v + '%';
+  el.style.background = v >= 70 ? '#00ff88' : v >= 45 ? '#ffb800' : '#ff3355';
+}
+
+function showAct(text){
+  const el = document.getElementById('act-title');
+  document.getElementById('act-title-text').textContent = text;
+  el.classList.add('show');
+  clearTimeout(window.__actTimer);
+  window.__actTimer = setTimeout(()=>el.classList.remove('show'), 2200);
+}
+
+/* ===========================================================================
+   CARDS ROOM TOGGLE
+   =========================================================================== */
+function refreshCardRoom(){
+  if (currentEnvName === 'cards') setEnv('cards', true);
+}
+
+function openCards(){
+  if (currentEnvName === 'cards'){ closeCards(); return; }
+  S.savedEnv = currentEnvName || 'street';
+  setEnv('cards');
+  document.getElementById('vn').classList.remove('show');
+  document.getElementById('cards-hint').classList.add('show');
+}
+function closeCards(){
+  document.getElementById('cards-hint').classList.remove('show');
+  setEnv(S.savedEnv || 'street');
+  if (S.started) document.getElementById('vn').classList.add('show');
+}
+function toggleCards(){
+  if (currentEnvName === 'cards') closeCards(); else openCards();
+}
+
+function onCardClick(id){
+  if (id === 'secret'){
+    if (S.secretUnlocked) openDev(); else openCode();
+    return;
+  }
+  const d = CARD_DEFS[id];
+  if (S.cards.has(id)) toast(`${d.icon} ${d.name} — ${d.desc}`);
+  else toast(`🔒 ${d.name}: ${d.hint || 'locked'}`);
+}
+
+/* ===========================================================================
+   START / RESTART / TITLE
+   =========================================================================== */
+function showTitle(){
+  S.started = false;
+  S.currentNode = null;
+  document.getElementById('vn').classList.add('show');
+  document.getElementById('vn-icon').textContent = '❖';
+  document.getElementById('vn-name').textContent = 'X42 POCKET // ST. PAULI WE';
+  S.fullText = 'Drei Akte. Drei Orte. Eine Frage: Wer ist zuständig? — Drücke A / START.';
+  document.getElementById('vn-text').textContent = S.fullText;
+  S.typing = false;
+  document.getElementById('vn-hint').textContent = 'A / START = BEGINNEN · SELECT = KARTEN';
+  hideChoices();
+  document.getElementById('hud-loc').textContent = 'ST. PAULI // -4°C';
+}
+
+function startGame(){
+  ensureAudio();
+  S.started = true;
+  S.stats = { heat:35, med:30, sep:25, vis:20 };
+  S.trust = 0;
+  S.drawCount = 0;
+  updateBars();
+  beep(660, 0.08, 'triangle', 0.05);
+  enterNode('start');
+}
+
+function restart(){
+  S.stats = { heat:35, med:30, sep:25, vis:20 };
+  S.trust = 0;
+  S.drawCount = 0;
+  updateBars();
+  enterNode('start');
+}
+
+/* ===========================================================================
+   MODALS
+   =========================================================================== */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+function openBook(){
+  document.getElementById('book-title').textContent = '📖 KONZEPTBUCH // VERWALTETE OHNMACHT';
+  document.getElementById('book-body').innerHTML = BOOK_HTML;
+  openModal('book-modal');
+}
+
+function openCode(){
+  document.getElementById('code-input').value = '';
+  openModal('code-modal');
+  setTimeout(()=>document.getElementById('code-input').focus(), 100);
+}
+
+function submitCode(){
+  const input = document.getElementById('code-input');
+  const val = input.value.trim();
+  if (val === '42' || val === '042'){
+    S.secretUnlocked = true;
+    S.cards.add('secret');
+    CARD_DEFS.secret.name = 'DEV :3';
+    CARD_DEFS.secret.icon = '🎉';
+    CARD_DEFS.secret.locked = false;
+    closeModal('code-modal');
+    const flash = document.getElementById('flash-success');
+    flash.classList.add('show');
+    setTimeout(()=>flash.classList.remove('show'), 400);
+    toast('⚡ DEV ELEC OPER :3 — UNLOCKED');
+    beep(1046, 0.12, 'sine', 0.06);
+    setTimeout(openDev, 400);
+    if (currentEnvName === 'cards') refreshCardRoom();
+  } else {
+    input.classList.add('wrong');
+    setTimeout(()=>input.classList.remove('wrong'), 500);
+    input.value = '';
+    toast('❌ Falscher Code. Tipp: Die Antwort auf alles.');
+  }
+}
+
+function openDev(){ openModal('dev-modal'); }
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(()=>el.classList.remove('show'), 2400);
+}
+
+/* ===========================================================================
+   RAYCAST / CLICK
+   =========================================================================== */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+function updatePointer(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+canvas.addEventListener('pointermove', (e)=>{
+  if (currentEnvName !== 'cards' || !currentEnvObj || !currentEnvObj.cardMeshes){
+    canvas.style.cursor = 'default';
+    return;
+  }
+  updatePointer(e.clientX, e.clientY);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(currentEnvObj.cardMeshes);
+  canvas.style.cursor = hits.length ? 'pointer' : 'default';
+});
+
+canvas.addEventListener('click', (e)=>{
+  if (currentEnvName !== 'cards' || !currentEnvObj || !currentEnvObj.cardMeshes) return;
+  updatePointer(e.clientX, e.clientY);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(currentEnvObj.cardMeshes);
+  if (hits.length){
+    onCardClick(hits[0].object.userData.cardId);
+  }
+});
+
+document.getElementById('screen-bezel').addEventListener('click', (e)=>{
+  if (e.target.closest('button') || e.target.closest('.vn-choice')) return;
+  if (currentEnvName === 'cards') return;
+  if (document.querySelector('.modal.open')) return;
+  if (!S.started && !S.currentNode) { advance(); return; }
+  if (!S.started) return;
+  advance();
+});
+
+/* ===========================================================================
+   EVENTS: CONTROLS
+   =========================================================================== */
+function pressA(){
+  ensureAudio();
+  if (currentEnvName === 'cards') return;
+  if (S.choices && S.choicesShown){
+    choose(S.choiceIdx);
+  } else {
+    advance();
+  }
+}
+
+function pressB(){
+  ensureAudio();
+  if (document.querySelector('.modal.open')){
+    document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
+    return;
+  }
+  if (currentEnvName === 'cards'){ closeCards(); return; }
+  // B = skip typing / toggle cards? use as back: if choices shown, hide? keep simple:
+  if (S.typing) finishTyping();
+}
+
+function moveChoice(dir){
+  if (!S.choices || !S.choicesShown) return;
+  S.choiceIdx = (S.choiceIdx + dir + S.choices.length) % S.choices.length;
+  updateChoiceHighlight();
+  beep(520, 0.03, 'square', 0.02);
+}
+
+document.querySelectorAll('.dp-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    ensureAudio();
+    const dir = btn.dataset.dir;
+    if (S.choices && S.choicesShown){
+      if (dir === 'up' || dir === 'left') moveChoice(-1);
+      else moveChoice(1);
+    } else {
+      if (dir === 'up' || dir === 'left' || dir === 'right' || dir === 'down') advance();
+    }
+  });
+});
+
+document.getElementById('btn-a').addEventListener('click', pressA);
+document.getElementById('btn-b').addEventListener('click', pressB);
+document.getElementById('btn-select').addEventListener('click', ()=>{ ensureAudio(); toggleCards(); });
+document.getElementById('btn-start').addEventListener('click', ()=>{ ensureAudio(); if (!S.started){ startGame(); } else { openBook(); } });
+
+document.getElementById('btn-cards').addEventListener('click', ()=>{ ensureAudio(); toggleCards(); });
+document.getElementById('btn-book').addEventListener('click', ()=>{ ensureAudio(); openBook(); });
+
+// modals
+document.getElementById('code-x').addEventListener('click', ()=>closeModal('code-modal'));
+document.getElementById('code-cancel').addEventListener('click', ()=>closeModal('code-modal'));
+document.getElementById('code-submit').addEventListener('click', submitCode);
+document.getElementById('code-input').addEventListener('keydown', (e)=>{ if (e.key === 'Enter') submitCode(); });
+document.getElementById('dev-x').addEventListener('click', ()=>closeModal('dev-modal'));
+document.getElementById('book-x').addEventListener('click', ()=>closeModal('book-modal'));
+document.getElementById('btn-print').addEventListener('click', ()=>window.print());
+document.querySelectorAll('.modal').forEach(m=>{
+  m.addEventListener('click', (e)=>{ if (e.target === m) m.classList.remove('open'); });
+});
+
+// keyboard
+window.addEventListener('keydown', (e)=>{
+  ensureAudio();
+  const k = e.key.toLowerCase();
+  if (e.target.tagName === 'INPUT') return;
+  if (k === 'enter' || k === ' '){ e.preventDefault(); pressA(); }
+  if (k === 'escape'){ pressB(); }
+  if (k === 'c' || k === 'm'){ e.preventDefault(); toggleCards(); }
+  if (k === 'b'){ e.preventDefault(); openBook(); }
+  if (k === 'arrowup' || k === 'arrowleft'){ e.preventDefault(); moveChoice(-1); }
+  if (k === 'arrowdown' || k === 'arrowright'){ e.preventDefault(); moveChoice(1); }
+});
+
+window.addEventListener('pointerdown', ()=>{ ensureAudio(); }, {once:true});
+
+/* ===========================================================================
+   RESIZE
+   =========================================================================== */
+function resize(){
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (w === 0 || h === 0) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+/* ===========================================================================
+   ANIMATION LOOP
+   =========================================================================== */
+const clock = new THREE.Clock();
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.getElapsedTime();
+
+  if (currentEnvObj && currentEnvObj.update) currentEnvObj.update(dt, t);
+
+  camCtl.angle += camCtl.orbit * dt;
+  camCtl.look.lerp(camCtl.targetLook, 1 - Math.exp(-3*dt));
+  camCtl.radius += (camCtl.targetRadius - camCtl.radius) * (1 - Math.exp(-3*dt));
+  camCtl.y += (camCtl.targetY - camCtl.y) * (1 - Math.exp(-3*dt));
+
+  const px = camCtl.look.x + Math.sin(camCtl.angle) * camCtl.radius;
+  const pz = camCtl.look.z + Math.cos(camCtl.angle) * camCtl.radius;
+  camera.position.set(px, camCtl.y, pz);
+  camera.lookAt(camCtl.look);
+
+  stars.rotation.y = t * 0.008;
+  starMat.opacity = 0.7 + Math.sin(t * 1.4) * 0.15;
+
+  renderer.render(scene, camera);
+}
+
+/* ===========================================================================
+   INIT
+   =========================================================================== */
+resize();
+setTimeout(resize, 80);
+updateBars();
+setEnv('street', true);
+setTimeout(showTitle, 120);
+animate();
+</script>
+</body>
+</html>
