@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>RED STREET HOOD // ST. PAULI WE — 2.5D JRPG</title>
+<style>
+  :root{
+    --void:#05060b; --cyan:#00f0ff; --pink:#ff2a85; --green:#00ff88;
+    --amber:#ffb800; --red:#ff3355; --txt:#e8edf5; --dim:#8b9bb4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;width:100%;overflow:hidden;background:var(--void);color:var(--txt);
+    font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+    -webkit-font-smoothing:antialiased;user-select:none;}
+  #game{position:fixed;inset:0;display:block;width:100%;height:100%;}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;top:0;left:0;right:0;z-index:5;pointer-events:none;
+    padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+  .hud-pill{display:flex;align-items:center;gap:6px;background:rgba(13,16,26,0.86);
+    border:1px solid rgba(0,240,255,0.28);border-radius:6px;padding:5px 10px;font-size:11px;
+    backdrop-filter:blur(8px);}
+  .hud-pill .lbl{color:var(--cyan);letter-spacing:0.08em;}
+  .hud-pill .val{font-weight:700;color:#fff;}
+
+  #prompt{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:6;
+    background:rgba(5,6,11,0.9);border:1px solid var(--cyan);border-radius:8px;
+    padding:7px 14px;font-size:12px;color:var(--cyan);display:none;
+    box-shadow:0 0 22px rgba(0,240,255,0.25);pointer-events:none;letter-spacing:0.06em;}
+
+  /* ---------- DIALOGUE ---------- */
+  #dialogue{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;
+    padding:14px;pointer-events:auto;}
+  #dialogue.open{display:block;}
+  .dlg-box{max-width:860px;margin:0 auto;background:rgba(10,13,22,0.96);
+    border:1px solid var(--cyan);border-radius:12px;padding:16px 20px 14px;
+    box-shadow:0 0 40px rgba(0,240,255,0.18);position:relative;}
+  .dlg-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+  .dlg-portrait{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;
+    justify-content:center;font-size:22px;border:1px solid rgba(255,255,255,0.18);
+    background:rgba(255,255,255,0.04);flex-shrink:0;}
+  .dlg-speaker{font-size:12px;letter-spacing:0.1em;color:var(--cyan);font-weight:700;}
+  .dlg-text{font-size:14px;line-height:1.55;color:#e8edf5;min-height:44px;}
+  .dlg-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;}
+  .dlg-hint{font-size:10px;color:var(--dim);letter-spacing:0.08em;}
+  .dlg-actions{display:flex;gap:8px;}
+  .dlg-btn{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:0.05em;
+    padding:6px 12px;border-radius:6px;cursor:pointer;
+    border:1px solid rgba(0,240,255,0.4);background:rgba(0,240,255,0.08);color:var(--cyan);}
+  .dlg-btn:hover{background:rgba(0,240,255,0.2);}
+  .dlg-btn.live{border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.1);}
+  .dlg-btn.live:hover{background:var(--green);color:#04120a;}
+
+  /* ---------- INFO PANEL ---------- */
+  #info{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+    padding:24px;background:rgba(4,6,12,0.9);backdrop-filter:blur(12px);}
+  #info.open{display:flex;}
+  .info-win{width:100%;max-width:900px;height:88vh;background:#0d1019;
+    border:1px solid var(--cyan);border-radius:12px;display:flex;flex-direction:column;
+    overflow:hidden;box-shadow:0 0 44px rgba(0,240,255,0.18);}
+  .info-bar{padding:12px 18px;background:#121726;border-bottom:1px solid rgba(255,255,255,0.1);
+    display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .info-bar strong{font-size:13px;letter-spacing:0.06em;color:var(--cyan);}
+  .info-body{padding:24px 30px;overflow-y:auto;user-select:text;line-height:1.65;font-size:14px;}
+  .info-body h2{color:var(--cyan);font-size:19px;margin:22px 0 8px;
+    border-bottom:1px solid rgba(0,240,255,0.25);padding-bottom:5px;}
+  .info-body h2:first-child{margin-top:0;}
+  .info-body h3{color:#ff7eb6;font-size:15px;margin:16px 0 6px;}
+  .info-body p{margin-bottom:10px;color:#dbe3f0;}
+  .info-body ul{margin:0 0 12px 20px;color:#dbe3f0;}
+  .info-body li{margin-bottom:5px;}
+  .info-body code{color:var(--amber);}
+  .info-body .dl-row{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);}
+
+  /* ---------- TITLE / END / LIVE ---------- */
+  .screen{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    padding:24px;background:rgba(5,6,11,0.92);backdrop-filter:blur(14px);}
+  .screen.open{display:flex;}
+  .card{width:100%;max-width:680px;border:1px solid rgba(0,240,255,0.35);
+    background:linear-gradient(180deg,rgba(18,23,38,0.98),rgba(10,12,20,0.98));
+    border-radius:14px;padding:28px 30px;box-shadow:0 0 48px rgba(0,240,255,0.15);
+    max-height:92vh;overflow:auto;}
+  .card .badge{display:inline-block;font-size:10px;letter-spacing:0.14em;padding:3px 8px;
+    border-radius:4px;background:rgba(255,42,133,0.16);border:1px solid var(--pink);
+    color:var(--pink);margin-bottom:12px;}
+  .card h1{font-size:26px;letter-spacing:0.04em;margin-bottom:6px;line-height:1.15;}
+  .card h1 span{color:var(--red);}
+  .card .sub{color:var(--dim);font-size:12px;margin-bottom:16px;letter-spacing:0.06em;}
+  .card p{font-size:13px;line-height:1.6;color:#cfd8e8;margin-bottom:12px;}
+  .card ul{list-style:none;margin:0 0 16px;padding:0;}
+  .card li{font-size:12.5px;line-height:1.5;padding:4px 0 4px 16px;position:relative;color:#cfd8e8;}
+  .card li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;}
+  button{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0.06em;
+    padding:11px 18px;border-radius:8px;cursor:pointer;border:1px solid rgba(0,240,255,0.4);
+    background:rgba(0,240,255,0.08);color:var(--cyan);transition:all 0.2s ease;}
+  button:hover{background:rgba(0,240,255,0.2);box-shadow:0 0 18px rgba(0,240,255,0.25);}
+  button.primary{background:rgba(0,255,136,0.14);border-color:var(--green);color:var(--green);}
+  button.primary:hover{background:var(--green);color:#04120a;}
+  button.pink{background:rgba(255,42,133,0.14);border-color:var(--pink);color:#ff7eb6;}
+  button.pink:hover{background:var(--pink);color:#fff;}
+
+  .stat-row{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:16px;}
+  .stat{font-size:11px;color:var(--dim);letter-spacing:0.08em;}
+  .stat b{display:block;font-size:20px;color:#fff;letter-spacing:0;}
+
+  /* ---------- MOBILE ---------- */
+  #touch{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;}
+  #touch .stick{position:absolute;left:24px;bottom:24px;width:120px;height:120px;
+    border-radius:50%;border:1px solid rgba(0,240,255,0.3);background:rgba(13,16,26,0.5);
+    pointer-events:auto;touch-action:none;}
+  #touch .knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;
+    border-radius:50%;background:rgba(0,240,255,0.5);border:1px solid var(--cyan);}
+  #touch .act{position:absolute;right:24px;bottom:24px;width:76px;height:76px;border-radius:50%;
+    border:1px solid var(--green);background:rgba(0,255,136,0.18);color:var(--green);
+    font-size:11px;font-weight:700;letter-spacing:0.05em;pointer-events:auto;touch-action:none;}
+  @media (pointer:coarse){ #touch{display:block;} }
+
+  @media (max-width:640px){
+    .card h1{font-size:21px;}
+    #prompt{bottom:150px;font-size:11px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-pill"><span class="lbl">LOC</span><span id="hud-loc" class="val">St. Pauli</span></div>
+  <div class="hud-pill"><span class="lbl">INTEL</span><span id="hud-intel" class="val">0 / 8</span></div>
+  <div class="hud-pill"><span class="lbl">TRUST</span><span id="hud-trust" class="val">0</span></div>
+</div>
+
+<div id="prompt">[E] INTERAGIEREN</div>
+
+<!-- DIALOGUE -->
+<div id="dialogue">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <div id="dlg-portrait" class="dlg-portrait">🐰</div>
+      <div id="dlg-speaker" class="dlg-speaker">SPEAKER</div>
+    </div>
+    <div id="dlg-text" class="dlg-text"></div>
+    <div class="dlg-foot">
+      <span class="dlg-hint">E / SPACE / KLICK = WEITER</span>
+      <div class="dlg-actions">
+        <button id="dlg-live" class="dlg-btn live">🎙 LIVE TALK</button>
+        <button id="dlg-next" class="dlg-btn">WEITER ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INFO -->
+<div id="info">
+  <div class="info-win">
+    <div class="info-bar">
+      <strong id="info-title">TERMINAL</strong>
+      <button id="info-close">✕ SCHLIESSEN</button>
+    </div>
+    <div id="info-body" class="info-body"></div>
+  </div>
+</div>
+
+<!-- TITLE -->
+<div id="screen-title" class="screen open">
+  <div class="card">
+    <span class="badge">X42 // ST. PAULI WE // 2.5D JRPG</span>
+    <h1>RED STREET HOOD <span>// DOVE WHISPERER</span></h1>
+    <div class="sub">Ein 2.5D-Erkundungsspiel über St. Pauli — Shelter, Menschen, Recht.</div>
+    <p>Du bist die <strong>Red Riding Coat</strong>. Geh durch St. Pauli. Besuche die drei Shelter und das X42-Terminal. Sprich mit den Menschen. Lies Poster, Flyer und Computer-Terminals. Sammle Intel. Transmit am Ende.</p>
+    <ul>
+      <li><strong>WASD / Pfeile</strong> bewegen · <strong>E / Space</strong> interagieren</li>
+      <li><strong>Touch:</strong> Joystick links, Aktion rechts</li>
+      <li><strong>3 Shelter</strong> + <strong>X42-Terminal</strong> + Straße</li>
+      <li><strong>8 Intel</strong> · Dialoge · Live-Talk-Hook · PDF-Download</li>
+    </ul>
+    <div class="btn-row">
+      <button class="primary" id="btn-start">▶ TRANSMISSION STARTEN</button>
+      <button class="pink" id="btn-title-download">⬇ RED STREET HOOD PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- END -->
+<div id="screen-end" class="screen">
+  <div class="card">
+    <span class="badge">X42 // TRANSMISSION END</span>
+    <h1 id="end-title">TRANSMISSION SECURED <span>// SOLIDARITY FOREVER</span></h1>
+    <div class="sub" id="end-sub"></div>
+    <div class="stat-row" id="end-stats"></div>
+    <div class="btn-row">
+      <button class="primary" id="btn-end-restart">PLAY AGAIN</button>
+      <button class="pink" id="btn-end-download">⬇ RED STREET HOOD PDF</button>
+      <button id="btn-end-close">BACK TO MAIN</button>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE TALK -->
+<div id="screen-live" class="screen">
+  <div class="card">
+    <span class="badge">X42 // LIVE TALK BRIDGE</span>
+    <h1>🎙 LIVE TALK <span>// OS X SIMULATION</span></h1>
+    <div class="sub">Schnittstelle zu deinen anderen Apps</div>
+    <p>Dieser Dialog ist der Hook für deine Live-Talk-App (OS X Simulation). Das Minigame sendet ein <code>postMessage</code>-Event an die Hauptseite bzw. den Parent-Frame. Dort kannst du deine Live-Talk-/Voice-App öffnen.</p>
+    <p><strong>Event:</strong> <code>{ type: 'X42_LIVE_TALK', speaker: '...' }</code></p>
+    <div class="btn-row">
+      <button class="primary" id="btn-live-open">▶ LIVE TALK ÖFFNEN</button>
+      <button id="btn-live-close">✕ ZURÜCK</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOUCH -->
+<div id="touch">
+  <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+  <button class="act" id="act-btn">E</button>
+</div>
+
+<script>
+/* ===========================================================================
+   RED STREET HOOD // ST. PAULI WE — 2.5D JRPG
+   ---------------------------------------------------------------------------
+   // =========================================================================
+   //  DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+   // =========================================================================
+   //  Lege die Präsentation als PDF ab:
+   //    A) eine Ebene über diesem Ordner:  ../Red-Street-Hood-Presentation.pdf
+   //       (empfohlen — Datei liegt im Repo-Root neben der Haupt-index.html)
+   //    B) oder direkt neben dieser Datei: ./Red-Street-Hood-Presentation.pdf
+   //
+   //  Die Konstante PRESENTATION_PDF_URL unten steuert alle Download-Buttons
+   //  (Titel, Ende, Flyer im Spiel).
+   // =========================================================================
+   =========================================================================== */
+
+const PRESENTATION_PDF_URL = '../Red-Street-Hood-Presentation.pdf';
+
+/* ----------------------------- HELPERS ----------------------------- */
+const TAU = Math.PI * 2;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const rand = (a,b)=>a+Math.random()*(b-a);
+
+/* ----------------------------- TILE CONSTANTS ----------------------------- */
+const TILE = 40;
+const WALL_H = 40;
+
+/* ----------------------------- MAPS ----------------------------- */
+/* '#' wall · '.' floor · 'D' door · ':' sidewalk · '=' road · ',' carpet · ' ' void */
+const MAPS = {
+  street: {
+    name: 'St. Pauli // Reeperbahn',
+    tiles: [
+      '########################################',
+      '#......................................#',
+      '#......................................#',
+      '#..######....######....######..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..#.D..#....#.D..#....#.D..#..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..######....######....######..........#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#...............................#####..#',
+      '#...............................#...#..#',
+      '#...............................#.D.#..#',
+      '#...............................#####..#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '########################################'
+    ],
+    exits: [
+      { x:5,  y:6,  to:'friesen', toX:10, toY:12, label:'Friesenstraße 22' },
+      { x:15, y:6,  to:'halske',  toX:12, toY:12, label:'Halskestraße / Chau-und-LAN' },
+      { x:25, y:6,  to:'stpauli', toX:12, toY:14, label:'St. Pauli WE Prototype Hub' },
+      { x:34, y:16, to:'terminal',toX:9,  toY:10, label:'X42 Network Terminal' }
+    ],
+    npcs: [
+      { id:'pigeon',  x:10, y:12, name:'Taubenpfleger',  color:'#ff88ee', icon:'🐦' },
+      { id:'musician',x:30, y:20, name:'Straßenmusiker', color:'#ffb800', icon:'🎸' },
+      { id:'activist',x:20, y:10, name:'Aktivistin',     color:'#00f0ff', icon:'✊' }
+    ],
+    objects: [
+      { id:'flyer_street',  x:2,  y:12, type:'flyer',  label:'Flyer // Red Street Hood',  icon:'📄' },
+      { id:'poster_street', x:11, y:10, type:'poster', label:'Poster // Modul A–C',       icon:'📌' }
+    ],
+    decor: [
+      { x:3,  y:2, w:6,  h:2, hue:180, text:'FRIESENSTRASSE 22' },
+      { x:13, y:2, w:6,  h:2, hue:330, text:'HALSKESTRASSE' },
+      { x:23, y:2, w:6,  h:2, hue:180, text:'ST. PAULI WE' },
+      { x:32, y:13, w:5, h:2, hue:180, text:'X42 TERMINAL' }
+    ]
+  },
+
+  friesen: {
+    name: 'Friesenstraße 22 // Winternot',
+    tiles: [
+      '####################',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '#..................#',
+      '##########D#########'
+    ],
+    exits: [
+      { x:10, y:13, to:'street', toX:5, toY:7, label:'Zurück nach St. Pauli' }
+    ],
+    npcs: [
+      { id:'mondhase_f', x:5,  y:6, name:'Mondhase',       color:'#00f0ff', icon:'🐰' },
+      { id:'sozial_f',   x:14, y:6, name:'Sozialarbeiter', color:'#ffb800', icon:'🧑‍💼' }
+    ],
+    objects: [
+      { id:'terminal_friesen', x:10, y:2, type:'terminal', label:'Computer // Fall 1', icon:'💻' },
+      { id:'poster_friesen',   x:2,  y:4, type:'poster',   label:'Poster // Modul A',  icon:'📌' }
+    ],
+    decor: [
+      { x:3, y:10, w:3, h:1, hue:180, text:'BETT' },
+      { x:4, y:10, w:3, h:1, hue:180, text:'BETT' },
+      { x:5, y:10, w:3, h:1, hue:180, text:'BETT' }
+    ]
+  },
+
+  halske: {
+    name: 'Halskestraße // Großunterkunft',
+    tiles: [
+      '########################',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '############D###########'
+    ],
+    exits: [
+      { x:12, y:13, to:'street', toX:15, toY:7, label:'Zurück nach St. Pauli' }
+    ],
+    npcs: [
+      { id:'mondhase_h', x:8,  y:6, name:'Mondhase (Kollektiv)', color:'#00f0ff', icon:'🐰' },
+      { id:'security_h', x:16, y:6, name:'Sternenkatze // Security', color:'#00ff88', icon:'🐱' },
+      { id:'wolf_h',     x:10, y:4, name:'Steinwolf', color:'#ff3355', icon:'🐺' }
+    ],
+    objects: [
+      { id:'terminal_halske', x:12, y:2, type:'terminal', label:'Computer // Fall 3/4', icon:'💻' },
+      { id:'poster_halske',   x:2,  y:4, type:'poster',   label:'Poster // Modul B',  icon:'📌' }
+    ],
+    decor: [
+      { x:4, y:10, w:3, h:1, hue:330, text:'BETT' },
+      { x:7, y:10, w:3, h:1, hue:330, text:'BETT' },
+      { x:10, y:10, w:3, h:1, hue:330, text:'BETT' },
+      { x:13, y:10, w:3, h:1, hue:330, text:'BETT' }
+    ]
+  },
+
+  stpauli: {
+    name: 'St. Pauli WE // Prototype Hub',
+    tiles: [
+      '########################',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '#......................#',
+      '############D###########'
+    ],
+    exits: [
+      { x:12, y:15, to:'street', toX:25, toY:7, label:'Zurück nach St. Pauli' }
+    ],
+    npcs: [
+      { id:'betreiberin', x:8,  y:8, name:'Betreiberin', color:'#ff2a85', icon:'👩‍💼' },
+      { id:'ally',        x:16, y:8, name:'Verbündete',  color:'#00f0ff', icon:'🦸' }
+    ],
+    objects: [
+      { id:'terminal_stpauli', x:12, y:2, type:'terminal', label:'Computer // Lösungen', icon:'💻' },
+      { id:'flyer_stpauli',    x:2,  y:4, type:'flyer',    label:'Flyer // Red Street Hood PDF', icon:'📄' }
+    ],
+    decor: [
+      { x:4,  y:12, w:3, h:1, hue:180, text:'APARTMENT' },
+      { x:8,  y:12, w:3, h:1, hue:180, text:'APARTMENT' },
+      { x:12, y:12, w:3, h:1, hue:180, text:'APARTMENT' }
+    ]
+  },
+
+  terminal: {
+    name: 'X42 Network Terminal',
+    tiles: [
+      '##################',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#................#',
+      '#########D########'
+    ],
+    exits: [
+      { x:9, y:11, to:'street', toX:34, toY:17, label:'Zurück nach St. Pauli' }
+    ],
+    npcs: [
+      { id:'prof_bunny', x:9, y:4, name:'Professor Bunny', color:'#00f0ff', icon:'🐰' }
+    ],
+    objects: [
+      { id:'main_terminal',  x:9,  y:1, type:'terminal', label:'X42 Hauptterminal // Konzeptbuch', icon:'🖥' },
+      { id:'term_a',         x:3,  y:6, type:'terminal', label:'Terminal A // Modul A', icon:'💻' },
+      { id:'term_b',         x:15, y:6, type:'terminal', label:'Terminal B // Modul B', icon:'💻' },
+      { id:'term_c',         x:3,  y:9, type:'terminal', label:'Terminal C // Modul C', icon:'💻' },
+      { id:'transmit',       x:15, y:9, type:'terminal', label:'TRANSMIT // Bericht senden', icon:'📡' }
+    ],
+    decor: []
+  }
+};
+
+/* ----------------------------- DIALOGUES ----------------------------- */
+const DIALOGUES = {
+  pigeon: [
+    { speaker:'Taubenpfleger', icon:'🐦', text:'Die Tauben kennen dich, Red Riding Coat. Sie erinnern sich an jede Fütterung.' },
+    { speaker:'Taubenpfleger', icon:'🐦', text:'Sie sagen mir, wo die Kameras stehen. Und wo die Wölfe nachts patrouillieren.' },
+    { speaker:'Taubenpfleger', icon:'🐦', text:'Wenn du sie rufst, werden sie kommen. Bread Storm. Sie blenden die Optiken.' }
+  ],
+  musician: [
+    { speaker:'Straßenmusiker', icon:'🎸', text:'Ich spiele hier seit zwölf Jahren. Früher war die Reeperbahn laut. Heute ist sie stumm.' },
+    { speaker:'Straßenmusiker', icon:'🎸', text:'Die Leute gehen vorbei. Sie sehen nicht, wer auf der Straße schläft.' },
+    { speaker:'Straßenmusiker', icon:'🎸', text:'Aber du siehst sie. Das ist der Unterschied.' }
+  ],
+  activist: [
+    { speaker:'Aktivistin', icon:'✊', text:'Drei Shelter. Ein Terminal. Acht Intel. Dann kannst du transmit.' },
+    { speaker:'Aktivistin', icon:'✊', text:'Friesenstraße ist der Winternot. Halskestraße die Großunterkunft. St. Pauli WE der Prototyp.' },
+    { speaker:'Aktivistin', icon:'✊', text:'Lies die Poster. Die Computer. Die Flyer. Alles ist da. Du musst nur hinsehen.' }
+  ],
+  mondhase_f: [
+    { speaker:'Mondhase', icon:'🐰', text:'Ich bin erst seit drei Tagen hier. Nachts höre ich die Wölfe.' },
+    { speaker:'Mondhase', icon:'🐰', text:'Die Tür lässt sich nicht abschließen. Ich traue mich nicht zu schlafen.' },
+    { speaker:'Mondhase', icon:'🐰', text:'Weißt du, ob meine Familie weiß, wo ich bin? Ich habe keine Möglichkeit, sie zu erreichen.' },
+    { speaker:'Mondhase', icon:'🐰', text:'Ein Zeichen. Nur ein Zeichen. Dass es mir gut geht.' }
+  ],
+  sozial_f: [
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Wir tun, was wir können. Aber die Vorschriften...' },
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Ab der dritten Übernachtung müssen wir eine Sozialberatung machen. Viele gehen vorher.' },
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Ich weiß, dass das falsch ist. Aber ich bin nur ein Sachbearbeiter.' },
+    { speaker:'Sozialarbeiter', icon:'🧑‍💼', text:'Das ist Arendts „Herrschaft des Niemands“. Niemand ist schuld. Und alle.' }
+  ],
+  mondhase_h: [
+    { speaker:'Mondhase (Kollektiv)', icon:'🐰', text:'In der Großunterkunft ist es laut. Die Steinwölfe sind nachts unterwegs.' },
+    { speaker:'Mondhase (Kollektiv)', icon:'🐰', text:'Die Security macht nichts. Oder sie kann nicht.' },
+    { speaker:'Mondhase (Kollektiv)', icon:'🐰', text:'Ein eigenes Zimmer wäre alles. Nur ein abschließbarer Raum.' }
+  ],
+  security_h: [
+    { speaker:'Sternenkatze // Security', icon:'🐱', text:'Ich patrouilliere hier. Aber ich bin allein mit 80 Bewohnern.' },
+    { speaker:'Sternenkatze // Security', icon:'🐱', text:'Wenn ich eine Meldung mache, dauert es drei Tage, bis etwas passiert.' },
+    { speaker:'Sternenkatze // Security', icon:'🐱', text:'Die Garantenpflicht? Die liegt bei der Leitung, nicht bei mir.' }
+  ],
+  wolf_h: [
+    { speaker:'Steinwolf', icon:'🐺', text:'...' },
+    { speaker:'Steinwolf', icon:'🐺', text:'Du solltest nicht hier sein, Rote.' },
+    { speaker:'Steinwolf', icon:'🐺', text:'Die Nacht gehört uns. Geh zurück in deine Ecke.' }
+  ],
+  betreiberin: [
+    { speaker:'Betreiberin', icon:'👩‍💼', text:'Housing First. Kleine Einheiten. Abschließbare Türen.' },
+    { speaker:'Betreiberin', icon:'👩‍💼', text:'Wir haben die Mittel. Wir haben die Leerstände. Wir brauchen den Willen.' },
+    { speaker:'Betreiberin', icon:'👩‍💼', text:'Der Green Button ist kein Symbol. Er ist eine Verpflichtung.' }
+  ],
+  ally: [
+    { speaker:'Verbündete', icon:'🦸', text:'Red Riding Coat. Du bist spät dran.' },
+    { speaker:'Verbündete', icon:'🦸', text:'Die X42-Netzwerke sind aktiv. Die Terminals sind offen.' },
+    { speaker:'Verbündete', icon:'🦸', text:'Sammle die Intel. Dann transmit.' }
+  ],
+  prof_bunny: [
+    { speaker:'Professor Bunny', icon:'🐰', text:'Willkommen im X42-Netzwerk, Red Riding Coat.' },
+    { speaker:'Professor Bunny', icon:'🐰', text:'Hier sind alle Informationen. Das Konzeptbuch. Die Rechtsmodule.' },
+    { speaker:'Professor Bunny', icon:'🐰', text:'Wenn du bereit bist, transmit. Die Stadt wartet.' }
+  ]
+};
+
+/* ----------------------------- INFO PANELS ----------------------------- */
+const INFO_PANELS = {
+  flyer_street: {
+    title: 'FLYER // RED STREET HOOD',
+    html: `
+      <h2>RED STREET HOOD // ST. PAULI WE</h2>
+      <p><strong>Memory is resistance. Kindness is strength. Leave no neighbor behind.</strong></p>
+      <p>Dieses Flyer ist Teil der X42-Kampagne. Die vollständige Präsentation (PDF) findest du unten.</p>
+      <div class="dl-row">
+        <a class="dlg-btn" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener">⬇ RED STREET HOOD PRESENTATION (PDF)</a>
+      </div>
+    `
+  },
+  poster_street: {
+    title: 'POSTER // MODUL A–C',
+    html: `
+      <h2>DREI MODULE JE NACH GEFAHRENLAGE</h2>
+      <h3>Modul A // Verfassung & Menschenrechte</h3>
+      <p>Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · Art. 2 & 3 EMRK · Istanbul-Konvention</p>
+      <h3>Modul B // Persönliche Verantwortung im Amt</h3>
+      <p>Beschützergarantenstellung (§ 13 StGB) · Aussetzung (§ 221 StGB) · unterlassene Hilfeleistung (§ 323c StGB) · Amtshaftung (§ 839 BGB)</p>
+      <h3>Modul C // Völkerstrafrecht</h3>
+      <p>§ 7 VStGB (Verbrechen gegen die Menschlichkeit) · Vorgesetztenverantwortlichkeit (§§ 3, 4 VStGB)</p>
+      <p><em>Die vollständigen Module stehen am X42-Terminal.</em></p>
+    `
+  },
+  terminal_friesen: {
+    title: 'TERMINAL // FRIESENSTRASSE 22',
+    html: `
+      <h2>Fall 1: Die Großunterkunft und die Überforderung vor Ort</h2>
+      <p>Ein gesundheitlich angeschlagener Mann wird nach einer Zwangsräumung in einer großen Sammelunterkunft untergebracht. Nachts kommt es zu Diebstählen, Lärm und Bedrohungen. Ohne abschließbare Tür flieht er aus Angst vor Gewalt bei Minusgraden zurück auf die Straße.</p>
+      <p><strong>Rechtliche Folge:</strong> Verletzung von Art. 1 Abs. 1, Art. 2 Abs. 2 GG (Modul A) sowie persönliche Garantenpflicht nach § 13 StGB bei Untätigkeit trotz Kenntnis (Modul B).</p>
+      <h3>Fall 2: Die Zugangshürde im Kälteschutz</h3>
+      <p>Verpflichtende Sozialberatungen und Identitätsprüfungen ab der dritten Übernachtung führen dazu, dass traumatisierte oder verängstigte Menschen den Kälteschutz meiden und draußen erfrieren. Verwaltungskontrolle darf niemals über dem Recht auf Leben (Art. 2 Abs. 2 Satz 1 GG) stehen.</p>
+    `
+  },
+  poster_friesen: {
+    title: 'POSTER // MODUL A',
+    html: `
+      <h2>MODUL A // VERFASSUNGS- & MENSCHENRECHTE</h2>
+      <ul>
+        <li><strong>Art. 1 Abs. 1 GG:</strong> Die Würde des Menschen ist unantastbar.</li>
+        <li><strong>Art. 2 Abs. 2 GG:</strong> Recht auf Leben und körperliche Unversehrtheit.</li>
+        <li><strong>Art. 20 Abs. 1 GG:</strong> Sozialstaatsprinzip.</li>
+        <li><strong>Art. 2 & 3 EMRK:</strong> Recht auf Leben, Verbot der Folter, Diskriminierungsverbot.</li>
+        <li><strong>Istanbul-Konvention:</strong> Schutz vor Gewalt gegen Frauen und häuslicher Gewalt.</li>
+      </ul>
+    `
+  },
+  terminal_halske: {
+    title: 'TERMINAL // HALSKESTRASSE',
+    html: `
+      <h2>Fall 3: Coercive Control und Fortsetzung der Kontrolle durch Ämter</h2>
+      <p>Betroffene nicht-körperlicher Zwangskontrolle (Evan Stark) scheitern an fehlenden Attesten, während starr geforderte Unterschriften oder unbegleitete Umgänge den Aufenthaltsort an den Täter verraten – ein Verstoß gegen die Istanbul-Konvention und Art. 2 Abs. 2 GG.</p>
+      <h2>Fall 4: Extremistische Strukturen und Einschüchterung innerhalb der Unterkunft</h2>
+      <p>Wenn organisierte extremistische oder kriminelle Gruppen andere Bewohner systematisch bedrohen, erpressen oder misshandeln und Leitungen trotz Meldung keine sofortige Trennung vollziehen, greifen neben der Garantenpflicht (§ 13 StGB) bei systematischer Duldung auch die Vorgesetztenverantwortlichkeit (§ 4 VStGB) und § 7 VStGB (Verbrechen gegen die Menschlichkeit).</p>
+    `
+  },
+  poster_halske: {
+    title: 'POSTER // MODUL B',
+    html: `
+      <h2>MODUL B // PERSÖNLICHE VERANTWORTUNG IM AMT</h2>
+      <ul>
+        <li><strong>§ 13 StGB:</strong> Beschützergarantenstellung – wer es übernimmt, Gefahren abzuwehren, muss handeln.</li>
+        <li><strong>§ 221 StGB:</strong> Aussetzung.</li>
+        <li><strong>§ 323c StGB:</strong> Unterlassene Hilfeleistung.</li>
+        <li><strong>§ 839 BGB:</strong> Amtshaftung.</li>
+      </ul>
+    `
+  },
+  terminal_stpauli: {
+    title: 'TERMINAL // ST. PAULI WE',
+    html: `
+      <h2>Kapitel 5: Konkrete Lösungsansätze – Vom Verwalten zum Handeln</h2>
+      <ul>
+        <li><strong>1. Bedingungsloser Lebensschutz:</strong> Anonymer, zeitlich unbegrenzter Kälteschutz ohne Beratungszwang.</li>
+        <li><strong>2. Kleinstunterkünfte & Housing First:</strong> Abschließbare Einzelapartments statt unübersichtlicher Großlager.</li>
+        <li><strong>3. One-Stop-Lotse:</strong> Einmalige Aufnahme der Geschichte; verbindliche interne Weiterleitung zwischen allen Ämtern.</li>
+        <li><strong>4. 48-Stunden-Vertrauensvorschuss:</strong> Sofortauszahlung für 3 Monate auf Basis einer eidesstattlichen Versicherung; Prüfung nachträglich.</li>
+        <li><strong>5. Positive Anreizsysteme & geprüfte Partner:</strong> Belohnung statt Sanktionen, wissenschaftlich begleitete Schnell-Rehabilitation und vertragliche Qualitätsbindung für Betreiber und Sicherheitsdienste.</li>
+      </ul>
+    `
+  },
+  flyer_stpauli: {
+    title: 'FLYER // RED STREET HOOD PDF',
+    html: `
+      <h2>RED STREET HOOD // ST. PAULI WE</h2>
+      <p>Die vollständige Präsentation als PDF. Lade sie herunter und teile sie.</p>
+      <div class="dl-row">
+        <a class="dlg-btn" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener">⬇ RED STREET HOOD PRESENTATION (PDF)</a>
+      </div>
+    `
+  },
+  main_terminal: {
+    title: 'X42 HAUPTTERMINAL // KONZEPTBUCH',
+    html: `
+      <h2>KONZEPTBUCH: VERWALTETE OHNMACHT</h2>
+      <p><strong>Wenn bürokratische Vorhänge Grundrechte aushöhlen – und wie wir das System sofort retten können.</strong></p>
+
+      <h2>Kapitel 1: Einleitung – Der unsichtbare Vorhang</h2>
+      <p>Deutschland gehört zu den wohlhabendsten, rechtlich am stärksten abgesicherten und administrativ am besten ausgestatteten Staaten der Welt. In der Realität – auf den Fluren großer Sammelunterkünfte, vor den Türen des Kälteschutzes oder in den Wartezimmern von Ämtern und Familiengerichten – erleben schutzbedürftige Menschen jedoch oft einen unsichtbaren Vorhang aus Zuständigkeiten, Formularpflichten und Zugangshürden.</p>
+
+      <h2>Kapitel 3: Theoretisches Fundament</h2>
+      <ul>
+        <li><strong>Hannah Arendt („Herrschaft des Niemands“ & „Gedankenlosigkeit“):</strong> Arbeitsteilige Bürokratien führen dazu, dass jeder nur Akten abarbeitet und niemand mehr Verantwortung für das menschliche Gesamtergebnis übernimmt.</li>
+        <li><strong>Evan Stark („Coercive Control“, 2007):</strong> Systematische Isolation, Überwachung und Abhängigkeit rauben Menschen ihre Autonomie; starre Behördenabläufe verlängern diese Ohnmacht.</li>
+        <li><strong>Historische Mahnung Hamburg-Langenhorn (1943–1945):</strong> Die Selektion von Patienten nach Aktenlage und die Todesmärsche mahnen dauerhaft: Nie wieder darf der Mensch zum bloßen Objekt von Verwaltung oder Nützlichkeit werden.</li>
+      </ul>
+
+      <h2>Kapitel 3.1: Arendt und die heutige Lage in Deutschland / Sachsen-Anhalt</h2>
+      <p><strong>Wichtige Abgrenzung:</strong> Eine Arendt’sche Analyse ist hier eine Strukturdiagnose, keine Gleichsetzung. Die Bundesrepublik ist ein demokratischer Rechtsstaat mit Gewaltenteilung, freien Wahlen und Grundrechten – kein totalitäres System. Arendts Begriffe helfen aber, administrative Blindheiten und Verantwortungsverluste präzise zu benennen.</p>
+      <h3>1. Bürokratie als „Herrschaft des Niemands“</h3>
+      <p>Wenn komplexe Antragsverfahren, Zuständigkeitsstreitigkeiten zwischen Sozialämtern, Justiz und Opferschutzstellen sowie starre Vorschriften dazu führen, dass Betroffene keine Hilfe erhalten, lässt sich oft kein einzelner Schuldiger ausmachen. Jeder Sachbearbeiter handelt „streng nach Vorschrift“. Genau das ist Arendts „Herrschaft des Niemands“: Verwaltung ohne sichtbaren Verantwortlichen. Aus „Gedankenlosigkeit“ im Alltag wird Schaden, obwohl niemand böse Absicht hat.</p>
+      <h3>2. Unsichtbarkeit von Armut und Opfern</h3>
+      <p>Arendt unterscheidet zwischen dem öffentlichen Raum, in dem Menschen als politische Subjekte sichtbar sind, und dem rein verwalteten Raum. Wer durch langwierige Opferschutzverfahren, Sozialentschädigungsrecht oder unzureichende soziale Sicherung zermürbt wird, verliert politische Handlungsfähigkeit. Extreme Armut und Ohnmacht schließen Menschen aus der gemeinsamen öffentlichen Welt aus. Der Staat schafft komplexe Gesetze, aber in der Praxis greifen sie wegen Personalmangel, hoher Hürden und Zuständigkeitschaos nicht.</p>
+      <h3>3. Regionale und geopolitische Spannungen – Deutschland / Sachsen-Anhalt</h3>
+      <p>In Bundesländern wie Sachsen-Anhalt wirken Strukturwandel, demografische Herausforderungen, Inflation, Energiepreise und Migrationsbewegungen zusammen. Eine Arendt’sche Analyse würde besonders auf die Erosion des Vertrauens in demokratische Institutionen blicken:</p>
+      <ul>
+        <li><strong>Ohnmacht und Politikverdrossenheit:</strong> Das Gefühl, einer übermächtigen und zugleich handlungsunfähig wirkenden Bürokratie ausgeliefert zu sein, kann demokratische Legitimation schwächen.</li>
+        <li><strong>Krisenmodus statt politischem Handeln:</strong> Wenn Politik und Verwaltung vor allem äußere Krisen „verwalten“, statt konkrete Missstände – fehlende Prävention, langsame Justiz, Armutsfolgen – sichtbar zu lösen, schwindet die Legitimation der Institutionen.</li>
+        <li><strong>Gefahr der Verschiebung:</strong> Nicht die Verwaltung selbst ist totalitär. Aber ein dauerhaftes Gefühl von „Niemand ist zuständig“ kann radikalen Vereinfachern Auftrieb geben. Die demokratische Antwort ist nicht weniger Verwaltung, sondern verantwortliche, sichtbare und menschenrechtsgebundene Verwaltung.</li>
+      </ul>
+
+      <h2>Kapitel 6: Prüf-Checkliste für Politik und Verwaltung</h2>
+      <ul>
+        <li>1. Sofortiger, anonymer Schlafplatz in Kälte-/Notlage ohne Dokumentenzwang? (Art. 2 Abs. 2 GG)</li>
+        <li>2. Abschließbarer Rückzugsraum und 24/7-Sicherheit gewährleistet? (Art. 1, 2 GG; § 13 StGB)</li>
+        <li>3. Sofortige räumliche Trennung bei extremistischen/gewalttätigen Gruppen? (Art. 3 EMRK; § 13 StGB; § 7 VStGB)</li>
+        <li>4. Sofortschutz bei Coercive Control auch ohne Attest/Polizeibericht? (Istanbul-Konvention; Art. 2 GG)</li>
+        <li>5. Automatische Datensperre gegen Täterabfragen aktiviert? (Art. 31 Istanbul-Konv.; § 839 BGB)</li>
+        <li>6. Dienstanweisung gegen das Wegschicken („Nicht zuständig“)? (Art. 20 Abs. 1 GG)</li>
+        <li>7. 48-Stunden-Sofortvorschuss bei akuter Existenznot? (Art. 1 i.V.m. Art. 20 GG)</li>
+        <li>8. Belehrung aller Leitungen & Security über § 13 StGB Garantenpflicht? (§ 13 StGB; § 323c StGB)</li>
+        <li>9. Anonymer externer Beschwerdeweg (Ombudsstelle) vorhanden? (Art. 13 EMRK)</li>
+        <li>10. Volle Ausschöpfung vorhandener Mittel und Leerstände? (Verhältnismäßigkeitsprinzip)</li>
+      </ul>
+    `
+  },
+  term_a: {
+    title: 'TERMINAL A // MODUL A',
+    html: `<h2>MODUL A // VERFASSUNGS- & MENSCHENRECHTE</h2><ul><li><strong>Art. 1 Abs. 1 GG:</strong> Die Würde des Menschen ist unantastbar.</li><li><strong>Art. 2 Abs. 2 GG:</strong> Recht auf Leben und körperliche Unversehrtheit.</li><li><strong>Art. 20 Abs. 1 GG:</strong> Sozialstaatsprinzip.</li><li><strong>Art. 2 & 3 EMRK:</strong> Recht auf Leben, Verbot der Folter, Diskriminierungsverbot.</li><li><strong>Istanbul-Konvention:</strong> Schutz vor Gewalt gegen Frauen und häuslicher Gewalt.</li></ul>`
+  },
+  term_b: {
+    title: 'TERMINAL B // MODUL B',
+    html: `<h2>MODUL B // PERSÖNLICHE VERANTWORTUNG IM AMT</h2><ul><li><strong>§ 13 StGB:</strong> Beschützergarantenstellung – wer es übernimmt, Gefahren abzuwehren, muss handeln.</li><li><strong>§ 221 StGB:</strong> Aussetzung.</li><li><strong>§ 323c StGB:</strong> Unterlassene Hilfeleistung.</li><li><strong>§ 839 BGB:</strong> Amtshaftung.</li></ul>`
+  },
+  term_c: {
+    title: 'TERMINAL C // MODUL C',
+    html: `<h2>MODUL C // VÖLKERSTRAFRECHT</h2><ul><li><strong>§ 7 VStGB:</strong> Verbrechen gegen die Menschlichkeit bei ausgedehnten oder systematischen Angriffen.</li><li><strong>§§ 3, 4 VStGB:</strong> Vorgesetztenverantwortlichkeit.</li></ul>`
+  },
+  transmit: {
+    title: 'TRANSMIT // BERICHT SENDEN',
+    html: `<h2>TRANSMISSION</h2><p id="transmit-status">Prüfe Intel...</p><div class="dl-row"><a class="dlg-btn" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener">⬇ RED STREET HOOD PRESENTATION (PDF)</a></div>`
+  }
+};
+
+/* ----------------------------- STATE ----------------------------- */
+const state = {
+  screen: 'title',
+  mapId: 'street',
+  map: null,
+  player: { x: 0, y: 0, vx: 0, vy: 0, facing: 'down', anim: 0 },
+  camera: { x: 0, y: 0 },
+  intel: new Set(),
+  intelTotal: 8,
+  trust: 0,
+  dialogue: null,
+  dialogueIndex: 0,
+  infoPanel: null,
+  keys: {},
+  pointer: { active: false, x: 0, y: 0 },
+  near: null,
+  shake: 0,
+  flash: 0,
+  T: 0
+};
+
+/* ----------------------------- CANVAS ----------------------------- */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let DPR = 1, W = 0, H = 0;
+
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+
+/* ----------------------------- MAP ENGINE ----------------------------- */
+function loadMap(id, sx, sy) {
+  const m = MAPS[id];
+  state.mapId = id;
+  state.map = {
+    ...m,
+    rows: m.tiles.length,
+    cols: m.tiles[0].length,
+    w: m.tiles[0].length * TILE,
+    h: m.tiles.length * TILE
+  };
+  state.player.x = sx * TILE + TILE / 2;
+  state.player.y = sy * TILE + TILE / 2;
+  state.near = null;
+  updateHUD();
+}
+
+function tileAt(px, py) {
+  const tx = Math.floor(px / TILE);
+  const ty = Math.floor(py / TILE);
+  if (ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return '#';
+  return state.map.tiles[ty][tx];
+}
+
+function isWalkable(px, py) {
+  const r = 10;
+  const checks = [
+    [px, py], [px - r, py], [px + r, py], [px, py - r], [px, py + r]
+  ];
+  for (const [x, y] of checks) {
+    const t = tileAt(x, y);
+    if (t === '#') return false;
+  }
+  return true;
+}
+
+function npcAt(tx, ty) {
+  return state.map.npcs.find(n => n.x === tx && n.y === ty);
+}
+function objectAt(tx, ty) {
+  return state.map.objects.find(o => o.x === tx && o.y === ty);
+}
+
+/* ----------------------------- UPDATE ----------------------------- */
+function update(dt) {
+  if (state.screen !== 'game') return;
+
+  let ix = 0, iy = 0;
+  const k = state.keys;
+  if (k['w'] || k['arrowup']) iy -= 1;
+  if (k['s'] || k['arrowdown']) iy += 1;
+  if (k['a'] || k['arrowleft']) ix -= 1;
+  if (k['d'] || k['arrowright']) ix += 1;
+
+  if (state.pointer.active) {
+    const dx = state.pointer.x - state.player.x;
+    const dy = state.pointer.y - state.player.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 12) { ix += dx / d; iy += dy / d; }
+  }
+
+  const m = Math.hypot(ix, iy);
+  if (m > 0) {
+    ix /= m; iy /= m;
+    const speed = 190;
+    const nx = state.player.x + ix * speed * dt;
+    const ny = state.player.y + iy * speed * dt;
+
+    if (isWalkable(nx, state.player.y)) state.player.x = nx;
+    if (isWalkable(state.player.x, ny)) state.player.y = ny;
+
+    if (Math.abs(ix) > Math.abs(iy)) {
+      state.player.facing = ix > 0 ? 'right' : 'left';
+    } else if (iy !== 0) {
+      state.player.facing = iy > 0 ? 'down' : 'up';
+    }
+    state.player.anim += dt * 10;
+  } else {
+    state.player.anim = 0;
+  }
+
+  // exits
+  const tx = Math.floor(state.player.x / TILE);
+  const ty = Math.floor(state.player.y / TILE);
+  const exit = state.map.exits.find(e => e.x === tx && e.y === ty);
+  if (exit) {
+    loadMap(exit.to, exit.toX, exit.toY);
+    return;
+  }
+
+  // nearest interactable
+  state.near = null;
+  const range = 54;
+
+  for (const n of state.map.npcs) {
+    const nx = n.x * TILE + TILE / 2;
+    const ny = n.y * TILE + TILE / 2;
+    if (Math.hypot(nx - state.player.x, ny - state.player.y) < range) {
+      state.near = { type: 'npc', data: n };
+      break;
+    }
+  }
+  if (!state.near) {
+    for (const o of state.map.objects) {
+      const ox = o.x * TILE + TILE / 2;
+      const oy = o.y * TILE + TILE / 2;
+      if (Math.hypot(ox - state.player.x, oy - state.player.y) < range) {
+        state.near = { type: 'object', data: o };
+        break;
+      }
+    }
+  }
+
+  // camera follow
+  const halfW = W / 2, halfH = H / 2;
+  let cx = state.player.x - halfW;
+  let cy = state.player.y - halfH;
+  cx = clamp(cx, 0, Math.max(0, state.map.w - W));
+  cy = clamp(cy, 0, Math.max(0, state.map.h - H));
+  state.camera.x = cx;
+  state.camera.y = cy;
+
+  // prompt
+  const prompt = document.getElementById('prompt');
+  if (state.near) {
+    prompt.style.display = 'block';
+    if (state.near.type === 'npc') {
+      prompt.textContent = `[E] SPRECHEN // ${state.near.data.name}`;
+    } else {
+      prompt.textContent = `[E] ÖFFNEN // ${state.near.data.label}`;
+    }
+  } else {
+    prompt.style.display = 'none';
+  }
+
+  if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 2.5);
+  if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 3);
+  state.T += dt;
+}
+
+/* ----------------------------- RENDER ----------------------------- */
+function drawTile(t, x, y) {
+  if (t === '#') {
+    // wall block
+    const topColor = state.mapId === 'street' ? '#1a2233' : '#1e2640';
+    const frontColor = state.mapId === 'street' ? '#0d1220' : '#121828';
+    ctx.fillStyle = topColor;
+    ctx.fillRect(x, y - WALL_H, TILE, TILE);
+    ctx.fillStyle = frontColor;
+    ctx.fillRect(x, y - WALL_H + TILE, TILE, WALL_H);
+    // cyan trim
+    ctx.fillStyle = 'rgba(0,240,255,0.35)';
+    ctx.fillRect(x, y - WALL_H, TILE, 2);
+  } else if (t === '.') {
+    ctx.fillStyle = state.mapId === 'street' ? '#0c111c' : '#141a28';
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+  } else if (t === ':') {
+    ctx.fillStyle = '#1a2030';
+    ctx.fillRect(x, y, TILE, TILE);
+  } else if (t === '=') {
+    ctx.fillStyle = '#0a0e16';
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = 'rgba(255,184,0,0.25)';
+    ctx.fillRect(x, y + TILE / 2 - 2, TILE, 4);
+  } else if (t === ',') {
+    ctx.fillStyle = '#2a1020';
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.strokeStyle = 'rgba(255,42,133,0.15)';
+    ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+  } else if (t === 'D') {
+    ctx.fillStyle = '#0c111c';
+    ctx.fillRect(x, y, TILE, TILE);
+    // door frame
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 6, y - WALL_H + 4, TILE - 12, WALL_H + TILE - 8);
+    ctx.fillStyle = 'rgba(0,240,255,0.12)';
+    ctx.fillRect(x + 8, y - WALL_H + 6, TILE - 16, WALL_H + TILE - 12);
+    // exit label
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('EXIT', x + TILE / 2, y - WALL_H - 4);
+  }
+}
+
+function drawDecor(d) {
+  const x = d.x * TILE;
+  const y = d.y * TILE;
+  const w = d.w * TILE;
+  const h = d.h * TILE;
+  const col = d.hue === 180 ? '0,240,255' : '255,42,133';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = `rgba(${col},0.25)`;
+  ctx.shadowColor = `rgb(${col})`;
+  ctx.shadowBlur = 18;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = `rgba(${col},0.9)`;
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(d.text, x + w / 2, y + h / 2 + 3);
+  ctx.restore();
+}
+
+function drawObject(o) {
+  const x = o.x * TILE + TILE / 2;
+  const y = o.y * TILE + TILE / 2;
+  const col = o.type === 'terminal' ? '#00f0ff' : o.type === 'flyer' ? '#ffb800' : '#ff2a85';
+
+  // base
+  ctx.fillStyle = 'rgba(13,16,26,0.95)';
+  ctx.strokeStyle = col;
+  ctx.lineWidth = 2;
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 12;
+
+  if (o.type === 'terminal') {
+    ctx.fillRect(x - 14, y - 20, 28, 32);
+    ctx.fillStyle = col;
+    ctx.fillRect(x - 10, y - 16, 20, 14);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(x - 8, y - 14, 16, 10);
+  } else {
+    ctx.fillRect(x - 12, y - 18, 24, 28);
+    ctx.fillStyle = col;
+    ctx.fillRect(x - 8, y - 14, 16, 18);
+  }
+  ctx.shadowBlur = 0;
+
+  // icon
+  ctx.font = '16px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(o.icon, x, y - 4);
+
+  // label
+  ctx.font = '8px monospace';
+  ctx.fillStyle = col;
+  ctx.fillText(o.label.split('//')[0].trim(), x, y + 18);
+}
+
+function drawNPC(n) {
+  const x = n.x * TILE + TILE / 2;
+  const y = n.y * TILE + TILE / 2;
+  const bob = Math.sin(state.T * 3 + n.x) * 1.5;
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 12, 12, 5, 0, 0, TAU);
+  ctx.fill();
+
+  // body
+  ctx.fillStyle = n.color;
+  ctx.shadowColor = n.color;
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y + 12 + bob);
+  ctx.quadraticCurveTo(x - 12, y - 8 + bob, x, y - 16 + bob);
+  ctx.quadraticCurveTo(x + 12, y - 8 + bob, x + 10, y + 12 + bob);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // head
+  ctx.fillStyle = '#e8edf5';
+  ctx.beginPath();
+  ctx.arc(x, y - 18 + bob, 7, 0, TAU);
+  ctx.fill();
+
+  // icon
+  ctx.font = '12px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(n.icon, x, y - 14 + bob);
+
+  // name
+  ctx.font = '9px monospace';
+  ctx.fillStyle = n.color;
+  ctx.textAlign = 'center';
+  ctx.fillText(n.name.split('//')[0].split('(')[0].trim(), x, y - 30 + bob);
+
+  // indicator
+  if (state.near && state.near.type === 'npc' && state.near.data.id === n.id) {
+    ctx.fillStyle = '#00f0ff';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 38);
+    ctx.lineTo(x - 5, y - 46);
+    ctx.lineTo(x + 5, y - 46);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+
+function drawPlayer() {
+  const p = state.player;
+  const x = p.x, y = p.y;
+  const bob = Math.sin(p.anim) * 2;
+  const facing = p.facing;
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 12, 14, 6, 0, 0, TAU);
+  ctx.fill();
+
+  // coat
+  ctx.save();
+  ctx.translate(x, y + bob);
+
+  // legs
+  ctx.fillStyle = '#3a0a14';
+  const legSwing = Math.sin(p.anim) * 4;
+  ctx.fillRect(-8, 4, 6, 10 + legSwing);
+  ctx.fillRect(2, 4, 6, 10 - legSwing);
+
+  // red coat
+  const grad = ctx.createLinearGradient(0, -18, 0, 10);
+  grad.addColorStop(0, '#ff2a85');
+  grad.addColorStop(1, '#8b0026');
+  ctx.fillStyle = grad;
+  ctx.shadowColor = '#ff2a85';
+  ctx.shadowBlur = 14;
+
+  ctx.beginPath();
+  ctx.moveTo(-12, 10);
+  ctx.quadraticCurveTo(-14, -10, 0, -20);
+  ctx.quadraticCurveTo(14, -10, 12, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // hood
+  ctx.fillStyle = '#8b0026';
+  ctx.beginPath();
+  ctx.arc(0, -18, 8, Math.PI, 0);
+  ctx.fill();
+
+  // visor (direction-dependent)
+  const visorX = facing === 'left' ? -3 : facing === 'right' ? 3 : 0;
+  const visorY = facing === 'up' ? -22 : -16;
+  ctx.fillStyle = '#00f0ff';
+  ctx.shadowColor = '#00f0ff';
+  ctx.shadowBlur = 10;
+  if (facing === 'up') {
+    ctx.fillRect(-6, visorY, 12, 3);
+  } else {
+    ctx.beginPath();
+    ctx.ellipse(visorX, visorY, 5, 2.5, 0, 0, TAU);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  ctx.restore();
+}
+
+function draw() {
+  if (!state.map) return;
+
+  ctx.save();
+  if (state.shake > 0) {
+    const s = state.shake * 8;
+    ctx.translate(rand(-s, s), rand(-s, s));
+  }
+
+  // background
+  ctx.fillStyle = '#05060b';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.translate(-state.camera.x, -state.camera.y);
+
+  // floors first
+  for (let ty = 0; ty < state.map.rows; ty++) {
+    for (let tx = 0; tx < state.map.cols; tx++) {
+      const t = state.map.tiles[ty][tx];
+      if (t !== '#') drawTile(t, tx * TILE, ty * TILE);
+    }
+  }
+
+  // decor
+  if (state.map.decor) {
+    for (const d of state.map.decor) drawDecor(d);
+  }
+
+  // renderables sorted by y
+  const renderables = [];
+
+  // walls
+  for (let ty = 0; ty < state.map.rows; ty++) {
+    for (let tx = 0; tx < state.map.cols; tx++) {
+      if (state.map.tiles[ty][tx] === '#') {
+        renderables.push({
+          sortY: (ty + 1) * TILE,
+          draw: () => drawTile('#', tx * TILE, ty * TILE)
+        });
+      }
+    }
+  }
+
+  // objects
+  for (const o of state.map.objects) {
+    renderables.push({
+      sortY: o.y * TILE + TILE,
+      draw: () => drawObject(o)
+    });
+  }
+
+  // npcs
+  for (const n of state.map.npcs) {
+    renderables.push({
+      sortY: n.y * TILE + TILE / 2 + 12,
+      draw: () => drawNPC(n)
+    });
+  }
+
+  // player
+  renderables.push({
+    sortY: state.player.y + 12,
+    draw: () => drawPlayer()
+  });
+
+  renderables.sort((a, b) => a.sortY - b.sortY);
+  for (const r of renderables) r.draw();
+
+  ctx.restore();
+
+  // flash
+  if (state.flash > 0) {
+    ctx.fillStyle = `rgba(0,240,255,${state.flash * 0.3})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // vignette
+  const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.3, W/2, H/2, Math.max(W,H)*0.8);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.7)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.restore();
+}
+
+/* ----------------------------- HUD ----------------------------- */
+function updateHUD() {
+  document.getElementById('hud-loc').textContent = state.map ? state.map.name.split('//')[0].trim() : '—';
+  document.getElementById('hud-intel').textContent = state.intel.size + ' / ' + state.intelTotal;
+  document.getElementById('hud-trust').textContent = state.trust;
+}
+
+/* ----------------------------- INTERACT ----------------------------- */
+function interact() {
+  if (state.screen !== 'game' || !state.near) return;
+
+  if (state.near.type === 'npc') {
+    const n = state.near.data;
+    const lines = DIALOGUES[n.id];
+    if (!lines) return;
+    startDialogue(lines, n.id);
+  } else {
+    const o = state.near.data;
+    if (o.id === 'transmit') {
+      openInfo(o.id);
+      checkTransmit();
+      return;
+    }
+    openInfo(o.id);
+    if (!state.intel.has(o.id)) {
+      state.intel.add(o.id);
+      state.trust += 1;
+      updateHUD();
+      syncBridge();
+      state.flash = 0.6;
+    }
+  }
+}
+
+/* ----------------------------- DIALOGUE ----------------------------- */
+function startDialogue(lines, npcId) {
+  state.screen = 'dialogue';
+  state.dialogue = { lines, index: 0, npcId };
+  showDialogueLine();
+  document.getElementById('dialogue').classList.add('open');
+}
+
+function showDialogueLine() {
+  const d = state.dialogue;
+  if (!d) return;
+  const line = d.lines[d.index];
+  document.getElementById('dlg-speaker').textContent = line.speaker;
+  document.getElementById('dlg-portrait').textContent = line.icon;
+  document.getElementById('dlg-text').textContent = line.text;
+  document.getElementById('dlg-live').style.display =
+    d.lines[d.index + 1] ? 'none' : 'inline-block';
+}
+
+function nextDialogue() {
+  const d = state.dialogue;
+  if (!d) return;
+  if (d.index < d.lines.length - 1) {
+    d.index++;
+    showDialogueLine();
+  } else {
+    closeDialogue();
+  }
+}
+
+function closeDialogue() {
+  state.dialogue = null;
+  document.getElementById('dialogue').classList.remove('open');
+  state.screen = 'game';
+}
+
+/* ----------------------------- INFO ----------------------------- */
+function openInfo(id) {
+  const p = INFO_PANELS[id];
+  if (!p) return;
+  state.infoPanel = id;
+  document.getElementById('info-title').textContent = p.title;
+  document.getElementById('info-body').innerHTML = p.html;
+  document.getElementById('info').classList.add('open');
+  state.screen = 'info';
+
+  if (id === 'transmit') {
+    const status = document.getElementById('transmit-status');
+    if (state.intel.size >= state.intelTotal) {
+      status.innerHTML = '✅ Alle Intel gesammelt. Transmission bereit.';
+    } else {
+      status.innerHTML = `⚠ Intel: ${state.intel.size} / ${state.intelTotal}. Sammle alle Intel, bevor du transmitest.`;
+    }
+  }
+}
+
+function closeInfo() {
+  state.infoPanel = null;
+  document.getElementById('info').classList.remove('open');
+  state.screen = 'game';
+}
+
+/* ----------------------------- TRANSMIT ----------------------------- */
+function checkTransmit() {
+  if (state.intel.size >= state.intelTotal) {
+    setTimeout(() => {
+      closeInfo();
+      showEnd(true);
+    }, 600);
+  }
+}
+
+/* ----------------------------- END ----------------------------- */
+function showEnd(win) {
+  state.screen = 'end';
+  const title = document.getElementById('end-title');
+  const sub = document.getElementById('end-sub');
+  const stats = document.getElementById('end-stats');
+
+  if (win) {
+    title.innerHTML = 'TRANSMISSION SECURED <span>// SOLIDARITY FOREVER</span>';
+    sub.textContent = 'Red Street Hood — the city remembers kindness.';
+  } else {
+    title.innerHTML = 'CONNECTION LOST <span>// MASK THE MOVEMENT</span>';
+    sub.textContent = 'Die Transmission wurde unterbrochen.';
+  }
+
+  stats.innerHTML =
+    `<div class="stat">INTEL<b>${state.intel.size}/${state.intelTotal}</b></div>` +
+    `<div class="stat">TRUST<b>${state.trust}</b></div>` +
+    `<div class="stat">LOCATION<b>${state.map ? state.map.name.split('//')[0].trim() : '—'}</b></div>`;
+
+  document.getElementById('screen-end').classList.add('open');
+}
+
+/* ----------------------------- BRIDGE ----------------------------- */
+function syncBridge() {
+  try {
+    if (window.parent && window.parent !== window && window.parent.X42_BRIDGE) {
+      window.parent.X42_BRIDGE.syncTrustToProtection(1);
+    }
+  } catch (e) {}
+}
+
+function liveTalk() {
+  const speaker = state.dialogue ? state.dialogue.lines[state.dialogue.index].speaker : 'Red Riding Coat';
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'X42_LIVE_TALK', speaker }, '*');
+    }
+  } catch (e) {}
+  document.getElementById('screen-live').classList.add('open');
+}
+
+function closeBridge() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'X42_CLOSE_MINIGAME' }, '*');
+  } else {
+    window.location.href = '../index.html';
+  }
+}
+
+/* ----------------------------- EVENTS ----------------------------- */
+function bindEvents() {
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    state.keys[k] = true;
+
+    if (state.screen === 'game' && (k === 'e' || k === ' ' || k === 'enter')) {
+      e.preventDefault();
+      interact();
+    } else if (state.screen === 'dialogue' && (k === 'e' || k === ' ' || k === 'enter')) {
+      e.preventDefault();
+      nextDialogue();
+    } else if (state.screen === 'info' && (k === 'escape' || k === 'e')) {
+      closeInfo();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    state.keys[e.key.toLowerCase()] = false;
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.screen === 'game') {
+      state.pointer.active = true;
+      state.pointer.x = e.clientX;
+      state.pointer.y = e.clientY;
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (state.pointer.active) {
+      state.pointer.x = e.clientX;
+      state.pointer.y = e.clientY;
+    }
+  });
+  window.addEventListener('pointerup', () => { state.pointer.active = false; });
+  window.addEventListener('pointercancel', () => { state.pointer.active = false; });
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    state.screen = 'game';
+    state.intel = new Set();
+    state.trust = 0;
+    document.getElementById('screen-title').classList.remove('open');
+    document.getElementById('screen-end').classList.remove('open');
+    loadMap('street', 20, 18);
+    updateHUD();
+  });
+
+  document.getElementById('btn-title-download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = PRESENTATION_PDF_URL;
+    a.download = 'Red-Street-Hood-Presentation.pdf';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  document.getElementById('btn-end-download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = PRESENTATION_PDF_URL;
+    a.download = 'Red-Street-Hood-Presentation.pdf';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  document.getElementById('btn-end-restart').addEventListener('click', () => {
+    state.screen = 'game';
+    state.intel = new Set();
+    state.trust = 0;
+    document.getElementById('screen-end').classList.remove('open');
+    loadMap('street', 20, 18);
+    updateHUD();
+  });
+
+  document.getElementById('btn-end-close').addEventListener('click', closeBridge);
+
+  document.getElementById('dlg-next').addEventListener('click', nextDialogue);
+  document.getElementById('dlg-live').addEventListener('click', liveTalk);
+
+  document.getElementById('info-close').addEventListener('click', closeInfo);
+
+  document.getElementById('btn-live-close').addEventListener('click', () => {
+    document.getElementById('screen-live').classList.remove('open');
+  });
+
+  document.getElementById('btn-live-open').addEventListener('click', () => {
+    // hook for OS X simulation live talk
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'X42_OPEN_LIVE_APP' }, '*');
+      }
+    } catch (e) {}
+    document.getElementById('screen-live').classList.remove('open');
+  });
+
+  // touch joystick
+  const stick = document.getElementById('stick');
+  const knob = document.getElementById('knob');
+  let stickActive = false;
+
+  function stickMove(e) {
+    if (!stickActive) return;
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const max = 40;
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+
+    if (state.screen === 'game') {
+      state.pointer.active = true;
+      state.pointer.x = state.player.x + dx * 3;
+      state.pointer.y = state.player.y + dy * 3;
+    }
+  }
+
+  stick.addEventListener('pointerdown', (e) => {
+    stickActive = true;
+    stick.setPointerCapture(e.pointerId);
+    stickMove(e);
+  });
+  stick.addEventListener('pointermove', stickMove);
+  stick.addEventListener('pointerup', () => {
+    stickActive = false;
+    knob.style.transform = 'translate(0,0)';
+    state.pointer.active = false;
+  });
+  stick.addEventListener('pointercancel', () => {
+    stickActive = false;
+    knob.style.transform = 'translate(0,0)';
+    state.pointer.active = false;
+  });
+
+  document.getElementById('act-btn').addEventListener('click', () => {
+    if (state.screen === 'game') interact();
+    else if (state.screen === 'dialogue') nextDialogue();
+  });
+}
+
+/* ----------------------------- LOOP ----------------------------- */
+let lastTs = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  let dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  dt = Math.min(dt, 0.05);
+
+  update(dt);
+  draw();
+}
+
+/* ----------------------------- INIT ----------------------------- */
+function init() {
+  resize();
+  bindEvents();
+  // preview map behind title screen
+  loadMap('street', 20, 18);
+  updateHUD();
+  requestAnimationFrame(loop);
+}
+
+init();
+</script>
+</body>
+</html>
