@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>X42 // DJ SONA CRYSTALLINE LAB — St. Pauli WE</title>
+<style>
+:root{
+  --bg:#04060c;
+  --cyan:#00f0ff; --pink:#ff2a85; --purple:#b455ff;
+  --green:#00ff88; --amber:#ffd24d; --red:#ff3355;
+  --txt:#eaf2ff; --dim:#8a9ab4;
+  --crystal:linear-gradient(135deg,#00f0ff33 0%,#b455ff33 45%,#ff2a8533 100%);
+  --crystal-strong:linear-gradient(135deg,#00f0ff 0%,#b455ff 45%,#ff2a85 100%);
+  --glow:rgba(0,240,255,.45);
+  --glow-pink:rgba(255,42,133,.45);
+  --dock-h:210px;
+  --rainbow:linear-gradient(90deg,#ff2a85,#ffb800,#00ff88,#00f0ff,#b455ff,#ff2a85);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+html,body{
+  height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+  -webkit-font-smoothing:antialiased;user-select:none;touch-action:none;
+}
+
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;}
+#bg{z-index:1;}
+#world{z-index:2;}
+
+/* Modes */
+body.mode-utopia  { --cyan:#00ffd5; --pink:#ff66cc; --purple:#b455ff; }
+body.mode-dystopia{ --cyan:#ff5577; --pink:#8b0026; --purple:#7a3a9a; --green:#6a8a4a; }
+body.mode-reality { --cyan:#d8d8d8; --pink:#9a9a9a; --purple:#b0b0b0; --green:#b0b890; }
+
+body.mirror #bg, body.mirror #world{
+  filter:invert(.88) hue-rotate(180deg) contrast(1.3);
+}
+body.mirror #dock, body.mirror #hud, body.mirror #modal, body.mirror #dialogue{
+  filter:invert(.88) hue-rotate(180deg) contrast(1.3);
+}
+
+/* ============ TOP HUD (ultra-minimal) ============ */
+#hud{
+  position:fixed;top:0;left:0;right:0;z-index:11;pointer-events:none;
+  padding:8px 10px;display:flex;justify-content:space-between;align-items:flex-start;
+  gap:6px;flex-wrap:wrap;
+}
+.hud-chip{
+  display:flex;align-items:center;gap:5px;
+  background:rgba(8,10,18,.78);
+  border:1px solid rgba(0,240,255,.35);
+  backdrop-filter:blur(10px);
+  border-radius:8px;padding:4px 9px;font-size:10px;
+  color:var(--txt);
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+.hud-chip b{color:var(--cyan);font-weight:800;}
+.hud-chip.pink b{color:var(--pink);}
+
+.hud-keys{
+  background:rgba(8,10,18,.78);border:1px solid rgba(180,85,255,.4);
+  backdrop-filter:blur(10px);border-radius:8px;padding:5px 9px;font-size:9.5px;
+  color:var(--dim);letter-spacing:.05em;pointer-events:auto;cursor:pointer;
+  transition:opacity .25s;
+}
+.hud-keys:hover{color:var(--txt);border-color:var(--cyan);}
+.hud-keys.hide{opacity:0;pointer-events:none;}
+@media (pointer:coarse){ .hud-keys{display:none;} }
+
+/* ============ WORLD OVERLAY: prompt & toast ============ */
+#prompt{
+  position:fixed;left:50%;bottom:calc(var(--dock-h) + 22px);transform:translateX(-50%);
+  z-index:12;background:rgba(5,8,16,.94);
+  border:1px solid var(--cyan);
+  border-radius:8px;padding:5px 12px;
+  font-size:11px;color:var(--cyan);display:none;
+  box-shadow:0 0 18px var(--glow),inset 0 0 12px rgba(0,240,255,.15);
+  letter-spacing:.06em;pointer-events:none;text-align:center;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+
+#toast{
+  position:fixed;left:50%;top:70px;transform:translateX(-50%) translateY(-20px);
+  z-index:13;background:rgba(180,85,255,.92);
+  color:#fff;padding:7px 14px;border-radius:9px;font-size:11px;
+  box-shadow:0 0 30px rgba(180,85,255,.6);
+  opacity:0;transition:all .28s ease;pointer-events:none;
+  letter-spacing:.05em;max-width:90vw;text-align:center;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ============ DJ SONA CRYSTALLINE DOCK ============ */
+#dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  height:var(--dock-h);
+  pointer-events:none;
+}
+.dock-shell{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(6,10,20,.55) 0%,rgba(4,6,12,.94) 25%,rgba(2,3,8,.98) 100%);
+  backdrop-filter:blur(18px);
+  border-top:1px solid rgba(0,240,255,.35);
+  box-shadow:0 -10px 40px rgba(0,240,255,.12),inset 0 1px 0 rgba(180,85,255,.25);
+  clip-path:polygon(0 12px, 3% 0, 97% 0, 100% 12px, 100% 100%, 0 100%);
+  pointer-events:auto;
+}
+.dock-glow{
+  position:absolute;left:10%;right:10%;top:-2px;height:2px;
+  background:var(--rainbow);
+  filter:blur(1px);
+  opacity:.85;
+}
+.dock-body{
+  position:absolute;inset:14px 10px 10px 10px;
+  display:flex;flex-direction:column;gap:6px;
+  pointer-events:auto;
+}
+
+/* Status strip */
+.dock-status{
+  display:flex;gap:5px;justify-content:center;flex-wrap:wrap;
+  font-size:9.5px;color:var(--dim);
+}
+.st-item{
+  display:flex;align-items:center;gap:3px;
+  background:rgba(0,240,255,.06);
+  border:1px solid rgba(0,240,255,.22);
+  padding:2px 7px;border-radius:6px;
+  clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);
+}
+.st-item b{color:var(--txt);font-weight:800;}
+
+/* Party orbs row */
+.dock-party{
+  display:flex;justify-content:center;gap:10px;
+  padding:2px 0;
+}
+.orb{
+  width:46px;height:46px;border-radius:12px;
+  background:linear-gradient(145deg,rgba(0,240,255,.14),rgba(180,85,255,.14));
+  border:1px solid rgba(0,240,255,.35);
+  color:#fff;font-size:22px;
+  cursor:pointer;transition:all .18s ease;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;font-family:inherit;
+  box-shadow:inset 0 0 12px rgba(0,240,255,.15),0 2px 6px rgba(0,0,0,.5);
+}
+.orb:hover{border-color:var(--cyan);box-shadow:0 0 14px var(--glow);transform:translateY(-2px);}
+.orb.active{
+  border-color:var(--pink);
+  background:linear-gradient(145deg,rgba(255,42,133,.35),rgba(180,85,255,.28));
+  box-shadow:0 0 20px var(--glow-pink),inset 0 0 16px rgba(255,42,133,.35);
+  transform:translateY(-2px) scale(1.05);
+}
+.orb.active::after{
+  content:'';position:absolute;inset:-4px;
+  border:1px solid var(--pink);border-radius:14px;
+  animation:orbPulse 1.6s ease-in-out infinite;
+}
+@keyframes orbPulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* Crystal button row */
+.dock-actions{
+  display:flex;gap:6px;justify-content:center;
+  flex:1;
+}
+.cbtn{
+  flex:1;max-width:90px;min-height:54px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:1px solid rgba(0,240,255,.32);
+  background:linear-gradient(160deg,rgba(6,10,20,.92),rgba(16,22,38,.92));
+  color:var(--txt);font-family:inherit;
+  font-size:8.5px;font-weight:700;letter-spacing:.06em;
+  cursor:pointer;transition:all .16s ease;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  position:relative;overflow:hidden;
+  box-shadow:inset 0 0 12px rgba(0,240,255,.08);
+}
+.cbtn .ico{font-size:17px;line-height:1;filter:drop-shadow(0 0 6px var(--cyan));}
+.cbtn:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:0 0 16px var(--glow),inset 0 0 14px rgba(0,240,255,.18);}
+.cbtn.active{border-color:var(--cyan);background:linear-gradient(160deg,rgba(0,240,255,.22),rgba(180,85,255,.22));}
+.cbtn.green{border-color:var(--green);color:var(--green);}
+.cbtn.green .ico{color:var(--green);filter:drop-shadow(0 0 8px var(--green));}
+.cbtn.green:hover{background:var(--green);color:#04120a;box-shadow:0 0 22px rgba(0,255,136,.5);}
+.cbtn.green:hover .ico{color:#04120a;filter:none;}
+
+/* Dock drawer (lab sliders or skill) */
+.dock-drawer{
+  position:absolute;left:0;right:0;bottom:100%;
+  margin:0 10px 6px;padding:10px 12px;
+  background:linear-gradient(160deg,rgba(6,10,20,.94),rgba(14,18,32,.96));
+  border:1px solid rgba(0,240,255,.35);
+  border-radius:12px;
+  box-shadow:0 -6px 28px rgba(0,240,255,.15);
+  backdrop-filter:blur(14px);
+  display:none;flex-direction:column;gap:8px;
+  pointer-events:auto;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+.dock-drawer.open{display:flex;}
+.dock-drawer h4{font-size:10px;color:var(--cyan);letter-spacing:.1em;font-weight:800;}
+.sl-row{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--dim);}
+.sl-row .sl-lbl{display:flex;justify-content:space-between;}
+.sl-row input[type=range]{width:100%;accent-color:var(--cyan);height:14px;}
+.sl-row input[type=range]::-webkit-slider-runnable-track{
+  height:3px;background:linear-gradient(90deg,var(--cyan),var(--purple));border-radius:2px;
+}
+.sl-row input[type=range]::-webkit-slider-thumb{
+  width:14px;height:14px;background:var(--cyan);border-radius:50%;
+  box-shadow:0 0 10px var(--cyan);margin-top:-5px;appearance:none;
+}
+.dock-drawer .lab-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.lab-btn{
+  flex:1;min-width:80px;font-family:inherit;font-size:10px;font-weight:700;
+  padding:7px 10px;border-radius:8px;border:1px solid var(--cyan);
+  background:rgba(0,240,255,.1);color:var(--cyan);cursor:pointer;
+  letter-spacing:.05em;
+}
+.lab-btn:hover{background:rgba(0,240,255,.25);}
+.lab-btn.green{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.12);}
+.lab-btn.green:hover{background:var(--green);color:#04120a;}
+.lab-btn.pink{border-color:var(--pink);color:#ff7eb6;background:rgba(255,42,133,.12);}
+.lab-btn.pink:hover{background:var(--pink);color:#fff;}
+
+.skill-list{display:flex;flex-direction:column;gap:6px;}
+.sk-item{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;font-size:11px;
+}
+.sk-item .sk-ico{font-size:20px;filter:drop-shadow(0 0 8px var(--cyan));}
+.sk-item .sk-txt{flex:1;}
+.sk-item .sk-txt b{color:var(--cyan);}
+.sk-item .sk-txt small{color:var(--dim);font-size:9px;display:block;}
+.sk-item button{
+  font-family:inherit;font-size:10px;font-weight:700;padding:5px 10px;
+  border-radius:6px;border:1px solid var(--pink);background:rgba(255,42,133,.14);
+  color:#ff7eb6;cursor:pointer;
+}
+.sk-item button:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ============ MODAL ============ */
+#modal{
+  position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  padding:12px;background:rgba(4,6,12,.92);backdrop-filter:blur(14px);
+}
+#modal.open{display:flex;}
+.modal-window{
+  width:100%;max-width:900px;height:88vh;
+  background:linear-gradient(160deg,rgba(8,12,24,.98),rgba(4,6,14,.98));
+  border:1px solid var(--cyan);border-radius:14px;
+  display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 0 50px var(--glow),inset 0 0 30px rgba(0,240,255,.06);
+  clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);
+}
+.modal-bar{
+  padding:10px 16px;background:rgba(16,22,38,.95);
+  border-bottom:1px solid rgba(0,240,255,.28);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+}
+.modal-bar strong{font-size:12px;color:var(--cyan);letter-spacing:.06em;}
+.modal-x{
+  width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.15);
+  background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;font-family:inherit;
+  font-size:13px;display:flex;align-items:center;justify-content:center;
+}
+.modal-x:hover{border-color:var(--cyan);color:var(--cyan);}
+.modal-body{flex:1;overflow-y:auto;padding:18px 22px;user-select:text;line-height:1.6;font-size:12.5px;}
+.modal-body h2{color:var(--cyan);font-size:16px;margin:14px 0 6px;border-bottom:1px solid rgba(0,240,255,.25);padding-bottom:3px;}
+.modal-body h2:first-child{margin-top:0;}
+.modal-body h3{color:#ff7eb6;font-size:13px;margin:10px 0 4px;}
+.modal-body p{margin-bottom:8px;color:#dbe3f0;}
+.modal-body ul{margin:0 0 10px 18px;color:#dbe3f0;}
+.modal-body code{color:var(--amber);background:rgba(0,0,0,.4);padding:1px 4px;border-radius:3px;}
+.modal-body a{color:var(--cyan);}
+
+/* Modal tabs */
+.mtabs{
+  display:flex;gap:4px;padding:8px 16px;background:rgba(10,14,26,.9);
+  border-bottom:1px solid rgba(0,240,255,.14);flex-wrap:wrap;
+}
+.mtab{
+  font-family:inherit;font-size:10px;font-weight:700;padding:5px 10px;
+  border-radius:6px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.03);color:var(--dim);cursor:pointer;letter-spacing:.05em;
+}
+.mtab:hover{color:var(--txt);border-color:var(--cyan);}
+.mtab.active{background:rgba(0,240,255,.15);color:var(--cyan);border-color:var(--cyan);}
+
+/* lolo */
+.lolo-drop{
+  border:2px dashed var(--purple);border-radius:10px;padding:18px;
+  text-align:center;cursor:pointer;margin-bottom:10px;
+  background:rgba(180,85,255,.08);
+  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+}
+.lolo-drop p{color:var(--purple);font-size:12px;}
+.lolo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;}
+.lolo-card{
+  background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);
+  border-radius:9px;overflow:hidden;position:relative;
+}
+.lolo-card .media{width:100%;height:120px;object-fit:cover;display:block;background:#000;}
+.lolo-card .meta{padding:5px 8px;font-size:9px;color:var(--dim);}
+.lolo-card .meta b{color:#fff;display:block;font-size:10px;}
+.lolo-card .badge{
+  position:absolute;top:5px;left:5px;font-size:8px;padding:2px 5px;
+  border-radius:3px;background:rgba(0,0,0,.78);color:var(--cyan);
+  border:1px solid rgba(0,240,255,.4);
+}
+
+/* cards */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:7px;}
+.card-item{
+  aspect-ratio:2/3;border-radius:8px;padding:7px 5px;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  text-align:center;position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,.18);
+  background:linear-gradient(180deg,rgba(22,26,44,.95),rgba(6,8,16,.98));
+  cursor:pointer;transition:all .18s;
+}
+.card-item:hover{transform:translateY(-3px);border-color:var(--cyan);}
+.card-item.locked{opacity:.35;cursor:default;}
+.card-item .card-icon{font-size:26px;filter:drop-shadow(0 0 8px currentColor);}
+.card-item .card-name{font-size:7.5px;letter-spacing:.06em;font-weight:700;}
+.card-item .card-sub{font-size:6.5px;color:var(--dim);}
+
+/* github */
+.gh-row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.gh-row input{
+  flex:1;min-width:140px;background:rgba(0,0,0,.4);
+  border:1px solid rgba(0,240,255,.3);border-radius:6px;
+  padding:7px 9px;color:#fff;font-family:inherit;font-size:12px;
+}
+
+/* witness */
+.witness-item{
+  display:flex;align-items:center;gap:8px;padding:7px;
+  border-radius:7px;background:rgba(255,255,255,.03);margin-bottom:5px;font-size:11px;
+}
+.witness-item.summoned{border:1px solid var(--green);background:rgba(0,255,136,.08);}
+.witness-icon{
+  width:32px;height:32px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;font-size:15px;background:rgba(255,255,255,.06);
+}
+
+/* bridge */
+.bridge-frame{
+  width:100%;height:400px;border:1px solid rgba(0,255,136,.3);
+  border-radius:8px;background:#05070c;margin-top:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:20px;
+}
+
+/* ============ DIALOGUE ============ */
+#dialogue{
+  position:fixed;left:0;right:0;bottom:var(--dock-h);z-index:30;
+  display:none;padding:8px;pointer-events:auto;
+}
+#dialogue.open{display:block;}
+.dlg-box{
+  max-width:780px;margin:0 auto;
+  background:rgba(8,12,22,.97);
+  border:1px solid var(--cyan);border-radius:12px;
+  padding:11px 14px 9px;
+  box-shadow:0 0 36px var(--glow);
+  clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+}
+.dlg-head{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.dlg-portrait{
+  width:36px;height:36px;border-radius:9px;display:flex;align-items:center;
+  justify-content:center;font-size:18px;
+  border:1px solid rgba(255,255,255,.22);
+  background:var(--crystal);flex-shrink:0;
+}
+.dlg-speaker{font-size:11px;letter-spacing:.09em;color:var(--cyan);font-weight:700;}
+.dlg-text{font-size:12.5px;line-height:1.5;color:#e8edf5;min-height:36px;}
+.dlg-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;}
+.dlg-hint{font-size:9px;color:var(--dim);}
+.dlg-actions{display:flex;gap:6px;}
+.dlg-btn{
+  font-family:inherit;font-size:10px;font-weight:700;padding:5px 10px;
+  border-radius:6px;cursor:pointer;
+  border:1px solid var(--cyan);background:rgba(0,240,255,.1);color:var(--cyan);
+}
+.dlg-btn:hover{background:rgba(0,240,255,.25);}
+.dlg-btn.live{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.12);}
+
+/* ============ TOUCH JOYSTICK ============ */
+#touch{position:fixed;inset:0;z-index:14;pointer-events:none;display:none;}
+#touch .stick{
+  position:absolute;left:16px;bottom:calc(var(--dock-h) + 16px);
+  width:100px;height:100px;border-radius:50%;
+  border:1px solid rgba(0,240,255,.4);
+  background:rgba(8,12,22,.55);
+  pointer-events:auto;touch-action:none;backdrop-filter:blur(8px);
+  box-shadow:inset 0 0 18px rgba(0,240,255,.15);
+}
+#touch .knob{
+  position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;
+  border-radius:50%;background:radial-gradient(circle,#00f0ff,#b455ff);
+  box-shadow:0 0 20px var(--cyan);
+}
+#touch .act{
+  position:absolute;right:16px;bottom:calc(var(--dock-h) + 18px);
+  width:58px;height:58px;border-radius:50%;
+  border:1px solid var(--green);background:rgba(0,255,136,.2);
+  color:var(--green);font-size:11px;font-weight:800;
+  pointer-events:auto;touch-action:none;font-family:inherit;
+  box-shadow:0 0 18px rgba(0,255,136,.35);
+}
+#touch .jump{
+  position:absolute;right:80px;bottom:calc(var(--dock-h) + 14px);
+  width:46px;height:46px;border-radius:50%;
+  border:1px solid var(--purple);background:rgba(180,85,255,.24);
+  color:#fff;font-size:10px;font-weight:800;
+  pointer-events:auto;touch-action:none;font-family:inherit;
+  box-shadow:0 0 18px rgba(180,85,255,.4);
+}
+@media (pointer:coarse){ #touch{display:block;} }
+
+/* ============ INTRO ============ */
+#intro{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  padding:14px;background:rgba(4,6,12,.95);backdrop-filter:blur(14px);
+}
+#intro.hidden{display:none;}
+.intro-card{
+  width:100%;max-width:640px;
+  border:1px solid var(--purple);
+  background:linear-gradient(160deg,rgba(10,14,28,.98),rgba(6,8,16,.98));
+  border-radius:14px;padding:20px 22px;
+  box-shadow:0 0 50px rgba(180,85,255,.35);
+  max-height:93vh;overflow:auto;
+  clip-path:polygon(20px 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%,0 20px);
+}
+.intro-card .badge{
+  display:inline-block;font-size:9px;letter-spacing:.14em;
+  padding:3px 8px;border-radius:4px;
+  background:rgba(180,85,255,.25);border:1px solid var(--purple);
+  color:#f0c8ff;margin-bottom:8px;font-weight:800;
+}
+.intro-card h1{font-size:21px;margin-bottom:4px;line-height:1.15;}
+.intro-card h1 span{background:var(--rainbow);-webkit-background-clip:text;color:transparent;}
+.intro-card .sub{color:var(--dim);font-size:11px;margin-bottom:12px;}
+.intro-card p{font-size:12px;line-height:1.55;color:#cfd8e8;margin-bottom:9px;}
+.intro-card ul{list-style:none;margin:0 0 12px;padding:0;}
+.intro-card li{font-size:11px;line-height:1.45;padding:3px 0 3px 14px;position:relative;color:#cfd8e8;}
+.intro-card li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+.btn{
+  font-family:inherit;font-size:11px;font-weight:700;padding:8px 13px;
+  border-radius:7px;cursor:pointer;
+  border:1px solid var(--cyan);background:rgba(0,240,255,.1);color:var(--cyan);
+  letter-spacing:.05em;
+}
+.btn:hover{background:rgba(0,240,255,.25);}
+.btn.primary{background:rgba(0,255,136,.15);border-color:var(--green);color:var(--green);}
+.btn.primary:hover{background:var(--green);color:#04120a;}
+.btn.rainbow{background:var(--rainbow);color:#04060c;border:none;font-weight:800;}
+.btn.pink{background:rgba(255,42,133,.16);border-color:var(--pink);color:#ff7eb6;}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:420px){
+  :root{--dock-h:206px;}
+  .orb{width:42px;height:42px;font-size:20px;}
+  .cbtn{min-height:50px;font-size:8px;}
+  .cbtn .ico{font-size:15px;}
+  .intro-card h1{font-size:18px;}
+  .hud-chip{padding:3px 7px;font-size:9.5px;}
+  #prompt{bottom:calc(var(--dock-h) + 18px);font-size:10px;}
+}
+@media (min-width:860px){
+  :root{--dock-h:190px;}
+  .dock-shell{clip-path:none;left:auto;right:14px;bottom:14px;width:420px;
+    border-radius:18px;border:1px solid var(--cyan);box-shadow:0 0 36px var(--glow);}
+  .dock-body{inset:14px;}
+  #dock{left:auto;right:0;bottom:0;width:448px;}
+  #dialogue{bottom:210px;}
+  #prompt{bottom:220px;}
+}
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<canvas id="world"></canvas>
+
+<!-- Minimal top HUD -->
+<div id="hud">
+  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+    <div class="hud-chip pink"><b id="hud-loc">—</b></div>
+    <div class="hud-chip">💎 <b id="hud-trust">0</b></div>
+    <div class="hud-chip">⚡ <b id="hud-intel">0/10</b></div>
+  </div>
+  <div class="hud-keys" id="hud-keys">WASD · E · SPACE · F · 1-3 · C · H · M</div>
+</div>
+
+<div id="prompt">[E] INTERAGIEREN</div>
+<div id="toast"></div>
+
+<!-- ============ DJ SONA CRYSTALLINE DOCK ============ -->
+<div id="dock">
+  <div class="dock-shell">
+    <div class="dock-glow"></div>
+    <div class="dock-body">
+      <div class="dock-status">
+        <span class="st-item">🔮 <b id="st-mp">100</b></span>
+        <span class="st-item">💎 <b id="st-trust">0</b></span>
+        <span class="st-item">⚡ <b id="st-intel">0/10</b></span>
+        <span class="st-item">🎴 <b id="st-cards">0</b></span>
+      </div>
+
+      <div class="dock-party" id="dock-party">
+        <button class="orb active" data-lead="0">🧥</button>
+        <button class="orb" data-lead="1">🐰</button>
+        <button class="orb" data-lead="2">👓</button>
+      </div>
+
+      <div class="dock-actions">
+        <button class="cbtn" id="btn-lab"><span class="ico">🧪</span><span>LAB</span></button>
+        <button class="cbtn" id="btn-skill"><span class="ico">✨</span><span>SKILL</span></button>
+        <button class="cbtn" id="btn-menu"><span class="ico">◈</span><span>MENU</span></button>
+        <button class="cbtn green" id="btn-green"><span class="ico">●</span><span>SEND</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dock drawer: LAB (sliders + green button) -->
+  <div class="dock-drawer" id="drawer-lab">
+    <h4>🧪 LAB // SIMMULATION</h4>
+    <div class="sl-row">
+      <div class="sl-lbl"><span>🔥 Heizung &amp; Kälteschutz</span><span id="sl-heat-v">35%</span></div>
+      <input type="range" id="sl-heat" min="0" max="100" value="35">
+    </div>
+    <div class="sl-row">
+      <div class="sl-lbl"><span>💊 Hygiene &amp; Med. Versorgung</span><span id="sl-med-v">30%</span></div>
+      <input type="range" id="sl-med" min="0" max="100" value="30">
+    </div>
+    <div class="sl-row">
+      <div class="sl-lbl"><span>🛡 Trennung (Abstand Wölfe)</span><span id="sl-sep-v">25%</span></div>
+      <input type="range" id="sl-sep" min="0" max="100" value="25">
+    </div>
+    <div class="sl-row">
+      <div class="sl-lbl"><span>👁 Sichtbarkeit</span><span id="sl-vis-v">20%</span></div>
+      <input type="range" id="sl-vis" min="0" max="100" value="20">
+    </div>
+    <div class="lab-actions">
+      <button class="lab-btn green" id="lab-green">● GREEN BUTTON</button>
+      <button class="lab-btn pink" id="lab-shield">🛡 SHIELD</button>
+      <button class="lab-btn" id="lab-joy">🕊 JOY</button>
+      <button class="lab-btn pink" id="lab-sword">⚖ MODULE</button>
+    </div>
+  </div>
+
+  <!-- Dock drawer: SKILL (current lead's skills) -->
+  <div class="dock-drawer" id="drawer-skill">
+    <h4>✨ SKILLS // <span id="skill-lead-name">RED HOOD</span></h4>
+    <div class="skill-list" id="skill-list"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong id="modal-title">—</strong>
+      <button class="modal-x" id="modal-x">✕</button>
+    </div>
+    <div class="mtabs" id="modal-tabs" style="display:none;"></div>
+    <div id="modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- DIALOGUE -->
+<div id="dialogue">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <div id="dlg-portrait" class="dlg-portrait">🐰</div>
+      <div id="dlg-speaker" class="dlg-speaker">SPEAKER</div>
+    </div>
+    <div id="dlg-text" class="dlg-text"></div>
+    <div class="dlg-foot">
+      <span class="dlg-hint">E / SPACE · F = LIVE</span>
+      <div class="dlg-actions">
+        <button id="dlg-live" class="dlg-btn live">🎙 LIVE</button>
+        <button id="dlg-next" class="dlg-btn">WEITER ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOUCH -->
+<div id="touch">
+  <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+  <button class="jump" id="jump-btn">JUMP</button>
+  <button class="act" id="act-btn">E</button>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-card">
+    <span class="badge">X42 // DJ SONA CRYSTALLINE LAB v3.0</span>
+    <h1>RED STREET HOOD <span>// DOVE WHISPERER &amp; RAINBOW RABBIT</span></h1>
+    <div class="sub">3D-Neon-Labor · 2.5D-JRPG · Kristall-Dock · Mond &amp; Sterne</div>
+    <p>Deine beiden Welten fusioniert: <strong>das 3D-Labor</strong> (Wireframe-Humanoid mit Hasenohren, Mond, Sterne, Lab-Slider die live die Szene steuern) <strong>+ das 2.5D-JRPG</strong> (St. Pauli, 3er-Party, Skills, Zeitzeugen). Alles im unteren Drittel als <strong>kristallines DJ-Sona-Dock</strong> bedienbar — Daumen-Zone.</p>
+    <ul>
+      <li><strong>WASD/Pfeile</strong> laufen · <strong>E</strong> reden · <strong>SPACE</strong> hüpfen · <strong>F</strong> Skill</li>
+      <li><strong>1/2/3</strong> Party · <strong>C</strong> Kamera · <strong>H</strong> Hitbox · <strong>M</strong> Mirror</li>
+      <li><strong>Touch:</strong> Joystick + Aktion + JUMP · <strong>Dock:</strong> LAB · SKILL · MENU · SEND</li>
+      <li><strong>LAB-Slider</strong> steuern live den 3D-Humanoid &amp; die Wölfe-Patrouille</li>
+      <li><strong>GREEN BUTTON</strong> = alles auf 90% → Utopie-Aurora, Humanoid erstrahlt</li>
+      <li><strong>MENU:</strong> Schrödinger's Library · GitHub one-click · Lolo · Cards · Editor · Konzeptbuch</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn rainbow" id="btn-start">▶ TRANSMISSION STARTEN</button>
+      <button class="btn pink" id="btn-pdf-intro">⬇ RED STREET HOOD PDF</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ===========================================================================
+   DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+   Lege die PDF neben diese Datei: ./Red-Street-Hood-Presentation.pdf
+   =========================================================================== */
+const PRESENTATION_PDF_URL = './Red-Street-Hood-Presentation.pdf';
+
+const TAU = Math.PI * 2;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const lerp = (a,b,t) => a + (b - a) * t;
+const rand = (a,b) => a + Math.random() * (b - a);
+
+/* ===========================================================================
+   MODES
+   =========================================================================== */
+const MODES = {
+  utopia:   { label:'UTOPIA',   sky1:'rgba(8,28,46,.35)', sky2:'rgba(28,10,46,.35)', ground:'#0d1828', wall1:'#1d2c48', wall2:'#0f182a', accent:'#00ffd5', accent2:'#ff66cc', particleColor:0x00ffd5, particleSize:0.19, particleCount:750, weather:'fireflies' },
+  dystopia: { label:'DYSTOPIA', sky1:'rgba(22,6,8,.5)',  sky2:'rgba(7,2,4,.5)',  ground:'#11080a', wall1:'#2c1418', wall2:'#18080a', accent:'#ff3355', accent2:'#7a3a9a', particleColor:0xff3355, particleSize:0.13, particleCount:550, weather:'rain' },
+  reality:  { label:'REALITÄT', sky1:'rgba(28,28,28,.5)',sky2:'rgba(10,10,10,.5)', ground:'#151515', wall1:'#2c2c2c', wall2:'#1c1c1c', accent:'#c0c0c0', accent2:'#787878', particleColor:0xb0b0b0, particleSize:0.10, particleCount:320, weather:'none' }
+};
+let currentMode = 'utopia';
+
+/* ===========================================================================
+   LAB SIM STATE (original sliders → 3D)
+   =========================================================================== */
+const lab = {
+  heat: 35, med: 30, sep: 25, vis: 20,
+  doveBurst: 0,
+  targetColor: new THREE.Color(0xff3355),
+  currentColor: new THREE.Color(0xff3355)
+};
+
+/* ===========================================================================
+   PARTY & BEASTS
+   =========================================================================== */
+const COSTUMES = {
+  red_hood:     { name:'Red Riding Coat',   icon:'🧥', color:'#ff2a85' },
+  no_means_no:  { name:'NO MEANS NO',       icon:'🛡', color:'#ffd24d' },
+  anonymous:    { name:'Anonymous Graffiti',icon:'🎨', color:'#00f0ff' },
+  x42_witch:    { name:'X42 Cyber-Witch',   icon:'📖', color:'#b455ff' },
+  utopia_guard: { name:'Utopia Gardener',   icon:'🌱', color:'#00ff88' }
+};
+const BEASTS = [
+  ['butterfly','🦋','Butterfly'],['dragon','🐉','Dragon'],['wolf','🐺','Wolf'],['cat','🐱','Cat'],
+  ['fox','🦊','Fox'],['moth','🦋','Moth'],['dragonfly','🪰','Dragonfly'],['bee','🐝','Bee'],
+  ['hummingbird','🐦','Hummingbird'],['deer','🦌','Deer'],['rabbit','🐰','Rabbit'],['seahorse','🐴','Seahorse'],
+  ['unicorn','🦄','Unicorn'],['phoenix','🔥','Phoenix'],['owl','🦉','Owl'],['tiger','🐯','Tiger'],
+  ['cheetah','🐆','Cheetah'],['hawk','🦅','Hawk'],['peacock','🦚','Peacock'],['snake','🐍','Snake'],
+  ['shark','🦈','Shark'],['horse','🐎','Horse'],['elephant','🐘','Elephant'],['phoenix_dragon','🐲','Phoenix Dragon']
+];
+
+/* ===========================================================================
+   STATE
+   =========================================================================== */
+const state = {
+  screen:'intro',
+  mapId:'street',
+  map:null,
+  party:[
+    { id:'red',   name:'Red Hood',       icon:'🧥', color:'#ff2a85', costume:'red_hood',  beast:'rabbit',
+      skillName:'BREAD STORM',     skillIcon:'🕊', mpCost:20, cd:0, maxCd:4 },
+    { id:'rabbit',name:'Rainbow Rabbit', icon:'🐰', color:'#b455ff', costume:'x42_witch', beast:'rabbit',
+      skillName:'COSMIC HOP',      skillIcon:'🌈', mpCost:15, cd:0, maxCd:3 },
+    { id:'bunny', name:'Prof. Bunny',    icon:'👓', color:'#00f0ff', costume:'anonymous', beast:'owl',
+      skillName:'SCHRÖDINGER SCAN',skillIcon:'👁', mpCost:10, cd:0, maxCd:3 }
+  ],
+  leadIndex:0,
+  player:{ x:0, y:0, z:0, vz:0, facing:'down', anim:0 },
+  camera:{ x:0, y:0, angleIdx:0, zoom:1, tilt:1 },
+  intel:new Set(), intelTotal:10,
+  cards:new Set(), terminals:new Set(),
+  witnesses:new Set(), summoned:[],
+  wolves:[],
+  trust:12, mp:100,
+  dialogue:null,
+  keys:{},
+  joystick:{ active:false, dx:0, dy:0 },
+  pointTarget:null,
+  near:null,
+  mirror:false, hitbox:false,
+  editMode:false, editTile:'#',
+  githubUser:'worldpeacebtn', githubRepos:[],
+  slots:[], loloFiles:[],
+  dockPanel:null, // null | 'lab' | 'skill'
+  T:0, shake:0, flash:0
+};
+
+const CAMERA_ANGLES = [
+  { name:'FF9 2.5D',    tilt:1.0,  zoom:1.0,  yOffset:0.20 },
+  { name:'SMT Battle',  tilt:0.72, zoom:1.18, yOffset:0.34 },
+  { name:'FF9 Wide',    tilt:1.22, zoom:0.86, yOffset:0.12 },
+  { name:'Side Profile',tilt:0.88, zoom:1.08, yOffset:0.24 }
+];
+
+/* ===========================================================================
+   MAPS
+   =========================================================================== */
+const MAPS = {
+  street: {
+    name:'Reeperbahn // St. Pauli',
+    tiles:[
+      '########################################','#......................................#','#......................................#',
+      '#..######....######....######..........#','#..#....#....#....#....#....#..........#',
+      '#..#..~.#....#....#....#....#..........#','#..#.D..#....#.~..#....#.D..#..........#',
+      '#..#....#....#....#....#....#..........#','#..######....######....######..........#',
+      '#......................................#','#......................................#',
+      '#......................................#','#......................................#',
+      '#......................................#','#...............................#####..#',
+      '#...............................#...#..#','#...............................#.D.#..#',
+      '#...............................#####..#','#......................................#',
+      '#......................................#','#......................................#',
+      '#......................................#','#......................................#',
+      '########################################'
+    ],
+    exits:[
+      {x:5,y:6,to:'friesen',toX:10,toY:12,label:'Friesenstraße 22 // Hammerbrook'},
+      {x:15,y:6,to:'chau',toX:12,toY:12,label:'Châu-und-Lân-Straße 6 // Moorfleet'},
+      {x:25,y:6,to:'frauenzimmer',toX:12,toY:14,label:'FrauenZimmer // Hinrichsenstr. 4a'},
+      {x:34,y:16,to:'terminal',toX:9,toY:10,label:'X42 Network Terminal'}
+    ],
+    npcs:[
+      {id:'pigeon',x:10,y:12,name:'Taubenpfleger',color:'#ff88ee',icon:'🐦'},
+      {id:'musician',x:30,y:20,name:'Straßenmusiker',color:'#ffb800',icon:'🎸'},
+      {id:'activist',x:20,y:10,name:'Aktivistin',color:'#00f0ff',icon:'✊'},
+      {id:'anna',x:12,y:15,name:'Frau Anna (78)',color:'#ffb800',icon:'👵'}
+    ],
+    objects:[
+      {id:'flyer_street',x:2,y:12,type:'flyer',label:'Flyer // X42',icon:'📄',card:'flyer'},
+      {id:'poster_street',x:11,y:10,type:'poster',label:'AFD-VERBOT / St.PauliCode',icon:'📌',card:'modul_a'},
+      {id:'sticker_street',x:22,y:18,type:'flyer',label:'Sticker // NO MEANS NO',icon:'⚡',card:'no_means_no'}
+    ],
+    decor:[
+      {x:3,y:2,w:6,h:2,hue:180,text:'FRIESENSTR. 22 // S3'},
+      {x:13,y:2,w:6,h:2,hue:330,text:'CHÂU & LÂN // S21'},
+      {x:23,y:2,w:6,h:2,hue:180,text:'FRAUENZIMMER // U3'},
+      {x:32,y:13,w:5,h:2,hue:180,text:'X42 TERMINAL'}
+    ]
+  },
+  friesen: {
+    name:'Friesenstraße 22 // Hammerbrook',
+    tiles:[
+      '####################','#................^.#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','#....~.............#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','##########D#########'
+    ],
+    exits:[{x:10,y:13,to:'street',toX:5,toY:7,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'mondhase_f',x:5,y:6,name:'Mondhase (Bett 47)',color:'#00f0ff',icon:'🐰'},
+      {id:'sozial_f',x:14,y:6,name:'Sozialarbeiter',color:'#ffb800',icon:'🧑‍💼'},
+      {id:'bewohner_f',x:15,y:9,name:'Bewohner',color:'#ff88ee',icon:'🧔'}
+    ],
+    objects:[
+      {id:'terminal_friesen',x:10,y:2,type:'terminal',label:'PC // Fall 1 & 2',icon:'💻',card:'friesen'},
+      {id:'poster_friesen',x:2,y:4,type:'poster',label:'Poster // Modul A',icon:'📌',card:'modul_a'}
+    ],
+    decor:[
+      {x:3,y:10,w:3,h:1,hue:180,text:'BETT 400'},
+      {x:7,y:10,w:3,h:1,hue:180,text:'BETT 400'},
+      {x:11,y:10,w:3,h:1,hue:180,text:'BETT 400'}
+    ]
+  },
+  chau: {
+    name:'Châu-und-Lân-Straße 6 // Moorfleet',
+    tiles:[
+      '########################','#....................^.#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#..........~...........#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','############D###########'
+    ],
+    exits:[{x:12,y:13,to:'street',toX:15,toY:7,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'mondhase_h',x:8,y:6,name:'Mondhase (Kollektiv)',color:'#00f0ff',icon:'🐰'},
+      {id:'security_h',x:16,y:6,name:'Security // Sternenkatze',color:'#00ff88',icon:'🐱'},
+      {id:'gedenken',x:10,y:4,name:'Gedenktafel 1980',color:'#ff3355',icon:'🕯'}
+    ],
+    objects:[
+      {id:'terminal_chau',x:12,y:2,type:'terminal',label:'PC // Fall 3 & 4',icon:'💻',card:'chau'},
+      {id:'poster_chau',x:2,y:4,type:'poster',label:'Poster // Modul B',icon:'📌',card:'modul_b'},
+      {id:'gedenk_chau',x:10,y:6,type:'terminal',label:'GEDENKEN // Halsstr. 1980',icon:'🕯',card:'chau'}
+    ],
+    decor:[
+      {x:4,y:10,w:3,h:1,hue:330,text:'BETT 300'},
+      {x:8,y:10,w:3,h:1,hue:330,text:'BETT 300'},
+      {x:12,y:10,w:3,h:1,hue:330,text:'BETT 300'}
+    ]
+  },
+  frauenzimmer: {
+    name:'FrauenZimmer // Hinrichsenstr. 4a',
+    tiles:[
+      '########################','#..................^...#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#.............~........#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '############D###########'
+    ],
+    exits:[{x:12,y:15,to:'street',toX:25,toY:7,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'betreiberin_fz',x:8,y:8,name:'Betreiberin FrauenZimmer',color:'#ff2a85',icon:'👩‍💼'},
+      {id:'bewohnerin_fz',x:16,y:8,name:'Bewohnerin',color:'#00f0ff',icon:'🦸'}
+    ],
+    objects:[
+      {id:'terminal_fz',x:12,y:2,type:'terminal',label:'PC // FrauenZimmer',icon:'💻',card:'frauenzimmer'},
+      {id:'flyer_fz',x:2,y:4,type:'flyer',label:'Flyer // X42 PDF',icon:'📄',card:'flyer'}
+    ],
+    decor:[
+      {x:4,y:12,w:3,h:1,hue:180,text:'ZIMMER 30'},
+      {x:8,y:12,w:3,h:1,hue:180,text:'WOHNEN 20'},
+      {x:12,y:12,w:3,h:1,hue:180,text:'ZIMMER 30'}
+    ]
+  },
+  terminal: {
+    name:'X42 Network Terminal // Schrödinger',
+    tiles:[
+      '####################','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','##########D#########'
+    ],
+    exits:[{x:10,y:11,to:'street',toX:34,toY:17,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'prof_bunny',x:9,y:4,name:'Professor Bunny',color:'#00f0ff',icon:'🐰'},
+      {id:'rainbow_rabbit',x:14,y:5,name:'Rainbow Rabbit',color:'#b455ff',icon:'🌈'}
+    ],
+    objects:[
+      {id:'main_terminal',x:9,y:1,type:'terminal',label:'X42 Hauptterminal',icon:'🖥',card:'arendt'},
+      {id:'term_a',x:3,y:6,type:'terminal',label:'Modul A',icon:'⚖',card:'modul_a'},
+      {id:'term_b',x:15,y:6,type:'terminal',label:'Modul B',icon:'🔒',card:'modul_b'},
+      {id:'term_c',x:3,y:9,type:'terminal',label:'Modul C',icon:'🌍',card:'modul_c'},
+      {id:'transmit',x:15,y:9,type:'terminal',label:'TRANSMIT',icon:'📡',card:'transmit'}
+    ],
+    decor:[{x:6,y:2,w:7,h:2,hue:300,text:'DARK PAST // BRIGHT FUTURE'}]
+  }
+};
+
+/* ===========================================================================
+   DIALOGUES
+   =========================================================================== */
+const DIALOGUES = {
+  pigeon: {
+    utopia:[{speaker:'Taubenpfleger',icon:'🐦',text:'Die Tauben kennen dich, Red Hood. Sie sagen: „Bread Storm ready, aber erst Kaffee.“'},{speaker:'Taubenpfleger',icon:'🐦',text:'Sie blenden Kameras mit Flügeln. Bürokratie hasst Flügel.'}],
+    dystopia:[{speaker:'Taubenpfleger',icon:'🐦',text:'Die Stadt hat die Tauben zu „fliegendem Müll“ erklärt. Aktenzeichen 42-B.'},{speaker:'Taubenpfleger',icon:'🐦',text:'Aber sie leben. Wie wir. Zäh wie ein Formular in dreifacher Ausfertigung.'}],
+    reality:[{speaker:'Taubenpfleger',icon:'🐦',text:'Ich füttere sie seit 12 Jahren. Fütterungsverbot seit 2019. Sie kommen trotzdem.'},{speaker:'Taubenpfleger',icon:'🐦',text:'Treuer als jeder Amtsschimmel.'}]
+  },
+  musician: {
+    utopia:[{speaker:'Straßenmusiker',icon:'🎸',text:'St. Pauli ist stumm geworden? Nur ohne deinen Bass.'},{speaker:'Straßenmusiker',icon:'🎸',text:'Spiel die Melodie der Obdachlosen. Sie ist in Moll, aber sie tanzt.'}],
+    dystopia:[{speaker:'Straßenmusiker',icon:'🎸',text:'Lärmverschmutzung. 50 Euro Bußgeld. Für einen Akkord.'},{speaker:'Straßenmusiker',icon:'🎸',text:'Ich spiele in der Nische. Wie eine unbeantwortete E-Mail.'}],
+    reality:[{speaker:'Straßenmusiker',icon:'🎸',text:'Dritter Musiker an dieser Ecke seit 2018. Die ersten zwei sind gegangen.'},{speaker:'Straßenmusiker',icon:'🎸',text:'Wenn ich hier stehe, sehe ich die 3.500 Menschen, die niemand zählt.'}]
+  },
+  activist: {
+    utopia:[{speaker:'Aktivistin',icon:'✊',text:'3 Shelter, 1 Terminal, 10 Intel. Und: Spring über den Bürokratie-Zaun (~). Cosmic Hop!'},{speaker:'Aktivistin',icon:'✊',text:'10 Karten = 10 Skills. Hol dir die Rainbow Matrix im MENU.'}],
+    dystopia:[{speaker:'Aktivistin',icon:'✊',text:'Sie haben Straßennamen durch Nummern ersetzt. Halskestraße = Sektor 1980.'},{speaker:'Aktivistin',icon:'✊',text:'Erinnere dich. Châu & Lân. Zwei Namen, die kein Algorithmus löscht.'}],
+    reality:[{speaker:'Aktivistin',icon:'✊',text:'Hamburg: 3.500 Obdachlose. 750 Plätze. Rechne selbst.'},{speaker:'Aktivistin',icon:'✊',text:'750 Plätze für 3.500 Menschen. Das ist kein Mathefehler, das ist Politik.'}]
+  },
+  anna: {
+    utopia:[{speaker:'Frau Anna (78)',icon:'👵',text:'Früher gab es mehr Türen. Heute gibt es Kontrollen und „Wir sind nicht zuständig“.'},{speaker:'Frau Anna (78)',icon:'👵',text:'Nimm einen Keks. Kekse sind auch Sozialarbeit.'}],
+    dystopia:[{speaker:'Frau Anna (78)',icon:'👵',text:'Früher gab es Menschen. Jetzt gibt es Nummern. Ich bin Nummer 78.'},{speaker:'Frau Anna (78)',icon:'👵',text:'Aber ich erinnere mich. Das ist mein Akt der Rebellion.'}],
+    reality:[{speaker:'Frau Anna (78)',icon:'👵',text:'Hein-Hoyer-Straße, seit 40 Jahren. Ich habe alles gesehen.'},{speaker:'Frau Anna (78)',icon:'👵',text:'Die Stadt sagt, sie tut alles. Ich sage: Sie tut zu wenig.'}]
+  },
+  mondhase_f: {
+    utopia:[{speaker:'Mondhase (Bett 47)',icon:'🐰',text:'Ich bin Bett 47. Klingt wie ein Roboter, oder? Piep.'},{speaker:'Mondhase (Bett 47)',icon:'🐰',text:'Meine Tochter ist 6. Sie fragt, wo ich bin. Ich bin in einem Formular.'}],
+    dystopia:[{speaker:'Mondhase (Bett 47)',icon:'🐰',text:'Telefon abgegeben „wegen Sicherheit“. Ich bin unsichtbar.'},{speaker:'Mondhase (Bett 47)',icon:'🐰',text:'Sie nennen es Winternot. Ich nenne es: 400 Menschen, keine Tür mit Schloss.'}],
+    reality:[{speaker:'Mondhase (Bett 47)',icon:'🐰',text:'Friesenstr. 22: 400 Plätze. Betten 50 cm auseinander. Keine Privatsphäre.'},{speaker:'Mondhase (Bett 47)',icon:'🐰',text:'Sozialarbeiterin nett. 80 Leute. Ich bin eine Akte mit Herzschlag.'}]
+  },
+  sozial_f: {
+    utopia:[{speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Ich bin Sachbearbeiter. Mein Name ist eigentlich „Nicht zuständig“.'},{speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Arendt sagte: Herrschaft des Niemands. Wir haben sie digitalisiert.'}],
+    dystopia:[{speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Formular 42-B. Antrag auf Antrag. Nächster!'},{speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Wenn Sie nicht kooperieren, müssen wir... ja. Sie wissen schon.'}],
+    reality:[{speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'80 Bewohner, 6 Stunden, 4,5 Minuten pro Mensch. Reicht für einen Stempel.'},{speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Überstunden unbezahlt. Weil ich Menschen sehe. Noch.'}]
+  },
+  bewohner_f: {
+    utopia:[{speaker:'Bewohner',icon:'🧔',text:'Ich habe meinen Antrag in Kunst verwandelt. Hat 3 Wochen gedauert. Abgelehnt.'}],
+    dystopia:[{speaker:'Bewohner',icon:'🧔',text:'Sie haben meinen Schlafsack konfisziert. „Brandschutz.“ Bei minus 4 Grad.'}],
+    reality:[{speaker:'Bewohner',icon:'🧔',text:'Hier gibt es Diebstähle nachts. Ohne Schloss gehe ich lieber raus.'}]
+  },
+  mondhase_h: {
+    utopia:[{speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Die Steinwölfe sind da. Aber wir haben jetzt Bread Storm und Cosmic Hop.'}],
+    dystopia:[{speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Security ist auch ein Wolf. Nur mit Funkgerät und 12,50 €/h.'}],
+    reality:[{speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Châu-und-Lân 6: 300 Plätze, Männer, Frauen, Kinder ohne Trennung.'}]
+  },
+  security_h: {
+    utopia:[{speaker:'Security // Sternenkatze',icon:'🐱',text:'Ich sehe alles, ich melde alles, ich tue... was ich kann. Meistens.'}],
+    dystopia:[{speaker:'Security // Sternenkatze',icon:'🐱',text:'Ich bin die Kamera. Die Kamera hat keine Garantenpflicht. Steht im Vertrag.'}],
+    reality:[{speaker:'Security // Sternenkatze',icon:'🐱',text:'2 Kollegen, 300 Bewohner, keine Konfliktausbildung. Weste + Funkgerät.'}]
+  },
+  gedenken: {
+    utopia:[{speaker:'Gedenktafel',icon:'🕯',text:'Đỗ Anh Lân & Nguyễn Ngọc Châu, 24. August 1980, Halskestraße. Nie wieder. Für alle.'}],
+    dystopia:[{speaker:'Gedenktafel',icon:'🕯',text:'Tafel abmontiert, Name gelöscht. Aber die Steine erinnern sich.'}],
+    reality:[{speaker:'Gedenktafel',icon:'🕯',text:'1980: Brandanschlag. Täter: 24, rassistisch, 7 Jahre. Straßenname: 2013.'}]
+  },
+  betreiberin_fz: {
+    utopia:[{speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'30 Übernachtungen, 20 Wohnplätze. Frauen, Mädchen, Kinder. Der einzige Schutzraum.'}],
+    dystopia:[{speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'300 Anfragen, 30 Plätze. Warteliste: 18 Monate. Die Frauen gehen zurück.'}],
+    reality:[{speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Hinrichsenstr. 4a, Borgfelde, U3 Lübecker Straße. 2018–2020: 750 Abweisungen.'}]
+  },
+  bewohnerin_fz: {
+    utopia:[{speaker:'Bewohnerin',icon:'🦸',text:'Ein Schloss. Eine Tür. Das war alles, was ich brauchte.'}],
+    dystopia:[{speaker:'Bewohnerin',icon:'🦸',text:'Die Tür schließt nur von außen. Sicher, aber nicht frei.'}],
+    reality:[{speaker:'Bewohnerin',icon:'🦸',text:'14 Monate hier. Vorher Frauenhaus, Straße, Ehe. Wohnungssuche: 18 Monate.'}]
+  },
+  prof_bunny: {
+    utopia:[{speaker:'Professor Bunny',icon:'🐰',text:'Schrödinger sagt: Beides. Rettung und Katastrophe. Du öffnest die Box.'}],
+    dystopia:[{speaker:'Professor Bunny',icon:'🐰',text:'Die Server sind aus. Aber die Erinnerung ist lokal gespeichert.'}],
+    reality:[{speaker:'Professor Bunny',icon:'🐰',text:'Fakten: 3.500 Obdachlose. 750 Plätze. 10 Paragraphen. 1 du.'}]
+  },
+  rainbow_rabbit: {
+    utopia:[{speaker:'Rainbow Rabbit',icon:'🌈',text:'Ich bin der Stern auf deiner Stirn, Red Hood. Drück [F] für Cosmic Hop!'},{speaker:'Rainbow Rabbit',icon:'🌈',text:'Ich kann 24 Formen annehmen: Dragon, Phoenix, Wolf, Butterfly... wähle im MENU!'}],
+    dystopia:[{speaker:'Rainbow Rabbit',icon:'🌈',text:'Sie wollen Regenbögen verbieten. „Zu viele Farben im öffentlichen Raum.“'},{speaker:'Rainbow Rabbit',icon:'🌈',text:'Spring drüber. Über den Zaun, über das Amt, über die Angst.'}],
+    reality:[{speaker:'Rainbow Rabbit',icon:'🌈',text:'Das Kaninchen auf dem Bild ist nur Licht. Aber Licht reicht, um einen Raum zu verändern.'}]
+  }
+};
+
+/* ===========================================================================
+   WITNESSES
+   =========================================================================== */
+const WITNESSES = {
+  arendt: { name:'Hannah Arendt', icon:'📖', color:'#00f0ff', card:'arendt', grantSkill:'TRUTH SIGHT',
+    utopia:['„Herrschaft des Niemands“ — wenn niemand zuständig ist, ist jeder schuldig.','Mein Buch von 1963 steht noch im Regal. Zwischen Formularen.'],
+    dystopia:['Sie zitierten mich. Ohne mich zu lesen.','Banalität des Bösen, jetzt als Excel-Tabelle.'],
+    reality:['Eichmann-Prozess 1961. Mein Bericht: Denken ist Widerstand.'] },
+  stark: { name:'Evan Stark', icon:'⛓', color:'#ff2a85', card:'stark', grantSkill:'SHIELD OF BOUNDARIES',
+    utopia:['Coercive Control tötet langsamer als Gewalt. Ämter machen es bürokratisch.','Eine Tür mit Schloss ist medizinisch notwendig.'],
+    dystopia:['Sie fragen nach Attesten. Die Angst hat kein Attest.'],
+    reality:['Coercive Control, 2007. Psychische Gewalt: in Deutschland kein eigener Straftatbestand.'] },
+  do_anh_lan: { name:'Đỗ Anh Lân', icon:'🕯', color:'#ff3355', card:'chau', grantSkill:'REMEMBRANCE AURA',
+    utopia:['Ich war 30. Die Straße trägt meinen Namen. Das ist nicht nichts.'],
+    dystopia:['Eine Fußnote. Aber Fußnoten kann man nicht verbrennen.'],
+    reality:['Halskestraße, 24.08.1980. Rassistischer Brandanschlag.'] },
+  nguyen_ngoc_chau: { name:'Nguyễn Ngọc Châu', icon:'🕯', color:'#ff3355', card:'chau', grantSkill:'RAINBOW WITNESS',
+    utopia:['Nie wieder. Für alle. Überall.'],
+    dystopia:['Wer sich erinnert, kann nicht vergessen werden.'],
+    reality:['31 Jahre alt. Châu-und-Lân-Straße, benannt 2013.'] },
+  frau_anna: { name:'Frau Anna', icon:'👵', color:'#ffb800', card:'flyer', grantSkill:'KEKS-HEILUNG',
+    utopia:['Nimm einen Keks. Kekse sind soziale Infrastruktur.'],
+    dystopia:['Früher gab es Menschen. Jetzt Nummern.'],
+    reality:['78 Jahre St. Pauli. Gesehen: 1980 bis 2026.'] }
+};
+
+/* ===========================================================================
+   CARDS & TASKS
+   =========================================================================== */
+const CARDS = {
+  friesen:      { name:'FRIESENSTR. 22', sub:'400 BETTEN', icon:'🏠', hue:180, skill:'HIGH JUMP +' },
+  chau:         { name:'CHÂU & LÂN',     sub:'1980 / 300', icon:'🕯', hue:330, skill:'REMEMBRANCE' },
+  frauenzimmer: { name:'FRAUENZIMMER',   sub:'30+20 BORGFL.',icon:'🌸', hue:180, skill:'SAFE DOOR' },
+  arendt:       { name:'ARENDT',         sub:'BANALITY',   icon:'📖', hue:300, skill:'TRUTH SIGHT' },
+  stark:        { name:'STARK',          sub:'COERCIVE',   icon:'⛓', hue:240, skill:'BOUNDARY SHIELD' },
+  modul_a:      { name:'MODUL A',        sub:'GG / EMRK',  icon:'⚖', hue:180, skill:'CONSTITUTION' },
+  modul_b:      { name:'MODUL B',        sub:'§13 STGB',   icon:'🔒', hue:30,  skill:'GARANTEN-SCHLAG' },
+  modul_c:      { name:'MODUL C',        sub:'§7 VSTGB',   icon:'🌍', hue:0,   skill:'HUMANITY STRIKE' },
+  flyer:        { name:'FLYER / X42',    sub:'ST. PAULI',  icon:'📄', hue:180, skill:'DOPAMINE PDF' },
+  no_means_no:  { name:'NO MEANS NO',    sub:'GOLDEN ARMOR',icon:'🛡', hue:45, skill:'NO-MEANS-NO SHOCKWAVE' },
+  rainbow:      { name:'RAINBOW RABBIT', sub:'24 FORMS',   icon:'🌈', hue:300, skill:'COSMIC HOP / AURORA' },
+  transmit:     { name:'TRANSMIT',       sub:'SOLIDARITY', icon:'📡', hue:180, skill:'REALITY REWRITE' }
+};
+
+/* ===========================================================================
+   PANELS (Concept Book etc.)
+   =========================================================================== */
+const PANELS = {
+  book: {
+    title:'📖 KONZEPTBUCH // VERWALTETE OHNMACHT',
+    html:`
+      <h2>KONZEPTBUCH: VERWALTETE OHNMACHT</h2>
+      <p><strong>Wenn bürokratische Vorhänge Grundrechte aushöhlen – und wie wir das System sofort retten können.</strong></p>
+      <h2>Kapitel 1: Einleitung – Der unsichtbare Vorhang</h2>
+      <p>Deutschland gehört zu den wohlhabendsten, rechtlich am stärksten abgesicherten und administrativ am besten ausgestatteten Staaten der Welt. In der Realität – auf den Fluren großer Sammelunterkünfte, vor den Türen des Kälteschutzes oder in den Wartezimmern von Ämtern – erleben schutzbedürftige Menschen oft einen unsichtbaren Vorhang aus Zuständigkeiten, Formularpflichten und Zugangshürden.</p>
+      <h2>Kapitel 3: Theoretisches Fundament</h2>
+      <ul>
+        <li><strong>Hannah Arendt („Herrschaft des Niemands“ &amp; „Gedankenlosigkeit“):</strong> Arbeitsteilige Bürokratien — jeder nur Akten, niemand Verantwortung.</li>
+        <li><strong>Evan Stark („Coercive Control“, 2007):</strong> Isolation, Überwachung, Abhängigkeit rauben Autonomie; starre Behörden verlängern Ohnmacht.</li>
+        <li><strong>Hamburg-Langenhorn (1943–45):</strong> Selektion nach Aktenlage &amp; Todesmärsche. Nie wieder Objekt der Verwaltung.</li>
+      </ul>
+      <h2>Kapitel 3.1: Arendt &amp; Deutschland / Sachsen-Anhalt</h2>
+      <p><strong>Abgrenzung:</strong> Demokratischer Rechtsstaat, keine Gleichsetzung mit Totalitarismus. Aber:</p>
+      <ul>
+        <li><strong>Herrschaft des Niemands:</strong> Jeder handelt „nach Vorschrift“, niemand verantwortet das Ergebnis.</li>
+        <li><strong>Unsichtbarkeit:</strong> Armut &amp; Opfer werden zu Akten; politische Handlungsfähigkeit schwindet.</li>
+        <li><strong>Sachsen-Anhalt:</strong> Strukturwandel, Demografie, Inflation, Energie, Migration → Vertrauensverlust. Radikale gewinnen, wenn „Niemand zuständig“. Antwort: sichtbare, verantwortliche, menschenrechtsgebundene Verwaltung.</li>
+      </ul>
+      <h2>Kapitel 4: Drei Rechtsmodule</h2>
+      <ul>
+        <li><strong>Modul A:</strong> Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · EMRK · Istanbul-Konvention</li>
+        <li><strong>Modul B:</strong> § 13 StGB (Garantenpflicht) · § 221 StGB · § 323c StGB · § 839 BGB</li>
+        <li><strong>Modul C:</strong> § 7 VStGB · §§ 3, 4 VStGB</li>
+      </ul>
+      <h2>Kapitel 5: Lösungen</h2>
+      <ul>
+        <li>Bedingungsloser Lebensschutz (anonym, unbegrenzt)</li>
+        <li>Kleinstunterkünfte &amp; Housing First</li>
+        <li>One-Stop-Lotse (einmal erzählen, intern weiterleiten)</li>
+        <li>48h-Vertrauensvorschuss (eidesstattlich, Prüfung nachträglich)</li>
+        <li>Positive Anreize &amp; geprüfte Partner</li>
+      </ul>
+      <h2>Kapitel 6: 10-Punkte-Checkliste</h2>
+      <ul>
+        <li>1. Anonymer Schlafplatz ohne Dokumentenzwang (Art. 2 II GG)</li>
+        <li>2. Abschließbarer Rückzugsraum &amp; 24/7-Sicherheit</li>
+        <li>3. Sofortige Trennung bei Gewalt/Extremismus</li>
+        <li>4. Sofortschutz bei Coercive Control ohne Attest</li>
+        <li>5. Datensperre gegen Täterabfragen</li>
+        <li>6. Verbot des „Nicht zuständig“-Wegschickens</li>
+        <li>7. 48h-Sofortvorschuss</li>
+        <li>8. Garantenpflicht-Belehrung aller Leitungen</li>
+        <li>9. Anonyme Ombudsstelle</li>
+        <li>10. Leerstände &amp; Mittel sofort nutzen</li>
+      </ul>
+      <p><a href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="color:var(--pink);font-weight:700;">⬇ RED STREET HOOD PDF</a></p>
+    `
+  },
+  flyer_street:{ title:'📄 FLYER // X42', html:`<h2>MEMORY IS RESISTANCE</h2><p><strong>Kindness is strength. Leave no neighbor behind.</strong></p><p>Friesenstr. 22 · Châu-und-Lân-Str. 6 · FrauenZimmer Hinrichsenstr. 4a</p><p><a class="btn pink" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="text-decoration:none;">⬇ RED STREET HOOD PDF</a></p>` },
+  poster_street:{ title:'📌 STICKER // AFD-VERBOT & NO MEANS NO', html:`<h2>SPEZIAL-K // #St.PauliCode</h2><p><strong>NO MEANS NO.</strong> Schutzpflichten statt Abschiebe-Formulare.</p><h3>Modul A</h3><p>Art. 1 I GG · Art. 2 II GG · Art. 20 I GG · EMRK · Istanbul-Konvention.</p><h3>Modul B</h3><p>§ 13 StGB (Garantenpflicht) · § 221 StGB · § 323c StGB · § 839 BGB.</p><h3>Modul C</h3><p>§ 7 VStGB · §§ 3, 4 VStGB.</p>` },
+  sticker_street:{ title:'⚡ STICKER // NO MEANS NO', html:`<h2>NO MEANS NO // GOLDEN ARMOR</h2><p>Kostüm &amp; Skill freigeschaltet!</p><p>Wechsle Kostüm im MENU unter <code>BEASTS / COSTUMES</code>.</p>` },
+  terminal_friesen:{ title:'💻 PC // FRIESENSTRASSE 22', html:`<h2>Hammerbrook // 400 Plätze</h2><p>Winternot &amp; Sammelunterkunft. S-Bahn Hammerbrook.</p><h3>Fall 1</h3><p>Zwangsräumung → Großunterkunft → Diebstähle/Bedrohung → Flucht bei Minusgraden, weil keine abschließbare Tür. Verstoß Art. 1, 2 GG + § 13 StGB.</p><h3>Fall 2</h3><p>Sozialberatungszwang ab 3. Nacht → Trauma-Flucht → erfrieren. Verwaltungskontrolle schlägt nie Art. 2 Abs. 2 GG.</p>` },
+  poster_friesen:{ title:'📌 POSTER // MODUL A', html:`<h2>MODUL A // GRUNDRECHTE</h2><ul><li>Art. 1 Abs. 1 GG: Menschenwürde</li><li>Art. 2 Abs. 2 GG: Leben &amp; Unversehrtheit</li><li>Art. 20 Abs. 1 GG: Sozialstaat</li><li>Art. 2, 3 EMRK · Istanbul-Konvention</li></ul>` },
+  terminal_chau:{ title:'💻 PC // CHÂU-UND-LÂN-STR. 6', html:`<h2>Moorfleet // 300 Plätze</h2><p>Großunterkunft &amp; Gedenkort Halskestraße 1980.</p><h3>Fall 3: Coercive Control</h3><p>Isolation, Überwachung, Ämter verlangen Atteste und verraten Adressen.</p><h3>Fall 4: Extremismus</h3><p>Duldung von Bedrohung trotz Meldung → § 13 StGB + § 7 VStGB.</p>` },
+  poster_chau:{ title:'📌 POSTER // MODUL B', html:`<h2>MODUL B // GARANTENPFLICHT</h2><ul><li>§ 13 StGB: Wer Gefahr übernimmt, muss handeln</li><li>§ 221 StGB: Aussetzung</li><li>§ 323c StGB: Unterlassene Hilfeleistung</li><li>§ 839 BGB: Amtshaftung</li></ul>` },
+  gedenk_chau:{ title:'🕯 GEDENKEN // HALSKESTRASSE 1980', html:`<h2>ĐỖ ANH LÂN &amp; NGUYỄN NGỌC CHÂU</h2><p>24. August 1980: rassistischer Brandanschlag in der Halskestraße. Zwei vietnamesische Flüchtlinge, 30 und 31 Jahre.</p><p>2013 wurde die Châu-und-Lân-Straße in Moorfleet benannt.</p><p><em>Nie wieder. Für alle. Überall.</em></p>` },
+  terminal_fz:{ title:'💻 PC // FRAUENZIMMER', html:`<h2>Hinrichsenstr. 4a // Borgfelde</h2><p>30 Übernachtungsplätze + 20 Wohnplätze. Frauen, Mädchen, Kinder. U3 Lübecker Straße.</p><p>Der einzige Schutzraum dieser Art in Hamburg. 750+ Abweisungen in drei Jahren.</p>` },
+  flyer_fz:{ title:'📄 FLYER // RED STREET HOOD PDF', html:`<h2>X42 // RED STREET HOOD</h2><p><a class="btn pink" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="text-decoration:none;">⬇ RED STREET HOOD PDF</a></p>` },
+  main_terminal:{ title:'🖥 X42 HAUPTTERMINAL', html:`<h2>Willkommen im X42-Netzwerk</h2><p>Konzeptbuch: <a href="#" onclick="window.__x42_open('book');return false;" style="color:var(--cyan);">📖 ÖFFNEN</a></p><p>Schrödinger's Library · GitHub · Lolo · Cards · Editor — alles im <strong>MENU</strong>.</p><p><strong>Professor Bunny:</strong> „Schrödinger sagt: Beides. Du öffnest die Box.“</p>` },
+  term_a:{ title:'⚖ MODUL A // GRUNDRECHTE', html:`<h2>MODUL A</h2><p>Art. 1 I GG · Art. 2 II GG · Art. 20 I GG · Art. 2/3 EMRK · Istanbul-Konvention</p>` },
+  term_b:{ title:'🔒 MODUL B // GARANTENPFLICHT', html:`<h2>MODUL B</h2><p>§ 13 StGB · § 221 StGB · § 323c StGB · § 839 BGB</p>` },
+  term_c:{ title:'🌍 MODUL C // VÖLKERSTRAFRECHT', html:`<h2>MODUL C</h2><p>§ 7 VStGB · §§ 3, 4 VStGB</p>` },
+  transmit:{ title:'📡 TRANSMIT // BERICHT', html:`<h2>TRANSMISSION</h2><p id="transmit-status">Prüfe Intel…</p>` }
+};
+
+/* ===========================================================================
+   THREE.JS BACKGROUND: MOON + STARS + VECTOR HUMANOID + LAB RABBITS/WOLVES
+   =========================================================================== */
+const Bg = {
+  canvas:document.getElementById('bg'),
+  renderer:null, scene:null, camera:null,
+  moon:null, moonGlow:null, stars:null,
+  humanoid:null, humanoidParts:null,
+  rings:[],
+  labRabbits:[], labWolves:[],
+  analyser:null, data:null,
+  T:0, emote:0, emoteKind:'idle',
+
+  init(){
+    this.renderer = new THREE.WebGLRenderer({canvas:this.canvas, antialias:true, alpha:true});
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x05060b, 0.028);
+    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth/window.innerHeight, 0.1, 300);
+    this.camera.position.set(0, 3, 16);
+    this.camera.lookAt(0, 1.5, 0);
+
+    // Ambient + key light
+    const ambient = new THREE.AmbientLight(0x334466, 0.7);
+    this.scene.add(ambient);
+    const keyLight = new THREE.PointLight(0x00f0ff, 2.2, 60);
+    keyLight.position.set(0, 12, 6);
+    this.scene.add(keyLight);
+    this.keyLight = keyLight;
+    const pinkLight = new THREE.PointLight(0xff2a85, 1.4, 60);
+    pinkLight.position.set(-8, 6, -6);
+    this.scene.add(pinkLight);
+    this.pinkLight = pinkLight;
+
+    // Stars (points with twinkle)
+    this.createStars();
+
+    // Moon (emissive sphere + halo sprite)
+    this.createMoon();
+
+    // Neon rings
+    for (let i = 0; i < 3; i++) {
+      const r = 4 + i * 1.5;
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(r, 0.04, 8, 64),
+        new THREE.MeshBasicMaterial({ color: i===0?0x00f0ff:i===1?0xff2a85:0xb455ff, transparent:true, opacity:0.65 })
+      );
+      ring.rotation.x = Math.PI/2 + (i-1) * 0.3;
+      ring.rotation.z = i * 0.6;
+      this.scene.add(ring);
+      this.rings.push(ring);
+    }
+
+    // Vector humanoid with animal ears
+    this.createHumanoid();
+
+    // Lab simulation: rabbits + wolves around humanoid (original hub sim)
+    this.createLabEntities();
+
+    window.addEventListener('resize', () => this.resize());
+  },
+
+  createStars(){
+    const geo = new THREE.BufferGeometry();
+    const count = 900;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const r = 40 + Math.random() * 60;
+      const theta = Math.random() * TAU;
+      const phi = Math.acos(2*Math.random() - 1);
+      pos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+      pos[i*3+1] = Math.abs(r * Math.cos(phi)) * 0.4 - 5;
+      pos[i*3+2] = r * Math.sin(phi) * Math.sin(theta);
+      const c = Math.random();
+      if (c < 0.6) { col[i*3]=1; col[i*3+1]=1; col[i*3+2]=1; }
+      else if (c < 0.8) { col[i*3]=1; col[i*3+1]=0.4; col[i*3+2]=0.8; }
+      else { col[i*3]=0.4; col[i*3+1]=0.9; col[i*3+2]=1; }
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({
+      size:0.18, vertexColors:true, transparent:true, opacity:0.95,
+      sizeAttenuation:true
+    });
+    this.stars = new THREE.Points(geo, mat);
+    this.scene.add(this.stars);
+  },
+
+  createMoon(){
+    // Moon sphere
+    const moonGeo = new THREE.SphereGeometry(2.2, 32, 32);
+    const moonMat = new THREE.MeshStandardMaterial({
+      color: 0xf0f4ff, emissive: 0x88aaff, emissiveIntensity: 0.9,
+      roughness: 0.7, metalness: 0.1
+    });
+    this.moon = new THREE.Mesh(moonGeo, moonMat);
+    this.moon.position.set(8, 8, -18);
+    this.scene.add(this.moon);
+    // Moon glow ring
+    const glowGeo = new THREE.RingGeometry(2.4, 3.0, 48);
+    const glowMat = new THREE.MeshBasicMaterial({ color:0xa0c8ff, side:THREE.DoubleSide, transparent:true, opacity:0.55 });
+    this.moonGlow = new THREE.Mesh(glowGeo, glowMat);
+    this.moonGlow.position.copy(this.moon.position);
+    this.moonGlow.lookAt(0, 3, 16);
+    this.scene.add(this.moonGlow);
+  },
+
+  createHumanoid(){
+    // Vector wireframe humanoid with animal ears — floating, rotating
+    const group = new THREE.Group();
+    const bodyMat = new THREE.LineBasicMaterial({ color:0x00f0ff, transparent:true, opacity:0.95 });
+    const earMat  = new THREE.LineBasicMaterial({ color:0xff2a85, transparent:true, opacity:0.95 });
+    const accMat  = new THREE.LineBasicMaterial({ color:0xb455ff, transparent:true, opacity:0.9 });
+
+    // Torso: octahedron
+    const torsoGeo = new THREE.OctahedronGeometry(1.1, 0);
+    const torso = new THREE.LineSegments(new THREE.EdgesGeometry(torsoGeo), bodyMat);
+    torso.position.y = 0.2;
+    group.add(torso);
+
+    // Shoulders: smaller octahedron
+    const shGeo = new THREE.OctahedronGeometry(0.9, 0);
+    const shoulders = new THREE.LineSegments(new THREE.EdgesGeometry(shGeo), bodyMat);
+    shoulders.position.y = 1.4;
+    shoulders.scale.set(1, 0.5, 1);
+    group.add(shoulders);
+
+    // Head: icosahedron
+    const headGeo = new THREE.IcosahedronGeometry(0.55, 0);
+    const head = new THREE.LineSegments(new THREE.EdgesGeometry(headGeo), bodyMat);
+    head.position.y = 2.3;
+    group.add(head);
+
+    // Ears: tall cones
+    const earGeo = new THREE.ConeGeometry(0.22, 1.3, 6);
+    const earL = new THREE.LineSegments(new THREE.EdgesGeometry(earGeo), earMat);
+    earL.position.set(-0.32, 3.4, 0);
+    earL.rotation.z = -0.12;
+    group.add(earL);
+    const earR = earL.clone();
+    earR.position.x = 0.32;
+    earR.rotation.z = 0.12;
+    group.add(earR);
+
+    // Star on forehead (Sternenkatze-Rabbit marker)
+    const starGeo = new THREE.OctahedronGeometry(0.16, 0);
+    const star = new THREE.LineSegments(new THREE.EdgesGeometry(starGeo), accMat);
+    star.position.set(0, 2.35, 0.55);
+    group.add(star);
+
+    // Arms (lines)
+    const armGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.5, 6);
+    const armL = new THREE.LineSegments(new THREE.EdgesGeometry(armGeo), bodyMat);
+    armL.position.set(-1.4, 0.8, 0);
+    armL.rotation.z = 0.55;
+    group.add(armL);
+    const armR = armL.clone();
+    armR.position.x = 1.4;
+    armR.rotation.z = -0.55;
+    group.add(armR);
+
+    // Legs
+    const legGeo = new THREE.CylinderGeometry(0.11, 0.11, 1.6, 6);
+    const legL = new THREE.LineSegments(new THREE.EdgesGeometry(legGeo), bodyMat);
+    legL.position.set(-0.4, -1.4, 0);
+    group.add(legL);
+    const legR = legL.clone();
+    legR.position.x = 0.4;
+    group.add(legR);
+
+    // Floating energy core (small particles around torso)
+    const coreGeo = new THREE.BufferGeometry();
+    const coreCount = 24;
+    const corePos = new Float32Array(coreCount * 3);
+    for (let i = 0; i < coreCount; i++) {
+      const a = (i/coreCount) * TAU;
+      const r = 1.5;
+      corePos[i*3] = Math.cos(a) * r;
+      corePos[i*3+1] = 0.2 + Math.sin(a*2) * 0.8;
+      corePos[i*3+2] = Math.sin(a) * r;
+    }
+    coreGeo.setAttribute('position', new THREE.BufferAttribute(corePos, 3));
+    const core = new THREE.Points(coreGeo, new THREE.PointsMaterial({
+      color:0xb455ff, size:0.14, transparent:true, opacity:0.9
+    }));
+    group.add(core);
+
+    group.position.set(0, 2.5, -4);
+    group.scale.setScalar(1.1);
+    this.scene.add(group);
+    this.humanoid = group;
+    this.humanoidParts = { torso, head, earL, earR, armL, armR, legL, legR, core, star };
+  },
+
+  createLabEntities(){
+    // 14 rabbits + 5 wolves around humanoid, driven by lab sliders (sep, heat, etc.)
+    for (let i = 0; i < 14; i++) {
+      const geo = new THREE.OctahedronGeometry(0.22, 0);
+      const mat = new THREE.MeshStandardMaterial({ color:0x00f0ff, emissive:0x00f0ff, emissiveIntensity:0.9, transparent:true, opacity:0.85 });
+      const m = new THREE.Mesh(geo, mat);
+      const a = Math.random() * TAU;
+      m.position.set(Math.cos(a) * 3, 1.5, -4 + Math.sin(a) * 2);
+      this.scene.add(m);
+      this.labRabbits.push({ mesh:m, angle:a, baseDist:1.4 + Math.random()*1.4, phase:Math.random()*TAU });
+    }
+    for (let i = 0; i < 5; i++) {
+      const geo = new THREE.TetrahedronGeometry(0.34, 0);
+      const mat = new THREE.MeshStandardMaterial({ color:0xff3355, emissive:0xff3355, emissiveIntensity:0.9, transparent:true, opacity:0.85 });
+      const m = new THREE.Mesh(geo, mat);
+      const a = (i/5) * TAU;
+      m.position.set(Math.cos(a) * 4.5, 2.0, -4 + Math.sin(a) * 3);
+      this.scene.add(m);
+      this.labWolves.push({ mesh:m, angle:a, baseDist:3 + Math.random()*1.2, phase:Math.random()*TAU });
+    }
+  },
+
+  resize(){
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.camera.aspect = window.innerWidth/window.innerHeight;
+    this.camera.updateProjectionMatrix();
+  },
+
+  triggerEmote(kind){
+    this.emote = 1.0;
+    this.emoteKind = kind || 'wave';
+  },
+
+  setAudio(a, d){ this.analyser = a; this.data = d; },
+
+  tick(dt){
+    this.T += dt;
+
+    // Stars twinkle
+    if (this.stars) {
+      this.stars.rotation.y = this.T * 0.012;
+      this.stars.material.opacity = 0.75 + Math.sin(this.T * 1.5) * 0.15;
+    }
+
+    // Moon pulse
+    if (this.moonGlow) {
+      const s = 1 + Math.sin(this.T * 0.9) * 0.04;
+      this.moonGlow.scale.setScalar(s);
+    }
+
+    // Rings rotate
+    this.rings.forEach((r, i) => {
+      r.rotation.z = this.T * (0.3 + i*0.15) * (i%2 ? 1 : -1);
+      r.rotation.y = Math.sin(this.T * 0.4 + i) * 0.2;
+    });
+
+    // Humanoid animation
+    if (this.humanoid && this.humanoidParts) {
+      const h = this.humanoid, p = this.humanoidParts;
+      // Slow rotation
+      h.rotation.y = Math.sin(this.T * 0.35) * 0.6;
+      // Bob
+      h.position.y = 2.5 + Math.sin(this.T * 1.2) * 0.15;
+
+      // Ear twitch (emote boost)
+      const earTwitch = Math.sin(this.T * 5) * 0.05 + (this.emote > 0 ? Math.sin(this.emote * 20) * 0.15 : 0);
+      p.earL.rotation.z = -0.12 + earTwitch;
+      p.earR.rotation.z = 0.12 - earTwitch;
+
+      // Arm sway
+      const armSway = Math.sin(this.T * 1.8) * 0.1;
+      p.armL.rotation.z = 0.55 + armSway;
+      p.armR.rotation.z = -0.55 - armSway;
+
+      // Emote: arm wave when active
+      if (this.emote > 0) {
+        this.emote = Math.max(0, this.emote - dt * 1.2);
+        const wave = Math.sin(this.emote * 14);
+        if (this.emoteKind === 'wave' || this.emoteKind === 'joy') {
+          p.armR.rotation.z = -0.55 - wave * 0.7;
+        } else if (this.emoteKind === 'shield') {
+          p.armL.rotation.z = 0.55 + wave * 0.7;
+          p.armR.rotation.z = -0.55 - wave * 0.7;
+        } else if (this.emoteKind === 'hop') {
+          h.position.y += Math.abs(Math.sin(this.emote * 8)) * 1.2;
+        }
+      }
+
+      // Core particles orbit
+      p.core.rotation.y = this.T * 1.4;
+      p.core.rotation.x = Math.sin(this.T * 0.7) * 0.3;
+
+      // Star forehead pulse
+      p.star.scale.setScalar(1 + Math.sin(this.T * 3) * 0.25);
+
+      // Color from lab state
+      p.torso.material.color.copy(lab.currentColor);
+      p.head.material.color.copy(lab.currentColor);
+      p.earL.material.color.setHex(0xff2a85);
+      p.earR.material.color.setHex(0xff2a85);
+      p.earL.material.opacity = 0.6 + lab.vis/200;
+      p.earR.material.opacity = 0.6 + lab.vis/200;
+      p.star.material.color.setHex(0xb455ff);
+    }
+
+    // Lab rabbits: closer to humanoid with higher heat/med/vis, more visible
+    const labAvg = (lab.heat + lab.med + lab.sep + lab.vis) / 400;
+    this.labRabbits.forEach(r => {
+      const speed = 0.5 + labAvg * 0.8;
+      const a = r.angle + this.T * speed * 0.3;
+      const targetDist = r.baseDist * (1 - lab.sep/200);
+      const rx = Math.cos(a) * targetDist;
+      const rz = -4 + Math.sin(a) * targetDist * 0.7;
+      const ry = 1.5 + Math.abs(Math.sin(this.T * 2.5 + r.phase)) * 0.4;
+      r.mesh.position.x += (rx - r.mesh.position.x) * (1 - Math.exp(-4 * dt));
+      r.mesh.position.y += (ry - r.mesh.position.y) * (1 - Math.exp(-4 * dt));
+      r.mesh.position.z += (rz - r.mesh.position.z) * (1 - Math.exp(-4 * dt));
+      r.mesh.rotation.y = this.T * 2 + r.phase;
+      r.mesh.rotation.x = this.T * 1.5;
+      // Heat = warm glow, med = brightness
+      const heatNorm = lab.heat/100;
+      r.mesh.material.color.setHSL(0.5 - heatNorm * 0.3 + 0.2, 0.9, 0.55);
+      r.mesh.material.emissive.copy(r.mesh.material.color);
+      r.mesh.material.opacity = 0.4 + (lab.med/100) * 0.55;
+      r.mesh.scale.setScalar(0.8 + (lab.vis/100) * 0.6);
+    });
+
+    // Lab wolves: pushed away by sep, glow red when close (danger)
+    this.labWolves.forEach(w => {
+      const speed = 0.35 + labAvg * 0.5;
+      const a = w.angle + this.T * speed * 0.25;
+      const targetDist = w.baseDist + (lab.sep/100) * 2.5; // sep pushes wolves out
+      const wx = Math.cos(a) * targetDist;
+      const wz = -4 + Math.sin(a) * targetDist * 0.75;
+      const wy = 2.0 + Math.sin(this.T * 1.5 + w.phase) * 0.3;
+      w.mesh.position.x += (wx - w.mesh.position.x) * (1 - Math.exp(-3 * dt));
+      w.mesh.position.y += (wy - w.mesh.position.y) * (1 - Math.exp(-3 * dt));
+      w.mesh.position.z += (wz - w.mesh.position.z) * (1 - Math.exp(-3 * dt));
+      w.mesh.rotation.y = this.T * 1.2;
+      w.mesh.rotation.x = this.T * 0.9;
+      const threat = 1 - lab.sep/100;
+      w.mesh.material.color.setHSL(0.98, 0.9, 0.3 + threat * 0.35);
+      w.mesh.material.emissive.copy(w.mesh.material.color);
+      w.mesh.material.opacity = 0.5 + threat * 0.45;
+      w.mesh.scale.setScalar(0.9 + threat * 0.5);
+    });
+
+    // Ambient particles (dove burst)
+    if (lab.doveBurst > 0) lab.doveBurst = Math.max(0, lab.doveBurst - dt * 0.4);
+
+    // Key light color follows lab
+    this.keyLight.color.copy(lab.currentColor);
+    this.pinkLight.color.setHSL(0.9, 0.9, 0.55);
+
+    // Audio reactivity
+    if (this.analyser && this.data) {
+      this.analyser.getByteFrequencyData(this.data);
+      let s = 0; for (let i = 0; i < this.data.length; i++) s += this.data[i];
+      const e = s / (this.data.length * 255);
+      if (this.humanoid) this.humanoid.scale.setScalar(1.1 + e * 0.35);
+      this.keyLight.intensity = 2.2 + e * 2.5;
+    }
+
+    // Camera subtle drift
+    this.camera.position.x = Math.sin(this.T * 0.15) * 1.5;
+    this.camera.position.y = 3 + Math.sin(this.T * 0.2) * 0.5;
+    this.camera.lookAt(0, 1.8, -4);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+};
+
+/* ===========================================================================
+   JRPG 2.5D WORLD
+   =========================================================================== */
+const TILE = 40, WALL_H = 40;
+const DOCK_H = 210;
+
+const World = {
+  canvas:document.getElementById('world'), ctx:null, W:0, H:0,
+  init(){
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize(){
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    this.W = window.innerWidth; this.H = window.innerHeight;
+    this.canvas.width = Math.floor(this.W*dpr);
+    this.canvas.height = Math.floor(this.H*dpr);
+    this.canvas.style.width = this.W + 'px';
+    this.canvas.style.height = this.H + 'px';
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  },
+  loadMap(id, sx, sy){
+    const m = MAPS[id];
+    state.mapId = id;
+    state.map = {...m, rows:m.tiles.length, cols:m.tiles[0].length,
+      w:m.tiles[0].length*TILE, h:m.tiles.length*TILE};
+    state.player.x = sx*TILE + TILE/2;
+    state.player.y = sy*TILE + TILE/2;
+    state.player.z = 0; state.player.vz = 0;
+    state.pointTarget = null; state.near = null;
+    state.wolves = [];
+    if (id === 'street' || id === 'chau') {
+      state.wolves.push({
+        x:(sx+6)*TILE, y:(sy-3)*TILE, dir:1, speed:55, stun:0, hitCd:0, mapId:id,
+        homeX:(sx+6)*TILE, range:120
+      });
+    }
+    updateHUD();
+  },
+  tileAt(px, py){
+    const tx = Math.floor(px/TILE), ty = Math.floor(py/TILE);
+    if (!state.map || ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return '#';
+    return state.map.tiles[ty][tx];
+  },
+  isBlocked(px, py){
+    const r = 10;
+    for (const [x,y] of [[px,py],[px-r,py],[px+r,py],[px,py-r],[px,py+r]]) {
+      const t = this.tileAt(x,y);
+      if (t === '#') return true;
+      if (t === '~' && state.player.z < 22) return true;
+    }
+    return false;
+  },
+  jump(){
+    if (state.player.z <= 0.1) {
+      const lead = state.party[state.leadIndex];
+      const boost = lead.id === 'rabbit' || state.cards.has('rainbow') ? 520 : 430;
+      state.player.vz = boost;
+      state.player.z = 1;
+      state.flash = 0.35;
+      Bg.triggerEmote('hop');
+      if (lead.id === 'rabbit' || state.cards.has('rainbow')) {
+        state.trust += 1;
+        updateHUD();
+      }
+    }
+  },
+  tick(dt){
+    if (state.screen === 'intro' || state.screen === 'modal' || state.dialogue || state.editMode) {
+      this.draw(); return;
+    }
+    for (const p of state.party) if (p.cd > 0) p.cd = Math.max(0, p.cd - dt);
+    state.mp = Math.min(100, state.mp + dt * 8);
+
+    // movement
+    let ix = 0, iy = 0;
+    const k = state.keys;
+    if (k['w'] || k['arrowup'])    iy -= 1;
+    if (k['s'] || k['arrowdown'])  iy += 1;
+    if (k['a'] || k['arrowleft'])  ix -= 1;
+    if (k['d'] || k['arrowright']) ix += 1;
+    if (state.joystick.active) { ix += state.joystick.dx; iy += state.joystick.dy; state.pointTarget = null; }
+    if (ix !== 0 || iy !== 0) state.pointTarget = null;
+    else if (state.pointTarget) {
+      const dx = state.pointTarget.x - state.player.x;
+      const dy = state.pointTarget.y - state.player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 6) { ix = dx/d; iy = dy/d; } else state.pointTarget = null;
+    }
+    const m = Math.hypot(ix, iy);
+    if (m > 0) {
+      if (m > 1) { ix /= m; iy /= m; }
+      const speed = 205;
+      const nx = state.player.x + ix * speed * dt;
+      const ny = state.player.y + iy * speed * dt;
+      if (!this.isBlocked(nx, state.player.y)) state.player.x = nx;
+      if (!this.isBlocked(state.player.x, ny)) state.player.y = ny;
+      if (Math.abs(ix) > Math.abs(iy)) state.player.facing = ix > 0 ? 'right' : 'left';
+      else if (iy !== 0) state.player.facing = iy > 0 ? 'down' : 'up';
+      state.player.anim += dt * 11;
+    } else state.player.anim = 0;
+
+    if (state.player.z > 0 || state.player.vz !== 0) {
+      state.player.z += state.player.vz * dt;
+      state.player.vz -= 1450 * dt;
+      if (state.player.z <= 0) { state.player.z = 0; state.player.vz = 0; }
+    }
+
+    const tx = Math.floor(state.player.x/TILE), ty = Math.floor(state.player.y/TILE);
+    if (state.player.z < 10) {
+      const exit = state.map.exits.find(e => e.x === tx && e.y === ty);
+      if (exit) { this.loadMap(exit.to, exit.toX, exit.toY); return; }
+    }
+
+    if (this.tileAt(state.player.x, state.player.y) === '^' && !state.intel.has('sky_'+state.mapId)) {
+      if (state.player.z > 20) {
+        state.intel.add('sky_'+state.mapId);
+        state.trust += 3; state.mp = 100;
+        state.flash = 0.6; state.shake = 0.35;
+        toast('🌟 SKY-INTEL! +3 Trust · MP voll');
+        Bg.triggerEmote('joy');
+        updateHUD();
+      }
+    }
+
+    // wolves
+    for (const w of state.wolves) {
+      if (w.mapId !== state.mapId) continue;
+      if (w.stun > 0) { w.stun -= dt; continue; }
+      w.x += w.dir * w.speed * dt;
+      if (Math.abs(w.x - w.homeX) > w.range) w.dir *= -1;
+      if (w.hitCd > 0) w.hitCd -= dt;
+      if (w.hitCd <= 0 && Math.hypot(w.x - state.player.x, w.y - state.player.y) < 28) {
+        w.hitCd = 2;
+        state.trust = Math.max(0, state.trust - 1);
+        state.shake = 0.4; state.flash = 0.5;
+        toast('🐺 Steinwolf! Nutze BREAD STORM oder NO MEANS NO!');
+        updateHUD();
+      }
+    }
+
+    state.near = null;
+    const range = 56;
+    for (const n of state.map.npcs) {
+      const nx = n.x*TILE+TILE/2, ny = n.y*TILE+TILE/2;
+      if (Math.hypot(nx-state.player.x, ny-state.player.y) < range) { state.near = {type:'npc', data:n}; break; }
+    }
+    if (!state.near) for (const o of state.map.objects) {
+      const ox = o.x*TILE+TILE/2, oy = o.y*TILE+TILE/2;
+      if (Math.hypot(ox-state.player.x, oy-state.player.y) < range) { state.near = {type:'object', data:o}; break; }
+    }
+    if (!state.near) for (const w of state.summoned) {
+      if (w.mapId !== state.mapId) continue;
+      const wx = w.x*TILE+TILE/2, wy = w.y*TILE+TILE/2;
+      if (Math.hypot(wx-state.player.x, wy-state.player.y) < range) { state.near = {type:'witness', data:w}; break; }
+    }
+
+    // camera — push player up so it's above dock
+    const camCfg = CAMERA_ANGLES[state.camera.angleIdx];
+    const visibleH = this.H - DOCK_H;
+    const halfW = this.W / (2 * camCfg.zoom);
+    const halfH = visibleH / (2 * camCfg.zoom);
+    let cx = state.player.x - halfW;
+    let cy = state.player.y - halfH - (visibleH * camCfg.yOffset);
+    cx = clamp(cx, 0, Math.max(0, state.map.w - this.W / camCfg.zoom));
+    cy = clamp(cy, 0, Math.max(0, state.map.h - visibleH / camCfg.zoom));
+    state.camera.x = cx; state.camera.y = cy;
+    state.camera.zoom = camCfg.zoom; state.camera.tilt = camCfg.tilt;
+
+    const prompt = document.getElementById('prompt');
+    if (state.near) {
+      prompt.style.display = 'block';
+      if (state.near.type === 'npc') prompt.textContent = `[E] SPRECHEN // ${state.near.data.name}`;
+      else if (state.near.type === 'witness') prompt.textContent = `[E] ZEITZEUGE // ${state.near.data.name}`;
+      else prompt.textContent = `[E] ÖFFNEN // ${state.near.data.label}`;
+    } else prompt.style.display = 'none';
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt*2.5);
+    if (state.flash > 0) state.flash = Math.max(0, state.flash - dt*3);
+
+    this.draw();
+  },
+  draw(){
+    if (!state.map) return;
+    const ctx = this.ctx, W = this.W, H = this.H;
+    const mode = MODES[currentMode];
+    const camCfg = CAMERA_ANGLES[state.camera.angleIdx];
+
+    // Transparent sky — let 3D background show through!
+    ctx.clearRect(0, 0, W, H);
+    // Subtle sky tint over 3D
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, mode.sky1); sky.addColorStop(0.5, mode.sky2); sky.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    const sx = state.shake > 0 ? rand(-1,1)*state.shake*7 : 0;
+    const sy = state.shake > 0 ? rand(-1,1)*state.shake*7 : 0;
+    ctx.translate(W/2 + sx, H/2 + sy);
+    ctx.scale(camCfg.zoom, camCfg.zoom * camCfg.tilt);
+    ctx.translate(-W/2 - state.camera.x, -H/2 - state.camera.y);
+
+    // tiles
+    for (let ty = 0; ty < state.map.rows; ty++) {
+      for (let tx = 0; tx < state.map.cols; tx++) {
+        const t = state.map.tiles[ty][tx];
+        const x = tx*TILE, y = ty*TILE;
+        if (t === '#' || t === ' ') continue;
+        if (t === '~') {
+          ctx.fillStyle = 'rgba(180,85,255,0.32)';
+          ctx.fillRect(x, y+8, TILE, TILE-16);
+          ctx.strokeStyle = '#b455ff'; ctx.lineWidth = 2;
+          ctx.strokeRect(x+2, y+10, TILE-4, TILE-20);
+          ctx.fillStyle = '#f0c8ff'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+          ctx.fillText('~HOP', x+TILE/2, y+TILE/2+3);
+        } else if (t === '^') {
+          // Sky intel
+          const bob = Math.sin(state.T*4 + tx)*4;
+          ctx.save();
+          ctx.translate(x+TILE/2, y+TILE/2 - 18 + bob);
+          ctx.rotate(state.T*2);
+          ctx.fillStyle = '#00ffd5'; ctx.shadowColor = '#00ffd5'; ctx.shadowBlur = 16;
+          ctx.beginPath(); ctx.moveTo(0,-9); ctx.lineTo(9,0); ctx.lineTo(0,9); ctx.lineTo(-9,0); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        } else if (t === 'D') {
+          ctx.fillStyle = mode.ground + 'cc'; ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = mode.accent; ctx.lineWidth = 2; ctx.shadowColor = mode.accent; ctx.shadowBlur = 12;
+          ctx.strokeRect(x+6, y-WALL_H+4, TILE-12, WALL_H+TILE-8); ctx.shadowBlur = 0;
+        } else {
+          ctx.fillStyle = mode.ground + 'cc'; ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.strokeRect(x+0.5, y+0.5, TILE-1, TILE-1);
+        }
+      }
+    }
+
+    for (const d of (state.map.decor || [])) {
+      const x = d.x*TILE, y = d.y*TILE, w = d.w*TILE, h = d.h*TILE;
+      const col = d.hue === 180 ? mode.accent : mode.accent2;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = col + '33'; ctx.shadowColor = col; ctx.shadowBlur = 16;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = col; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(d.text, x+w/2, y+h/2+3);
+      ctx.restore();
+    }
+
+    const renderables = [];
+    for (let ty = 0; ty < state.map.rows; ty++) {
+      for (let tx = 0; tx < state.map.cols; tx++) {
+        if (state.map.tiles[ty][tx] === '#') {
+          renderables.push({ y:(ty+1)*TILE, draw:() => {
+            const x = tx*TILE, y = ty*TILE;
+            ctx.fillStyle = mode.wall1 + 'e0'; ctx.fillRect(x, y-WALL_H, TILE, TILE);
+            ctx.fillStyle = mode.wall2 + 'e0'; ctx.fillRect(x, y-WALL_H+TILE, TILE, WALL_H);
+            ctx.fillStyle = mode.accent + '66'; ctx.fillRect(x, y-WALL_H, TILE, 2);
+          }});
+        }
+      }
+    }
+    for (const o of state.map.objects) renderables.push({ y:o.y*TILE+TILE, draw:()=>drawObject(ctx,o) });
+    for (const n of state.map.npcs) renderables.push({ y:n.y*TILE+TILE/2+12, draw:()=>drawNPC(ctx,n, state.near&&state.near.type==='npc'&&state.near.data.id===n.id) });
+    for (const w of state.wolves) if (w.mapId === state.mapId) renderables.push({ y:w.y+12, draw:()=>drawWolf(ctx,w) });
+    for (const w of state.summoned) if (w.mapId === state.mapId) renderables.push({ y:w.y*TILE+TILE/2+12, draw:()=>drawWitness(ctx,w, state.near&&state.near.type==='witness'&&state.near.data.id===w.id) });
+    renderables.push({ y:state.player.y + (state.player.z*0.6) + 12, draw:()=>drawPlayer(ctx) });
+    renderables.sort((a,b) => a.y - b.y);
+    for (const r of renderables) r.draw();
+
+    if (state.hitbox) this.drawHitboxes(ctx);
+
+    ctx.restore();
+
+    if (state.flash > 0) { ctx.fillStyle = `rgba(180,85,255,${state.flash*0.28})`; ctx.fillRect(0,0,W,H); }
+  },
+  drawHitboxes(ctx){
+    const px = state.player.x, py = state.player.y;
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#00ff88';
+    ctx.strokeRect(px-14, py-24, 28, 44);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.beginPath(); ctx.arc(px, py, 56, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#b455ff';
+    ctx.beginPath(); ctx.arc(px, py - state.player.z*0.5, 18, 0, TAU); ctx.stroke();
+    for (const o of state.map.objects) {
+      ctx.strokeStyle = '#ffb800';
+      ctx.strokeRect(o.x*TILE+6, o.y*TILE+2, TILE-12, TILE-4);
+    }
+    for (const n of state.map.npcs) {
+      ctx.strokeStyle = '#ff2a85';
+      ctx.strokeRect(n.x*TILE+6, n.y*TILE+2, TILE-12, TILE-4);
+    }
+    for (const w of state.wolves) {
+      if (w.mapId !== state.mapId) continue;
+      ctx.strokeStyle = '#ff3355';
+      ctx.strokeRect(w.x-16, w.y-16, 32, 32);
+    }
+    ctx.restore();
+  }
+};
+
+/* ===========================================================================
+   DRAW HELPERS
+   =========================================================================== */
+function drawObject(ctx, o){
+  const x = o.x*TILE+TILE/2, y = o.y*TILE+TILE/2;
+  const mode = MODES[currentMode];
+  const col = o.type==='terminal' ? mode.accent : o.type==='flyer' ? '#ffb800' : mode.accent2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(13,16,26,0.95)'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.shadowColor = col; ctx.shadowBlur = 12;
+  if (o.type === 'terminal') { ctx.fillRect(x-14,y-20,28,32); ctx.fillStyle=col; ctx.fillRect(x-10,y-16,20,14); }
+  else { ctx.fillRect(x-12,y-18,24,28); ctx.fillStyle=col; ctx.fillRect(x-8,y-14,16,18); }
+  ctx.shadowBlur = 0;
+  ctx.font = '16px monospace'; ctx.textAlign = 'center'; ctx.fillText(o.icon, x, y-4);
+  ctx.font = '8px monospace'; ctx.fillStyle = col; ctx.fillText(o.label.split('//')[0].trim().substring(0,14), x, y+18);
+  ctx.restore();
+}
+function drawNPC(ctx, n, isNear){
+  const x = n.x*TILE+TILE/2, y = n.y*TILE+TILE/2, bob = Math.sin(state.T*3+n.x)*1.5;
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.beginPath(); ctx.ellipse(x,y+12,12,5,0,0,TAU); ctx.fill();
+  ctx.fillStyle = n.color; ctx.shadowColor = n.color; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.moveTo(x-10,y+12+bob); ctx.quadraticCurveTo(x-12,y-8+bob,x,y-16+bob);
+  ctx.quadraticCurveTo(x+12,y-8+bob,x+10,y+12+bob); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#e8edf5'; ctx.beginPath(); ctx.arc(x,y-18+bob,7,0,TAU); ctx.fill();
+  ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText(n.icon, x, y-14+bob);
+  ctx.font = '9px monospace'; ctx.fillStyle = n.color; ctx.fillText(n.name.split('//')[0].split('(')[0].trim(), x, y-30+bob);
+  if (isNear) { ctx.fillStyle = MODES[currentMode].accent; ctx.beginPath(); ctx.moveTo(x,y-38); ctx.lineTo(x-5,y-46); ctx.lineTo(x+5,y-46); ctx.closePath(); ctx.fill(); }
+}
+function drawWitness(ctx, w, isNear){
+  const x = w.x*TILE+TILE/2, y = w.y*TILE+TILE/2, bob = Math.sin(state.T*2+w.id.length)*2;
+  ctx.save(); ctx.globalAlpha = 0.78 + Math.sin(state.T*3)*0.15;
+  ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(x,y+12,14,6,0,0,TAU); ctx.fill();
+  ctx.fillStyle = w.color; ctx.shadowColor = w.color; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.moveTo(x-12,y+12+bob); ctx.quadraticCurveTo(x-14,y-10+bob,x,y-22+bob);
+  ctx.quadraticCurveTo(x+14,y-10+bob,x+12,y+12+bob); ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = w.color; ctx.lineWidth = 2; ctx.globalAlpha = .55;
+  ctx.beginPath(); ctx.arc(x,y-18+bob, 14+Math.sin(state.T*3)*2, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = .95; ctx.font = '14px monospace'; ctx.textAlign = 'center'; ctx.fillText(w.icon, x, y-14+bob);
+  ctx.font = 'bold 10px monospace'; ctx.fillStyle = w.color; ctx.fillText(w.name, x, y-32+bob);
+  if (isNear) { ctx.fillStyle = MODES[currentMode].accent; ctx.beginPath(); ctx.moveTo(x,y-40); ctx.lineTo(x-5,y-48); ctx.lineTo(x+5,y-48); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function drawWolf(ctx, w){
+  const x = w.x, y = w.y;
+  ctx.save();
+  ctx.fillStyle = w.stun > 0 ? '#666' : '#ff3355';
+  ctx.shadowColor = '#ff3355'; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(x-14,y+10); ctx.lineTo(x-10,y-12); ctx.lineTo(x,y-4); ctx.lineTo(x+10,y-12); ctx.lineTo(x+14,y+10); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('🐺', x, y+3);
+  ctx.restore();
+}
+function drawPlayer(ctx){
+  const p = state.player, lead = state.party[state.leadIndex];
+  const x = p.x, y = p.y - p.z * 0.5;
+  const bob = Math.sin(p.anim) * 2;
+  const mode = MODES[currentMode];
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y+12, 14 - p.z*0.03, 6 - p.z*0.01, 0, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(x, y + bob);
+  ctx.fillStyle = '#3a0a14';
+  const legSwing = Math.sin(p.anim)*4;
+  ctx.fillRect(-8, 4, 6, 10+legSwing); ctx.fillRect(2, 4, 6, 10-legSwing);
+  const costume = COSTUMES[lead.costume] || COSTUMES.red_hood;
+  const grad = ctx.createLinearGradient(0, -20, 0, 10);
+  grad.addColorStop(0, costume.color); grad.addColorStop(1, '#6a0030');
+  ctx.fillStyle = grad; ctx.shadowColor = costume.color; ctx.shadowBlur = 16;
+  ctx.beginPath(); ctx.moveTo(-12,10); ctx.quadraticCurveTo(-14,-10,0,-20); ctx.quadraticCurveTo(14,-10,12,10); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = costume.color;
+  ctx.beginPath(); ctx.arc(0,-18,8,Math.PI,0); ctx.fill();
+  if (lead.id === 'rabbit') {
+    ctx.strokeStyle = '#b455ff'; ctx.lineWidth = 3; ctx.shadowColor = '#b455ff'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(-5,-24); ctx.lineTo(-10,-40); ctx.moveTo(5,-24); ctx.lineTo(10,-40); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.textAlign = 'center'; ctx.fillText('★', 0, -22);
+  }
+  const vx = p.facing==='left' ? -3 : p.facing==='right' ? 3 : 0;
+  ctx.fillStyle = mode.accent; ctx.shadowColor = mode.accent; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.ellipse(vx, -16, 5, 2.5, 0, 0, TAU); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+/* ===========================================================================
+   LAB → 3D BRIDGE
+   =========================================================================== */
+function updateLab(){
+  lab.heat = Number(document.getElementById('sl-heat').value);
+  lab.med  = Number(document.getElementById('sl-med').value);
+  lab.sep  = Number(document.getElementById('sl-sep').value);
+  lab.vis  = Number(document.getElementById('sl-vis').value);
+  document.getElementById('sl-heat-v').textContent = lab.heat + '%';
+  document.getElementById('sl-med-v').textContent  = lab.med + '%';
+  document.getElementById('sl-sep-v').textContent  = lab.sep + '%';
+  document.getElementById('sl-vis-v').textContent  = lab.vis + '%';
+
+  const avg = (lab.heat + lab.med + lab.sep + lab.vis) / 4;
+  if (avg >= 75) lab.targetColor.setHex(0x00ff88);
+  else if (avg >= 45) lab.targetColor.setHex(0xffb800);
+  else lab.targetColor.setHex(0xff3355);
+
+  // Synchronize with JRPG state (trust bonus when utopia)
+  if (avg >= 75 && !lab._utopiaBonus) {
+    lab._utopiaBonus = true;
+    state.trust += 5;
+    Bg.triggerEmote('joy');
+    toast('✨ UTOPIA-LAB: +5 Trust · Humanoid erstrahlt');
+    updateHUD();
+  } else if (avg < 45) {
+    lab._utopiaBonus = false;
+  }
+}
+
+/* ===========================================================================
+   DOCK DRAWER TOGGLE
+   =========================================================================== */
+function toggleDrawer(which){
+  const dLab = document.getElementById('drawer-lab');
+  const dSkill = document.getElementById('drawer-skill');
+  const btnLab = document.getElementById('btn-lab');
+  const btnSkill = document.getElementById('btn-skill');
+  if (state.dockPanel === which) {
+    dLab.classList.remove('open'); dSkill.classList.remove('open');
+    btnLab.classList.remove('active'); btnSkill.classList.remove('active');
+    state.dockPanel = null;
+    return;
+  }
+  dLab.classList.toggle('open', which === 'lab');
+  dSkill.classList.toggle('open', which === 'skill');
+  btnLab.classList.toggle('active', which === 'lab');
+  btnSkill.classList.toggle('active', which === 'skill');
+  state.dockPanel = which;
+  if (which === 'skill') renderSkillDrawer();
+}
+
+function renderSkillDrawer(){
+  const lead = state.party[state.leadIndex];
+  document.getElementById('skill-lead-name').textContent = lead.name.toUpperCase();
+  const list = document.getElementById('skill-list');
+  const canUse = lead.cd <= 0 && state.mp >= lead.mpCost;
+  list.innerHTML = `
+    <div class="sk-item">
+      <div class="sk-ico">${lead.skillIcon}</div>
+      <div class="sk-txt"><b>${lead.skillName}</b><small>${lead.mpCost} MP · CD ${lead.maxCd}s${lead.cd > 0 ? ` · ${lead.cd.toFixed(1)}s` : ''}</small></div>
+      <button id="sk-use" ${canUse ? '' : 'disabled'}>NUTZEN</button>
+    </div>
+    <div class="sk-item">
+      <div class="sk-ico">🐇</div>
+      <div class="sk-txt"><b>COSMIC HOP</b><small>Über Zäune (~) springen</small></div>
+      <button id="sk-hop">JUMP</button>
+    </div>
+    <div class="sk-item">
+      <div class="sk-ico">🔄</div>
+      <div class="sk-txt"><b>FRONT WECHSELN</b><small>Nächste Partei an Front</small></div>
+      <button id="sk-swap">SWAP</button>
+    </div>
+  `;
+  document.getElementById('sk-use').addEventListener('click', useSkill);
+  document.getElementById('sk-hop').addEventListener('click', () => World.jump());
+  document.getElementById('sk-swap').addEventListener('click', () => switchLead(state.leadIndex + 1));
+}
+
+/* ===========================================================================
+   DOCK BUTTON ACTIONS
+   =========================================================================== */
+document.getElementById('btn-lab').addEventListener('click', () => toggleDrawer('lab'));
+document.getElementById('btn-skill').addEventListener('click', () => toggleDrawer('skill'));
+document.getElementById('btn-menu').addEventListener('click', openMenu);
+document.getElementById('btn-green').addEventListener('click', () => {
+  // Green Button = everything to 90%
+  document.getElementById('sl-heat').value = 92;
+  document.getElementById('sl-med').value = 90;
+  document.getElementById('sl-sep').value = 95;
+  document.getElementById('sl-vis').value = 96;
+  lab.doveBurst = 1.0;
+  updateLab();
+  Bg.triggerEmote('shield');
+  state.trust += 5;
+  state.mp = 100;
+  updateHUD();
+  toast('● GREEN BUTTON: Alles auf 90%+ · Humanoid erstrahlt · +5 Trust');
+});
+
+// party orbs
+document.querySelectorAll('.orb').forEach(b => b.addEventListener('click', () => switchLead(Number(b.dataset.lead))));
+
+// lab sliders
+['sl-heat','sl-med','sl-sep','sl-vis'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateLab);
+});
+document.getElementById('lab-green').addEventListener('click', () => document.getElementById('btn-green').click());
+document.getElementById('lab-shield').addEventListener('click', () => {
+  document.getElementById('sl-sep').value = Math.min(100, Number(document.getElementById('sl-sep').value) + 45);
+  document.getElementById('sl-vis').value = Math.min(100, Number(document.getElementById('sl-vis').value) + 40);
+  updateLab();
+  Bg.triggerEmote('shield');
+  toast('🛡 SHIELD: Trennung +45% · Sichtbarkeit +40%');
+});
+document.getElementById('lab-joy').addEventListener('click', () => {
+  lab.doveBurst = 1.0;
+  document.getElementById('sl-heat').value = Math.min(100, Number(document.getElementById('sl-heat').value) + 20);
+  document.getElementById('sl-med').value = Math.min(100, Number(document.getElementById('sl-med').value) + 20);
+  updateLab();
+  Bg.triggerEmote('joy');
+  toast('🕊 JOY: Dove Whisperer · Humanoid winkt');
+});
+document.getElementById('lab-sword').addEventListener('click', () => openModal('book'));
+
+/* ===========================================================================
+   MODAL / MENU
+   =========================================================================== */
+const MENU_TABS = [
+  { id:'book',    label:'📖 BOOK' },
+  { id:'schrod',  label:'💖 LIBRARY' },
+  { id:'github',  label:'📚 GITHUB' },
+  { id:'lolo',    label:'🧪 LOLO' },
+  { id:'beasts',  label:'🌈 BEASTS' },
+  { id:'cards',   label:'🎴 TAROT' },
+  { id:'witness', label:'👻 ZEUGEN' },
+  { id:'slots',   label:'🎮 SLOTS' },
+  { id:'editor',  label:'✏️ EDITOR' }
+];
+
+function openMenu(){
+  document.getElementById('modal-title').textContent = '◈ MENU';
+  const tabs = document.getElementById('modal-tabs');
+  tabs.style.display = 'flex';
+  tabs.innerHTML = MENU_TABS.map((t,i) => `<button class="mtab ${i===0?'active':''}" data-mtab="${t.id}">${t.label}</button>`).join('');
+  tabs.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => {
+    tabs.querySelectorAll('.mtab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    renderMenuTab(b.dataset.mtab);
+  }));
+  document.getElementById('modal').classList.add('open');
+  state.screen = 'modal';
+  renderMenuTab('book');
+}
+
+function renderMenuTab(id){
+  switch(id){
+    case 'book':    renderBook(); break;
+    case 'schrod':  renderSchrodinger(); break;
+    case 'github':  renderGitHubTab(); break;
+    case 'lolo':    renderLoloTab(); break;
+    case 'beasts':  renderBeastsTab(); break;
+    case 'cards':   renderCardsTab(); break;
+    case 'witness': renderWitnessTab(); break;
+    case 'slots':   renderSlotsTab(); break;
+    case 'editor':  renderEditorTab(); break;
+  }
+}
+function renderBook(){
+  document.getElementById('modal-body').innerHTML = PANELS.book.html;
+}
+
+/* Schrödinger's Library */
+function renderSchrodinger(){
+  document.getElementById('modal-body').innerHTML = `
+    <div style="text-align:center;margin-bottom:12px;">
+      <div style="font-size:13px;letter-spacing:.12em;color:var(--cyan);">OBSERVER: DETECTED | ST. PAULI WE</div>
+      <div style="font-size:15px;font-weight:800;background:linear-gradient(90deg,#ff2a85,#ffb800,#00ff88,#00f0ff,#b455ff);-webkit-background-clip:text;color:transparent;margin-top:4px;">
+        DARK PAST · TWILIGHT PRESENT · BRIGHT FUTURE
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;background:rgba(180,85,255,.12);border:1px solid #b455ff;border-radius:20px;padding:8px 14px;margin-bottom:12px;">
+      <span>∞</span>
+      <input type="range" min="0" max="100" value="75" id="schrod-vol" style="flex:1;accent-color:#b455ff;">
+      <span style="font-size:10px;color:#00ffd5;">🔊 MASTER AUDIO ON</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+      <button class="btn" id="sch-rotate">🎥 CAM ROTATION</button>
+      <button class="btn" id="sch-neural">🧠 NEURAL LINK (+5 Trust)</button>
+      <button class="btn rainbow" id="sch-synth">✨ SYNTHESIZE (Rainbow Card)</button>
+      <button class="btn pink" id="sch-mirror">◐ MIRROR</button>
+    </div>
+    <p style="color:var(--dim);font-size:11px;text-align:center;">Use 🧪 LOLO tab for media upload</p>
+  `;
+  document.getElementById('sch-rotate').addEventListener('click', cycleCam);
+  document.getElementById('sch-neural').addEventListener('click', () => {
+    state.trust += 5; state.mp = 100; state.flash = 0.6;
+    Bg.triggerEmote('joy'); toast('🧠 NEURAL LINK: +5 Trust · MP 100');
+    updateHUD();
+  });
+  document.getElementById('sch-synth').addEventListener('click', () => {
+    if (!state.cards.has('rainbow')) {
+      state.cards.add('rainbow');
+      toast('🌈 RAINBOW RABBIT CARD SYNTHETISIERT!');
+    } else {
+      state.trust += 3;
+      toast('✨ SYNTHESIZE: +3 Trust');
+    }
+    Bg.triggerEmote('joy');
+    updateHUD();
+  });
+  document.getElementById('sch-mirror').addEventListener('click', toggleMirror);
+}
+
+/* GitHub */
+function renderGitHubTab(){
+  document.getElementById('modal-body').innerHTML = `
+    <div class="gh-row">
+      <input id="gh-user" value="${state.githubUser}" placeholder="GitHub user">
+      <button class="btn" id="gh-load">▶ LADEN</button>
+    </div>
+    <p style="font-size:10.5px;color:var(--dim);margin-bottom:8px;">One-Click: Repo → erstes <code>.html</code> landet im Slot.</p>
+    <div id="gh-grid"></div>
+  `;
+  document.getElementById('gh-load').addEventListener('click', () => {
+    state.githubUser = document.getElementById('gh-user').value.trim() || 'worldpeacebtn';
+    AppGitHub.load();
+  });
+  if (state.githubRepos.length) AppGitHub.render(); else AppGitHub.load();
+}
+const AppGitHub = {
+  async load(){
+    const g = document.getElementById('gh-grid');
+    if (!g) return;
+    g.innerHTML = '<p style="color:var(--dim);font-size:11px;">Lade Repos …</p>';
+    try {
+      const res = await fetch(`https://api.github.com/users/${state.githubUser}/repos?per_page=100&sort=updated`);
+      if (!res.ok) throw new Error('API ' + res.status);
+      state.githubRepos = await res.json();
+      this.render();
+    } catch(e) {
+      g.innerHTML = `<p style="color:var(--red);font-size:11px;">Fehler: ${e.message} (Rate-Limit? Später erneut)</p>`;
+    }
+  },
+  render(){
+    const g = document.getElementById('gh-grid'); if (!g) return;
+    g.innerHTML = '<div class="lolo-grid"></div>';
+    const w = g.querySelector('.lolo-grid');
+    for (const r of state.githubRepos) {
+      const c = document.createElement('div');
+      c.className = 'lolo-card';
+      c.innerHTML = `
+        <div class="media" style="display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#140a24,#0a1a2a);color:#00f0ff;font-weight:700;font-size:12px;padding:6px;text-align:center;">${r.name}</div>
+        <div class="meta">
+          <b>${r.full_name}</b>
+          <div style="font-size:9px;margin:3px 0;">${(r.description||'—').substring(0,60)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="color:var(--pink)">★ ${r.stargazers_count}</span>
+            <button class="btn" style="padding:3px 7px;font-size:9.5px;" data-repo="${r.full_name}">▶ ÖFFNEN</button>
+          </div>
+        </div>`;
+      w.appendChild(c);
+    }
+    w.querySelectorAll('[data-repo]').forEach(b => b.addEventListener('click', () => this.oneClick(b.dataset.repo)));
+  },
+  async oneClick(fullName){
+    try {
+      const res = await fetch(`https://api.github.com/repos/${fullName}/contents`);
+      const items = await res.json();
+      const htmls = items.filter(i => i.name.endsWith('.html'));
+      if (!htmls.length) { toast('Keine .html in ' + fullName); return; }
+      const html = htmls.find(h => h.name.toLowerCase().includes('index')) || htmls[0];
+      if (!state.slots.find(s => s.url === html.download_url)) {
+        state.slots.push({ name:html.name, url:html.download_url, id:'s'+Date.now() });
+      }
+      // Switch to slots tab
+      document.querySelectorAll('.mtab').forEach(x => x.classList.remove('active'));
+      const tab = document.querySelector('[data-mtab="slots"]');
+      if (tab) tab.classList.add('active');
+      renderSlotsTab();
+      toast('▶ Slot geladen: ' + html.name);
+    } catch(e) { toast('Fehler: ' + e.message); }
+  }
+};
+
+/* Lolo */
+function renderLoloTab(){
+  document.getElementById('modal-body').innerHTML = `
+    <div class="lolo-drop" id="lolo-drop">
+      <p>📂 Dateien reinziehen oder klicken</p>
+      <p style="font-size:10px;color:var(--dim);margin-top:4px;">Bild · Audio · Video · GLB · PDF · Text</p>
+      <input type="file" id="lolo-file" multiple hidden>
+    </div>
+    <div class="lolo-grid" id="lolo-grid"></div>
+  `;
+  const drop = document.getElementById('lolo-drop'), inp = document.getElementById('lolo-file');
+  drop.addEventListener('click', () => inp.click());
+  inp.addEventListener('change', e => AppLolo.add(e.target.files));
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.borderColor = '#00ff88'; });
+  drop.addEventListener('drop', e => { e.preventDefault(); AppLolo.add(e.dataTransfer.files); });
+  AppLolo.render();
+}
+const AppLolo = {
+  add(files){
+    for (const f of files) {
+      const ext = f.name.split('.').pop().toLowerCase();
+      const type = f.type || (['mp3','wav','ogg','m4a'].includes(ext)?'audio/'+ext:
+        ['mp4','webm','mov'].includes(ext)?'video/'+ext:
+        ['glb','gltf','vrm'].includes(ext)?'model/'+ext:
+        ['pdf'].includes(ext)?'application/pdf':'image/'+ext);
+      state.loloFiles.push({ name:f.name, type, url:URL.createObjectURL(f), size:f.size });
+    }
+    this.render();
+  },
+  render(){
+    const g = document.getElementById('lolo-grid'); if (!g) return;
+    g.innerHTML = '';
+    if (!state.loloFiles.length) { g.innerHTML = '<p style="color:var(--dim);font-size:11px;">Noch leer.</p>'; return; }
+    for (const f of state.loloFiles) {
+      const c = document.createElement('div');
+      c.className = 'lolo-card';
+      c.innerHTML = `<div class="badge">${f.type.split('/')[0].toUpperCase()}</div>`;
+      let m;
+      if (f.type.startsWith('image/')) {
+        m = document.createElement('img'); m.className = 'media'; m.src = f.url;
+      } else if (f.type.startsWith('audio/')) {
+        m = document.createElement('div'); m.className = 'media';
+        m.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#b455ff33,#000);';
+        m.innerHTML = '<span style="font-size:26px;">🎵</span>';
+        const a = document.createElement('audio'); a.src = f.url; a.controls = true; a.style.cssText = 'width:100%;';
+        m.appendChild(a);
+        a.addEventListener('play', () => {
+          if (!Bg.analyser) {
+            try {
+              const ac = new (window.AudioContext||window.webkitAudioContext)();
+              const src = ac.createMediaElementSource(a);
+              const an = ac.createAnalyser(); an.fftSize = 64;
+              src.connect(an); an.connect(ac.destination);
+              Bg.setAudio(an, new Uint8Array(an.frequencyBinCount));
+            } catch(e){}
+          }
+        }, {once:true});
+      } else if (f.type.startsWith('video/')) {
+        m = document.createElement('video'); m.className = 'media'; m.src = f.url; m.controls = true; m.muted = true;
+      } else if (f.type === 'application/pdf') {
+        m = document.createElement('iframe'); m.className = 'media'; m.src = f.url; m.style.border = 'none';
+      } else {
+        m = document.createElement('div'); m.className = 'media';
+        m.style.cssText = 'display:flex;align-items:center;justify-content:center;background:#111;color:var(--cyan);font-size:10px;';
+        m.textContent = '📄 ' + f.name;
+      }
+      c.appendChild(m);
+      const meta = document.createElement('div'); meta.className = 'meta';
+      meta.innerHTML = `<b>${f.name}</b>${(f.size/1024).toFixed(1)} KB`;
+      c.appendChild(meta); g.appendChild(c);
+    }
+  }
+};
+
+/* Beasts */
+function renderBeastsTab(){
+  let html = `<h2>24 Neon-Beast-Formen</h2><div class="lolo-grid" style="grid-template-columns:repeat(auto-fill,minmax(90px,1fr));">`;
+  for (const [id, ico, name] of BEASTS) {
+    html += `<div class="card-item" data-beast="${id}" style="aspect-ratio:auto;padding:8px 4px;">
+      <div class="card-icon">${ico}</div><div class="card-name">${name}</div></div>`;
+  }
+  html += `</div><h2>Costumes</h2><div class="cards-grid">`;
+  for (const [cid, c] of Object.entries(COSTUMES)) {
+    html += `<div class="card-item" data-costume="${cid}" style="box-shadow:0 0 14px ${c.color}55;">
+      <div class="card-icon" style="color:${c.color}">${c.icon}</div>
+      <div><div class="card-name">${c.name}</div></div></div>`;
+  }
+  html += `</div>`;
+  document.getElementById('modal-body').innerHTML = html;
+  document.querySelectorAll('[data-beast]').forEach(el => el.addEventListener('click', () => {
+    state.party[state.leadIndex].beast = el.dataset.beast;
+    toast('🌈 FORM: ' + el.dataset.beast.toUpperCase());
+  }));
+  document.querySelectorAll('[data-costume]').forEach(el => el.addEventListener('click', () => {
+    state.party[state.leadIndex].costume = el.dataset.costume;
+    toast('🧥 KOSTÜM: ' + COSTUMES[el.dataset.costume].name);
+  }));
+}
+
+/* Cards */
+function renderCardsTab(){
+  const collected = state.cards.size, total = Object.keys(CARDS).length;
+  let html = `<p style="color:var(--dim);font-size:11px;margin-bottom:10px;">
+    Karten: <b style="color:var(--cyan);">${collected}/${total}</b> · Klick = Zeitzeuge oder Skill-Buff.</p><div class="cards-grid">`;
+  for (const [id, c] of Object.entries(CARDS)) {
+    const has = state.cards.has(id);
+    html += `<div class="card-item ${has?'':'locked'}" data-card="${id}"
+      style="${has?`box-shadow:0 0 16px hsla(${c.hue},100%,55%,.45);`:''}">
+      <div class="card-icon" style="color:hsl(${c.hue},100%,60%)">${has?c.icon:'?'}</div>
+      <div><div class="card-name">${has?c.name:'???'}</div><div class="card-sub">${has?c.skill:'LOCKED'}</div></div>
+    </div>`;
+  }
+  html += `</div>`;
+  document.getElementById('modal-body').innerHTML = html;
+  document.querySelectorAll('[data-card]').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.card;
+    if (!state.cards.has(id)) return;
+    const w = Object.entries(WITNESSES).find(([k,v]) => v.card === id);
+    if (w) { summonWitness(w[0]); } else {
+      state.mp = 100; state.trust += 2;
+      toast('✨ KARTEN-BUFF: ' + CARDS[id].skill);
+      updateHUD();
+    }
+  }));
+}
+
+/* Witness */
+function renderWitnessTab(){
+  let html = `<p style="color:var(--dim);font-size:11px;margin-bottom:10px;">Beschwöre Geister für Skills &amp; Storys.</p>`;
+  for (const [id, w] of Object.entries(WITNESSES)) {
+    const has = state.witnesses.has(id);
+    html += `<div class="witness-item ${has?'summoned':''}">
+      <div class="witness-icon" style="color:${w.color}">${w.icon}</div>
+      <div style="flex:1;"><b style="color:${w.color}">${w.name}</b><br>
+        <span style="font-size:9.5px;color:var(--dim)">Karte: ${w.card} · Skill: ${w.grantSkill}</span></div>
+      <button class="btn" style="padding:4px 8px;font-size:10px;" data-sum="${id}">${has?'DA':'BESCHWÖREN'}</button>
+    </div>`;
+  }
+  document.getElementById('modal-body').innerHTML = html;
+  document.querySelectorAll('[data-sum]').forEach(b => b.addEventListener('click', () => {
+    summonWitness(b.dataset.sum);
+  }));
+}
+
+/* Slots */
+function renderSlotsTab(){
+  let html = `<div class="gh-row">
+    <input id="slot-url" placeholder="https://… (Vercel, GitHub Pages, etc.)">
+    <button class="btn primary" id="slot-add">＋ SLOT</button>
+  </div><div id="slot-grid"></div>`;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('slot-add').addEventListener('click', () => {
+    const u = document.getElementById('slot-url').value.trim();
+    if (u) { state.slots.push({ name:u.split('/').pop()||'Extern', url:u, id:'s'+Date.now() }); renderSlotsTab(); }
+  });
+  const g = document.getElementById('slot-grid');
+  if (!state.slots.length) { g.innerHTML = '<p style="color:var(--dim);font-size:11px;">Keine Slots. GitHub-Tab → one-click!</p>'; return; }
+  for (const s of state.slots) {
+    const c = document.createElement('div');
+    c.className = 'slot-card';
+    c.style.cssText = 'background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.1);border-radius:8px;overflow:hidden;margin-bottom:8px;';
+    c.innerHTML = `<iframe src="${s.url}" style="width:100%;height:220px;border:none;display:block;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <div style="padding:6px 10px;font-size:10px;color:var(--dim);display:flex;justify-content:space-between;align-items:center;">
+        <span>${s.name}</span>
+        <button class="btn" style="padding:3px 7px;font-size:10px;" data-rm="${s.id}">✕</button>
+      </div>`;
+    g.appendChild(c);
+  }
+  g.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
+    state.slots = state.slots.filter(x => x.id !== b.dataset.rm);
+    renderSlotsTab();
+  }));
+}
+
+/* Editor */
+function renderEditorTab(){
+  document.getElementById('modal-body').innerHTML = `
+    <p style="font-size:11px;color:var(--dim);margin-bottom:8px;">Karte: <b style="color:var(--cyan)">${state.map?.name}</b></p>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+      ${['#','.','~','D','^'].map(t => `<button class="btn edit-t" data-t="${t}">${t}</button>`).join('')}
+    </div>
+    <p style="font-size:10.5px;color:var(--dim);margin-bottom:10px;">Aktuell: <b id="ed-cur" style="color:var(--pink)">${state.editTile}</b></p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn primary" id="ed-tog">${state.editMode?'■ BEENDEN':'▶ EDIT-MODUS'}</button>
+      <button class="btn" id="ed-exp">⬇ JSON EXPORT</button>
+    </div>`;
+  document.querySelectorAll('.edit-t').forEach(b => b.addEventListener('click', () => {
+    state.editTile = b.dataset.t; document.getElementById('ed-cur').textContent = state.editTile;
+  }));
+  document.getElementById('ed-tog').addEventListener('click', () => {
+    state.editMode = !state.editMode;
+    closeModal();
+    if (state.editMode) toast('✏️ EDIT-MODUS: Klick auf Welt setzt Tiles ('+state.editTile+')');
+  });
+  document.getElementById('ed-exp').addEventListener('click', () => {
+    if (!state.map) return;
+    const blob = new Blob([JSON.stringify(state.map, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'map-'+state.mapId+'.json'; a.click();
+  });
+}
+
+function openModal(id){
+  const p = PANELS[id]; if (!p) return;
+  document.getElementById('modal-title').textContent = p.title;
+  document.getElementById('modal-tabs').style.display = 'none';
+  document.getElementById('modal-body').innerHTML = p.html;
+  document.getElementById('modal').classList.add('open');
+  state.screen = 'modal';
+  if (id === 'transmit') {
+    const s = document.getElementById('transmit-status');
+    if (state.intel.size >= state.intelTotal) {
+      s.innerHTML = '✅ Alle Intel! <button class="btn rainbow" id="btn-do-transmit">▶ TRANSMIT NOW</button>';
+      setTimeout(() => document.getElementById('btn-do-transmit')?.addEventListener('click', doTransmit), 40);
+    } else {
+      s.innerHTML = `⚠ Intel: ${state.intel.size}/${state.intelTotal}. Sammle auch Sky-Diamanten (^) per Cosmic Hop!`;
+    }
+  }
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+  if (state.screen === 'modal') state.screen = 'game';
+}
+function doTransmit(){
+  state.cards.add('transmit');
+  state.trust += 15;
+  Bg.triggerEmote('joy');
+  updateHUD(); closeModal();
+  state.shake = 0.9; state.flash = 0.8;
+  toast('📡 TRANSMISSION SECURED // SOLIDARITY FOREVER');
+}
+window.__x42_open = (id) => openModal(id);
+
+/* ===========================================================================
+   INTERACT & SKILLS
+   =========================================================================== */
+function interact(){
+  if (state.screen !== 'game' || !state.near) return;
+  if (state.near.type === 'npc') {
+    const n = state.near.data;
+    const lines = DIALOGUES[n.id]?.[currentMode] || DIALOGUES[n.id]?.utopia;
+    if (lines) { state.shake = .25; Bg.triggerEmote('wave'); Dialogue.start(lines, n.id); }
+  } else if (state.near.type === 'witness') {
+    const w = state.near.data;
+    const lines = WITNESSES[w.type]?.[currentMode] || WITNESSES[w.type]?.utopia;
+    if (lines) Dialogue.start(lines.map(t => ({speaker:w.name, icon:w.icon, text:t})), w.type);
+  } else {
+    const o = state.near.data;
+    openModal(o.id);
+    if (o.card && !state.cards.has(o.card)) {
+      state.cards.add(o.card);
+      if (CARDS[o.card]?.skill) toast(`🎴 KARTE: ${CARDS[o.card].name} → ${CARDS[o.card].skill}`);
+      state.trust += 2;
+    }
+    if (o.type === 'terminal' && !state.terminals.has(o.id)) {
+      state.terminals.add(o.id); state.trust += 1;
+    }
+    if (!state.intel.has(o.id) && o.type !== 'transmit') {
+      state.intel.add(o.id);
+      state.trust += 1;
+      syncBridge();
+    }
+    state.shake = .2;
+    updateHUD();
+  }
+}
+
+function useSkill(){
+  const lead = state.party[state.leadIndex];
+  if (lead.cd > 0 || state.mp < lead.mpCost) {
+    toast('⏳ Skill im Cooldown oder zu wenig MP');
+    return;
+  }
+  state.mp -= lead.mpCost;
+  lead.cd = lead.maxCd;
+  state.shake = 0.55;
+  state.flash = 0.45;
+  if (lead.id === 'red') {
+    toast('🕊 BREAD STORM! Tauben blenden Optiken · +2 Trust');
+    state.trust += 2;
+    for (const w of state.wolves) if (w.mapId === state.mapId) w.stun = 4;
+    Bg.triggerEmote('joy');
+  } else if (lead.id === 'rabbit') {
+    World.jump(); World.jump();
+    toast('🌈 COSMIC HOP! Doppelsprung + Aurora-Schock');
+    for (const w of state.wolves) if (w.mapId === state.mapId && Math.hypot(w.x-state.player.x,w.y-state.player.y) < 140) w.stun = 3.5;
+    Bg.triggerEmote('hop');
+  } else {
+    state.hitbox = true;
+    document.getElementById('hud-keys').classList.remove('hide');
+    toast('👁 SCHRÖDINGER SCAN! Hitboxen & Wahrheit enthüllt');
+    for (const w of state.wolves) if (w.mapId === state.mapId) w.stun = 2.5;
+    Bg.triggerEmote('shield');
+  }
+  updateHUD();
+}
+
+/* ===========================================================================
+   DIALOGUE
+   =========================================================================== */
+const Dialogue = {
+  start(lines, npcId){
+    state.dialogue = { lines, index:0, npcId };
+    state.screen = 'dialogue';
+    this.show();
+    document.getElementById('dialogue').classList.add('open');
+  },
+  show(){
+    const d = state.dialogue; if (!d) return;
+    const line = d.lines[d.index];
+    document.getElementById('dlg-speaker').textContent = line.speaker;
+    document.getElementById('dlg-portrait').textContent = line.icon;
+    document.getElementById('dlg-text').textContent = line.text;
+    document.getElementById('dlg-live').style.display = d.index === d.lines.length-1 ? 'inline-block' : 'none';
+  },
+  next(){
+    const d = state.dialogue; if (!d) return;
+    if (d.index < d.lines.length - 1) { d.index++; this.show(); }
+    else this.close();
+  },
+  close(){
+    state.dialogue = null;
+    document.getElementById('dialogue').classList.remove('open');
+    if (state.screen === 'dialogue') state.screen = 'game';
+  },
+  live(){
+    const speaker = state.dialogue ? state.dialogue.lines[state.dialogue.index].speaker : 'Red Hood';
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({type:'X42_LIVE_TALK', speaker}, '*'); } catch(e){}
+    toast('🎙 LIVE TALK → ' + speaker + ' (postMessage)');
+  }
+};
+
+/* ===========================================================================
+   PARTY, TOAST, HUD
+   =========================================================================== */
+function switchLead(idx){
+  state.leadIndex = idx % state.party.length;
+  document.querySelectorAll('.orb').forEach((b, i) => b.classList.toggle('active', i === state.leadIndex));
+  const p = state.party[state.leadIndex];
+  state.flash = 0.35;
+  Bg.triggerEmote('wave');
+  toast(`🔄 FRONT: ${p.name} (${p.skillName})`);
+  if (state.dockPanel === 'skill') renderSkillDrawer();
+  updateHUD();
+}
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(() => el.classList.remove('show'), 2400);
+}
+function updateHUD(){
+  document.getElementById('hud-loc').textContent = state.map ? state.map.name.split('//')[0].trim() : '—';
+  document.getElementById('hud-trust').textContent = state.trust;
+  document.getElementById('hud-intel').textContent = state.intel.size + '/' + state.intelTotal;
+  document.getElementById('st-trust').textContent = state.trust;
+  document.getElementById('st-mp').textContent = Math.round(state.mp);
+  document.getElementById('st-intel').textContent = state.intel.size + '/' + state.intelTotal;
+  document.getElementById('st-cards').textContent = state.cards.size;
+}
+
+/* ===========================================================================
+   MODE / MIRROR / CAM
+   =========================================================================== */
+function setMode(mode){
+  currentMode = mode;
+  document.body.classList.remove('mode-utopia','mode-dystopia','mode-reality');
+  document.body.classList.add('mode-' + mode);
+  Bg.scene.fog.color.setHex(mode==='dystopia' ? 0x0a0202 : mode==='reality' ? 0x0a0a0a : 0x05060b);
+  toast('🌍 MODUS: ' + MODES[mode].label);
+}
+function toggleMirror(){
+  state.mirror = !state.mirror;
+  document.body.classList.toggle('mirror', state.mirror);
+  toast(state.mirror ? '◐ MIRROR AN' : '◐ MIRROR AUS');
+}
+function cycleCam(){
+  state.camera.angleIdx = (state.camera.angleIdx + 1) % CAMERA_ANGLES.length;
+  toast('🎥 KAMERA: ' + CAMERA_ANGLES[state.camera.angleIdx].name);
+}
+
+/* ===========================================================================
+   WITNESS SUMMON
+   =========================================================================== */
+function summonWitness(id){
+  const w = WITNESSES[id]; if (!w) return;
+  if (state.witnesses.has(id)) { toast('👻 ' + w.name + ' ist schon da!'); return; }
+  if (!state.cards.has(w.card)) { toast('🔒 Brauchst Karte: ' + w.card); return; }
+  const px = Math.floor(state.player.x/TILE), py = Math.floor(state.player.y/TILE);
+  let sx = px+1, sy = py+1;
+  if (World.isBlocked(sx*TILE+TILE/2, sy*TILE+TILE/2)) { sx = px-1; sy = py+1; }
+  if (World.isBlocked(sx*TILE+TILE/2, sy*TILE+TILE/2)) { sx = px+1; sy = py-1; }
+  state.summoned.push({ id:'w_'+id, type:id, name:w.name, icon:w.icon, color:w.color, x:sx, y:sy, mapId:state.mapId });
+  state.witnesses.add(id);
+  state.trust += 3; state.mp = 100;
+  state.flash = 0.6; state.shake = 0.4;
+  Bg.triggerEmote('joy');
+  toast(`👻 ${w.name}! Skill: ${w.grantSkill}`);
+  updateHUD();
+}
+
+/* ===========================================================================
+   PDF
+   =========================================================================== */
+function downloadPDF(){
+  const a = document.createElement('a');
+  a.href = PRESENTATION_PDF_URL;
+  a.download = 'Red-Street-Hood-Presentation.pdf';
+  a.target = '_blank'; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function syncBridge(){
+  try { if (window.parent && window.parent !== window && window.parent.X42_BRIDGE) window.parent.X42_BRIDGE.syncTrustToProtection(1); } catch(e){}
+}
+
+/* ===========================================================================
+   EVENTS
+   =========================================================================== */
+function bindEvents(){
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    state.keys[k] = true;
+    if (state.dialogue) {
+      if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); Dialogue.next(); }
+      if (k === 'f') { e.preventDefault(); Dialogue.live(); }
+      return;
+    }
+    // Only prevent default for game keys when not in modal input
+    const inInput = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
+    if (inInput) return;
+    if (k === 'e' || k === 'enter') { e.preventDefault(); interact(); }
+    if (k === ' ') { e.preventDefault(); World.jump(); }
+    if (k === 'f') { e.preventDefault(); useSkill(); }
+    if (k === '1') switchLead(0);
+    if (k === '2') switchLead(1);
+    if (k === '3') switchLead(2);
+    if (k === 'c') cycleCam();
+    if (k === 'h') {
+      state.hitbox = !state.hitbox;
+      toast(state.hitbox ? '⬚ HITBOX AN' : '⬚ HITBOX AUS');
+    }
+    if (k === 'm') toggleMirror();
+    if (k === 'escape') {
+      if (state.editMode) { state.editMode = false; toast('Edit-Modus beendet'); }
+      else if (document.getElementById('modal').classList.contains('open')) closeModal();
+    }
+  });
+  window.addEventListener('keyup', e => { state.keys[e.key.toLowerCase()] = false; });
+
+  const wc = document.getElementById('world');
+  wc.addEventListener('pointerdown', e => {
+    if (state.screen !== 'game') return;
+    if (state.editMode) {
+      const tx = Math.floor((e.clientX + state.camera.x) / TILE);
+      const ty = Math.floor((e.clientY + state.camera.y) / TILE);
+      if (ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return;
+      const row = state.map.tiles[ty];
+      state.map.tiles[ty] = row.substring(0, tx) + state.editTile + row.substring(tx+1);
+      return;
+    }
+    state.pointTarget = { x:e.clientX + state.camera.x, y:e.clientY + state.camera.y };
+  });
+
+  document.getElementById('dlg-next').addEventListener('click', () => Dialogue.next());
+  document.getElementById('dlg-live').addEventListener('click', () => Dialogue.live());
+  document.getElementById('modal-x').addEventListener('click', closeModal);
+  document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+  document.getElementById('hud-keys').addEventListener('click', () => {
+    document.getElementById('hud-keys').classList.toggle('hide');
+  });
+
+  document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('intro').classList.add('hidden');
+    state.screen = 'game';
+    World.loadMap('street', 20, 18);
+    document.querySelectorAll('.orb')[state.leadIndex]?.classList.add('active');
+    updateHUD();
+    AppGitHub.load().catch(()=>{});
+    Bg.triggerEmote('wave');
+  });
+  document.getElementById('btn-pdf-intro').addEventListener('click', downloadPDF);
+
+  // touch joystick
+  const stick = document.getElementById('stick'), knob = document.getElementById('knob');
+  let active = false;
+  const move = e => {
+    if (!active) return;
+    const r = stick.getBoundingClientRect(), cx = r.left+r.width/2, cy = r.top+r.height/2;
+    let dx = e.clientX-cx, dy = e.clientY-cy;
+    const max = 34, d = Math.hypot(dx,dy);
+    if (d > max) { dx = dx/d*max; dy = dy/d*max; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    state.joystick.active = true; state.joystick.dx = dx/max; state.joystick.dy = dy/max;
+  };
+  stick.addEventListener('pointerdown', e => { active = true; stick.setPointerCapture(e.pointerId); move(e); });
+  stick.addEventListener('pointermove', move);
+  const end = () => { active = false; knob.style.transform = 'translate(0,0)'; state.joystick.active = false; state.joystick.dx = 0; state.joystick.dy = 0; };
+  stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
+  document.getElementById('act-btn').addEventListener('click', () => {
+    if (state.screen === 'game') interact();
+    else if (state.screen === 'dialogue') Dialogue.next();
+  });
+  document.getElementById('jump-btn').addEventListener('click', () => World.jump());
+}
+
+/* ===========================================================================
+   LOOP & INIT
+   =========================================================================== */
+let lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  let dt = Math.min((ts - lastTs)/1000, 0.05);
+  lastTs = ts;
+  state.T += dt;
+
+  // Lab color lerp
+  lab.currentColor.lerp(lab.targetColor, 1 - Math.exp(-4.5 * dt));
+
+  Bg.tick(dt);
+  World.tick(dt);
+}
+
+/* INIT */
+Bg.init();
+World.init();
+bindEvents();
+setMode('utopia');
+updateLab();
+World.loadMap('street', 20, 18);
+updateHUD();
+requestAnimationFrame(loop);
+
+window.X42_BRIDGE = {
+  syncTrustToProtection: n => { state.trust += (n||1); updateHUD(); },
+  setMode, summon: summonWitness, switchLead, useSkill
+};
+</script>
+</body>
+</html>
