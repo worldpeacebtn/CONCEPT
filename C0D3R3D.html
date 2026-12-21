@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>X42 // RED STREET HOOD — ST. PAULI WE OS v2.0</title>
+<style>
+/* ============================ THEME VARS ============================ */
+:root{
+  --bg:#05060b; --cyan:#00f0ff; --pink:#ff2a85; --green:#00ff88;
+  --amber:#ffb800; --red:#ff3355; --txt:#e8edf5; --dim:#8b9bb4;
+  --glass:rgba(13,16,26,0.86); --border:rgba(0,240,255,0.28);
+  --accent:#00f0ff; --accent2:#ff2a85; --sky1:#0a0e1a; --sky2:#12081a;
+  --ground:#0c111c; --wall1:#1a2233; --wall2:#0d1220; --glow:0.35;
+}
+body.mode-utopia{
+  --bg:#040a12; --cyan:#00f0ff; --pink:#ff2a85; --green:#00ff88;
+  --amber:#ffd24d; --red:#ff5577; --txt:#f0f8ff; --dim:#9fb4cc;
+  --accent:#00ffd5; --accent2:#ff66cc; --sky1:#0a1a2a; --sky2:#1a0a2a;
+  --ground:#0e1626; --wall1:#1e2a44; --wall2:#0f1726; --glow:0.55;
+}
+body.mode-dystopia{
+  --bg:#080404; --cyan:#ff3355; --pink:#8b0026; --green:#4a6a3a;
+  --amber:#a07020; --red:#ff0022; --txt:#d8c8c8; --dim:#6a5a5a;
+  --accent:#ff3355; --accent2:#6a3a8a; --sky1:#140608; --sky2:#080204;
+  --ground:#100808; --wall1:#2a1414; --wall2:#180808; --glow:0.7;
+}
+body.mode-reality{
+  --bg:#0a0a0a; --cyan:#c8c8c8; --pink:#8a8a8a; --green:#9a9a7a;
+  --amber:#b0a070; --red:#c05050; --txt:#e0e0e0; --dim:#888888;
+  --accent:#b0b0b0; --accent2:#707070; --sky1:#1a1a1a; --sky2:#0a0a0a;
+  --ground:#141414; --wall1:#2a2a2a; --wall2:#1a1a1a; --glow:0.15;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+  -webkit-font-smoothing:antialiased;user-select:none;touch-action:none;
+  transition:background 0.6s ease;}
+
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;}
+#bg{z-index:1;}
+#world{z-index:2;}
+
+/* ============================ HUD ============================ */
+#hud{position:fixed;top:0;left:0;right:0;z-index:10;pointer-events:none;
+  padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;}
+.hud-pill{display:flex;align-items:center;gap:5px;background:var(--glass);
+  border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:11px;
+  backdrop-filter:blur(8px);pointer-events:auto;}
+.hud-pill .lbl{color:var(--cyan);letter-spacing:0.08em;font-size:10px;}
+.hud-pill .val{font-weight:700;color:#fff;}
+.hud-btn{font-family:inherit;font-size:10px;font-weight:700;padding:5px 9px;border-radius:5px;
+  border:1px solid var(--border);background:var(--glass);color:var(--txt);cursor:pointer;
+  backdrop-filter:blur(8px);letter-spacing:0.05em;}
+.hud-btn:hover{border-color:var(--cyan);box-shadow:0 0 10px var(--glow);}
+.hud-btn.active{background:rgba(0,240,255,0.16);color:var(--cyan);border-color:var(--cyan);}
+.hud-btn[data-mode="utopia"].active{background:rgba(0,255,213,0.2);color:#00ffd5;border-color:#00ffd5;}
+.hud-btn[data-mode="dystopia"].active{background:rgba(255,51,85,0.2);color:#ff3355;border-color:#ff3355;}
+.hud-btn[data-mode="reality"].active{background:rgba(200,200,200,0.2);color:#e0e0e0;border-color:#c8c8c8;}
+
+#prompt{position:fixed;left:50%;bottom:calc(33vh + 16px);transform:translateX(-50%);
+  z-index:11;background:rgba(5,6,11,0.94);border:1px solid var(--cyan);border-radius:8px;
+  padding:6px 12px;font-size:11px;color:var(--cyan);display:none;
+  box-shadow:0 0 18px var(--glow);letter-spacing:0.06em;pointer-events:none;
+  max-width:90vw;text-align:center;}
+
+/* ============================ OS SHEET ============================ */
+#osx{position:fixed;left:0;right:0;bottom:0;z-index:20;
+  height:60vh;max-height:70vh;
+  background:linear-gradient(180deg,rgba(10,13,22,0.97),rgba(5,6,11,0.98));
+  border-top:1px solid var(--cyan);border-radius:20px 20px 0 0;
+  box-shadow:0 -20px 60px var(--glow);
+  display:flex;flex-direction:column;
+  transition:transform 0.35s cubic-bezier(0.22,0.61,0.36,1);}
+#osx.collapsed{transform:translateY(calc(100% - 48px));}
+#osx-handle{height:26px;display:flex;align-items:center;justify-content:center;cursor:grab;flex-shrink:0;}
+#osx-handle .grip{width:40px;height:4px;border-radius:2px;background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan);}
+#osx-header{display:flex;justify-content:space-between;align-items:center;padding:0 14px 6px;flex-shrink:0;}
+.osx-status{display:flex;align-items:center;gap:8px;}
+.osx-time{font-size:12px;font-weight:700;color:#fff;letter-spacing:0.06em;}
+.osx-title{font-size:9px;color:var(--cyan);letter-spacing:0.12em;}
+.osx-icon-btn{width:26px;height:26px;border-radius:7px;border:1px solid rgba(255,255,255,0.15);
+  background:rgba(255,255,255,0.05);color:var(--txt);cursor:pointer;font-size:13px;
+  display:flex;align-items:center;justify-content:center;font-family:inherit;}
+.osx-icon-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+#osx-apps{padding:6px 14px;display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;flex-shrink:0;overflow-x:auto;}
+.osx-app{display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:8px 4px;border-radius:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.03);transition:all 0.2s;position:relative;}
+.osx-app:hover{border-color:var(--cyan);background:rgba(0,240,255,0.08);transform:translateY(-2px);}
+.osx-app-icon{width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,rgba(0,240,255,0.2),rgba(255,42,133,0.2));
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  border:1px solid rgba(255,255,255,0.12);}
+.osx-app-name{font-size:8px;color:var(--dim);letter-spacing:0.08em;text-align:center;}
+.osx-badge{position:absolute;top:2px;right:2px;font-size:8px;padding:1px 4px;border-radius:6px;
+  background:var(--red);color:#fff;font-weight:700;}
+
+/* ============================ MODAL ============================ */
+#modal{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  padding:12px;background:rgba(4,6,12,0.92);backdrop-filter:blur(14px);}
+#modal.open{display:flex;}
+.modal-window{width:100%;max-width:920px;height:88vh;background:#0d1019;
+  border:1px solid var(--cyan);border-radius:12px;display:flex;flex-direction:column;
+  overflow:hidden;box-shadow:0 0 44px var(--glow);}
+.modal-bar{padding:10px 14px;background:#121726;border-bottom:1px solid rgba(255,255,255,0.1);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.modal-bar strong{font-size:12px;letter-spacing:0.06em;color:var(--cyan);}
+.modal-body{flex:1;overflow-y:auto;padding:18px 22px;user-select:text;line-height:1.6;font-size:13px;}
+.modal-body h2{color:var(--cyan);font-size:17px;margin:16px 0 6px;
+  border-bottom:1px solid var(--border);padding-bottom:4px;}
+.modal-body h2:first-child{margin-top:0;}
+.modal-body h3{color:#ff7eb6;font-size:13px;margin:12px 0 5px;}
+.modal-body p{margin-bottom:9px;color:#dbe3f0;}
+.modal-body ul{margin:0 0 10px 18px;color:#dbe3f0;}
+.modal-body li{margin-bottom:4px;}
+.modal-body code{color:var(--amber);background:rgba(0,0,0,0.4);padding:1px 4px;border-radius:3px;}
+
+/* ============================ LOLO ============================ */
+.lolo-drop{border:2px dashed var(--border);border-radius:10px;padding:20px;
+  text-align:center;cursor:pointer;margin-bottom:12px;background:rgba(0,240,255,0.04);}
+.lolo-drop p{color:var(--cyan);font-size:12px;}
+.lolo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
+.lolo-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);
+  border-radius:8px;overflow:hidden;position:relative;}
+.lolo-card .media{width:100%;height:130px;object-fit:cover;display:block;background:#000;}
+.lolo-card .meta{padding:6px 8px;font-size:9px;color:var(--dim);}
+.lolo-card .meta b{color:#fff;display:block;font-size:10px;margin-bottom:2px;}
+.lolo-card .badge{position:absolute;top:5px;left:5px;font-size:8px;padding:2px 5px;
+  border-radius:3px;background:rgba(0,0,0,0.75);color:var(--cyan);
+  border:1px solid var(--border);}
+
+/* ============================ DIALOGUE ============================ */
+#dialogue{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;padding:10px;pointer-events:auto;}
+#dialogue.open{display:block;}
+.dlg-box{max-width:820px;margin:0 auto;background:rgba(10,13,22,0.97);
+  border:1px solid var(--cyan);border-radius:12px;padding:12px 16px 10px;
+  box-shadow:0 0 36px var(--glow);}
+.dlg-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.dlg-portrait{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;font-size:18px;border:1px solid rgba(255,255,255,0.18);
+  background:rgba(255,255,255,0.04);flex-shrink:0;}
+.dlg-speaker{font-size:11px;letter-spacing:0.1em;color:var(--cyan);font-weight:700;}
+.dlg-text{font-size:13px;line-height:1.5;color:#e8edf5;min-height:40px;}
+.dlg-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
+.dlg-hint{font-size:9px;color:var(--dim);letter-spacing:0.08em;}
+.dlg-actions{display:flex;gap:6px;}
+.dlg-btn{font-family:inherit;font-size:10px;font-weight:700;letter-spacing:0.05em;
+  padding:5px 10px;border-radius:5px;cursor:pointer;border:1px solid var(--border);
+  background:rgba(0,240,255,0.08);color:var(--cyan);}
+.dlg-btn:hover{background:rgba(0,240,255,0.2);}
+.dlg-btn.live{border-color:var(--green);color:var(--green);background:rgba(0,255,136,0.1);}
+.dlg-btn.live:hover{background:var(--green);color:#04120a;}
+
+/* ============================ TOUCH ============================ */
+#touch{position:fixed;inset:0;z-index:15;pointer-events:none;display:none;}
+#touch .stick{position:absolute;left:18px;bottom:calc(60vh + 18px);width:110px;height:110px;
+  border-radius:50%;border:1px solid var(--border);background:rgba(13,16,26,0.5);
+  pointer-events:auto;touch-action:none;backdrop-filter:blur(6px);}
+#touch .knob{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;
+  border-radius:50%;background:rgba(0,240,255,0.55);border:1px solid var(--cyan);
+  transition:transform 0.05s linear;}
+#touch .act{position:absolute;right:18px;bottom:calc(60vh + 18px);width:64px;height:64px;
+  border-radius:50%;border:1px solid var(--green);background:rgba(0,255,136,0.18);
+  color:var(--green);font-size:11px;font-weight:700;pointer-events:auto;touch-action:none;
+  font-family:inherit;display:flex;align-items:center;justify-content:center;}
+@media (pointer:coarse){ #touch{display:block;} }
+
+/* ============================ INTRO ============================ */
+#intro{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(5,6,11,0.94);backdrop-filter:blur(14px);}
+#intro.hidden{display:none;}
+.intro-card{width:100%;max-width:620px;border:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(18,23,38,0.98),rgba(10,12,20,0.98));
+  border-radius:14px;padding:22px 24px;box-shadow:0 0 44px var(--glow);
+  max-height:92vh;overflow:auto;}
+.intro-card .badge{display:inline-block;font-size:9px;letter-spacing:0.14em;padding:3px 7px;
+  border-radius:4px;background:rgba(255,42,133,0.16);border:1px solid var(--pink);
+  color:var(--pink);margin-bottom:10px;}
+.intro-card h1{font-size:22px;letter-spacing:0.04em;margin-bottom:5px;line-height:1.15;}
+.intro-card h1 span{color:var(--red);}
+.intro-card .sub{color:var(--dim);font-size:11px;margin-bottom:14px;letter-spacing:0.06em;}
+.intro-card p{font-size:12px;line-height:1.55;color:#cfd8e8;margin-bottom:10px;}
+.intro-card ul{list-style:none;margin:0 0 14px;padding:0;}
+.intro-card li{font-size:11.5px;line-height:1.5;padding:3px 0 3px 14px;position:relative;color:#cfd8e8;}
+.intro-card li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+.btn{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:0.06em;
+  padding:9px 14px;border-radius:7px;cursor:pointer;border:1px solid var(--border);
+  background:rgba(0,240,255,0.08);color:var(--cyan);transition:all 0.2s;}
+.btn:hover{background:rgba(0,240,255,0.2);box-shadow:0 0 14px var(--glow);}
+.btn.primary{background:rgba(0,255,136,0.14);border-color:var(--green);color:var(--green);}
+.btn.primary:hover{background:var(--green);color:#04120a;}
+.btn.pink{background:rgba(255,42,133,0.14);border-color:var(--pink);color:#ff7eb6;}
+.btn.pink:hover{background:var(--pink);color:#fff;}
+
+/* ============================ CARDS ============================ */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;}
+.card-item{aspect-ratio:2/3;border-radius:8px;padding:10px 6px;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;
+  text-align:center;position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.15);
+  background:linear-gradient(180deg,rgba(20,24,40,0.9),rgba(5,8,15,0.95));
+  cursor:pointer;transition:all 0.2s;}
+.card-item:hover{transform:translateY(-3px);border-color:var(--cyan);}
+.card-item.locked{opacity:0.4;cursor:default;}
+.card-item .card-icon{font-size:30px;filter:drop-shadow(0 0 10px currentColor);}
+.card-item .card-name{font-size:8px;letter-spacing:0.06em;font-weight:700;margin-top:5px;}
+.card-item .card-sub{font-size:7px;color:var(--dim);letter-spacing:0.04em;}
+
+/* ============================ SLOT ============================ */
+.slot-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);
+  border-radius:8px;overflow:hidden;margin-bottom:8px;}
+.slot-card iframe{width:100%;height:200px;border:none;display:block;}
+.slot-card .meta{padding:6px 10px;font-size:10px;color:var(--dim);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;}
+
+/* ============================ TASKS ============================ */
+.task-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;
+  background:rgba(255,255,255,0.03);margin-bottom:5px;font-size:11px;}
+.task-item.done{background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.3);}
+.task-check{width:16px;height:16px;border-radius:4px;border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;}
+.task-item.done .task-check{background:var(--green);color:#04120a;border-color:var(--green);}
+.task-text{flex:1;}
+.task-prog{font-size:9px;color:var(--dim);}
+
+/* ============================ WITNESS ============================ */
+.witness-item{display:flex;align-items:center;gap:8px;padding:8px;border-radius:6px;
+  background:rgba(255,255,255,0.03);margin-bottom:6px;cursor:pointer;font-size:11px;
+  border:1px solid transparent;}
+.witness-item:hover{border-color:var(--cyan);background:rgba(0,240,255,0.08);}
+.witness-item.summoned{border-color:var(--green);background:rgba(0,255,136,0.08);}
+.witness-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;
+  justify-content:center;font-size:16px;background:rgba(255,255,255,0.05);flex-shrink:0;}
+
+/* ============================ MIRROR ============================ */
+body.mirror #bg,body.mirror #world{filter:invert(0.85) hue-rotate(180deg) contrast(1.25);}
+body.mirror #hud,body.mirror #osx,body.mirror #modal,body.mirror #dialogue,
+body.mirror #prompt,body.mirror #touch{filter:invert(0.85) hue-rotate(180deg) contrast(1.25);}
+
+/* ============================ RESPONSIVE ============================ */
+@media (max-width:640px){
+  #osx{height:60vh;}
+  .osx-app-icon{width:34px;height:34px;font-size:16px;}
+  .intro-card h1{font-size:18px;}
+  #prompt{bottom:calc(30vh + 12px);font-size:10px;}
+  .hud-pill{padding:3px 7px;font-size:10px;}
+  .modal-window{height:92vh;}
+}
+@media (min-width:860px){
+  #osx{left:auto;right:14px;bottom:14px;width:400px;height:auto;max-height:58vh;
+    border-radius:20px;border:1px solid var(--cyan);}
+  #osx.collapsed{transform:translateY(calc(100% - 44px));}
+  #prompt{bottom:14px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+<canvas id="world"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <div class="hud-pill"><span class="lbl">LOC</span><span id="hud-loc" class="val">—</span></div>
+    <div class="hud-pill"><span class="lbl">INTEL</span><span id="hud-intel" class="val">0/8</span></div>
+    <div class="hud-pill"><span class="lbl">TASKS</span><span id="hud-tasks" class="val">0/4</span></div>
+    <div class="hud-pill"><span class="lbl">TRUST</span><span id="hud-trust" class="val">0</span></div>
+  </div>
+  <div style="display:flex;gap:5px;flex-wrap:wrap;">
+    <button class="hud-btn" data-mode="utopia">✿ UTOPIE</button>
+    <button class="hud-btn" data-mode="dystopia">☠ DYSTOPIE</button>
+    <button class="hud-btn" data-mode="reality">◉ REALITÄT</button>
+    <button class="hud-btn" id="btn-hud-mirror">◐</button>
+    <button class="hud-btn active" id="btn-hud-os">◫</button>
+  </div>
+</div>
+
+<div id="prompt">[E] INTERAGIEREN</div>
+
+<!-- OS SHEET -->
+<div id="osx">
+  <div id="osx-handle"><div class="grip"></div></div>
+  <div id="osx-header">
+    <div class="osx-status">
+      <span class="osx-time" id="osx-time">--:--</span>
+      <span class="osx-title">RED STREET OS</span>
+    </div>
+    <div style="display:flex;gap:5px;">
+      <button class="osx-icon-btn" id="osx-min">—</button>
+    </div>
+  </div>
+  <div id="osx-apps"></div>
+  <div id="osx-view" style="display:none;"></div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-window">
+    <div class="modal-bar">
+      <strong id="modal-title">—</strong>
+      <button class="osx-icon-btn" id="modal-close">✕</button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- DIALOGUE -->
+<div id="dialogue">
+  <div class="dlg-box">
+    <div class="dlg-head">
+      <div id="dlg-portrait" class="dlg-portrait">🐰</div>
+      <div id="dlg-speaker" class="dlg-speaker">SPEAKER</div>
+    </div>
+    <div id="dlg-text" class="dlg-text"></div>
+    <div class="dlg-foot">
+      <span class="dlg-hint">E / SPACE / KLICK</span>
+      <div class="dlg-actions">
+        <button id="dlg-live" class="dlg-btn live">🎙 LIVE</button>
+        <button id="dlg-next" class="dlg-btn">WEITER ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOUCH -->
+<div id="touch">
+  <div class="stick" id="stick"><div class="knob" id="knob"></div></div>
+  <button class="act" id="act-btn">E</button>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-card">
+    <span class="badge">X42 // ST. PAULI WE // OS v2.0</span>
+    <h1>RED STREET HOOD <span>// DOVE WHISPERER</span></h1>
+    <div class="sub">2.5D JRPG · Drei Welten · Zeitzeugen · GitHub One-Click</div>
+    <p><strong>Drei Modi:</strong> UTOPIE (Hoffnung) · DYSTOPIE (Überwachung) · REALITÄT (Dokumentation). Jeder Modus verändert Farben, Dialoge und die Welt.</p>
+    <ul>
+      <li><strong>WASD / Pfeile</strong> bewegen · <strong>E / Space</strong> interagieren · <strong>M</strong> Mirror</li>
+      <li><strong>Touch:</strong> Joystick links · Aktion rechts · Tippen auf Welt = hinlaufen</li>
+      <li><strong>OS-Panel</strong> unten: GitHub, Lolo, Slots, Tasks, Witnesses, Editor, Cards</li>
+      <li><strong>GitHub</strong> lädt automatisch <code>worldpeacebtn</code>-Repos — ein Klick öffnet das Minigame</li>
+      <li><strong>Zeitzeugen</strong> (Arendt, Stark, Đỗ Anh Lân …) per Karte beschwören</li>
+      <li><strong>Aufgaben:</strong> 8 Intel · 3 Zeitzeugen · 4 Terminals · Transmit</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-start">▶ TRANSMISSION STARTEN</button>
+      <button class="btn pink" id="btn-pdf-intro">⬇ RED STREET HOOD PDF</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ===========================================================================
+   DOWNLOAD: RED STREET HOOD PRESENTATION (PDF)
+   Lege die PDF neben diese Datei: ./Red-Street-Hood-Presentation.pdf
+   =========================================================================== */
+const PRESENTATION_PDF_URL = './Red-Street-Hood-Presentation.pdf';
+
+/* ===========================================================================
+   HELPERS
+   ========================================================================= */
+const TAU = Math.PI * 2;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const rand = (a,b)=>a+Math.random()*(b-a);
+
+/* ===========================================================================
+   MODE SYSTEM
+   ========================================================================= */
+const MODES = {
+  utopia: {
+    label:'UTOPIE',
+    sky1:'#0a1a2a', sky2:'#1a0a2a',
+    ground:'#0e1626', wall1:'#1e2a44', wall2:'#0f1726',
+    accent:'#00ffd5', accent2:'#ff66cc',
+    particleColor:0x00ffd5, particleSize:0.18, particleCount:700,
+    weather:'fireflies',
+    dialogueTone:'warm'
+  },
+  dystopia: {
+    label:'DYSTOPIE',
+    sky1:'#140608', sky2:'#080204',
+    ground:'#100808', wall1:'#2a1414', wall2:'#180808',
+    accent:'#ff3355', accent2:'#6a3a8a',
+    particleColor:0xff3355, particleSize:0.12, particleCount:500,
+    weather:'rain',
+    dialogueTone:'cold'
+  },
+  reality: {
+    label:'REALITÄT',
+    sky1:'#1a1a1a', sky2:'#0a0a0a',
+    ground:'#141414', wall1:'#2a2a2a', wall2:'#1a1a1a',
+    accent:'#b0b0b0', accent2:'#707070',
+    particleColor:0xb0b0b0, particleSize:0.10, particleCount:300,
+    weather:'none',
+    dialogueTone:'documentary'
+  }
+};
+
+let currentMode = 'utopia';
+
+/* ===========================================================================
+   DATA: MAPS (echte Standorte)
+   ========================================================================= */
+const MAPS = {
+  street: {
+    name:'Reeperbahn // St. Pauli',
+    tiles:[
+      '########################################',
+      '#......................................#',
+      '#......................................#',
+      '#..######....######....######..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..#.D..#....#.D..#....#.D..#..........#',
+      '#..#....#....#....#....#....#..........#',
+      '#..######....######....######..........#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#...............................#####..#',
+      '#...............................#...#..#',
+      '#...............................#.D.#..#',
+      '#...............................#####..#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '#......................................#',
+      '########################################'
+    ],
+    exits:[
+      {x:5,y:6,to:'friesen',toX:10,toY:12,label:'Friesenstraße 22 // Hammerbrook'},
+      {x:15,y:6,to:'chau',toX:12,toY:12,label:'Châu-und-Lân-Straße 6 // Moorfleet'},
+      {x:25,y:6,to:'frauenzimmer',toX:12,toY:14,label:'FrauenZimmer // Hinrichsenstr. 4a'},
+      {x:34,y:16,to:'terminal',toX:9,toY:10,label:'X42 Network Terminal'}
+    ],
+    npcs:[
+      {id:'pigeon',x:10,y:12,name:'Taubenpfleger',color:'#ff88ee',icon:'🐦'},
+      {id:'musician',x:30,y:20,name:'Straßenmusiker',color:'#ffb800',icon:'🎸'},
+      {id:'activist',x:20,y:10,name:'Aktivistin',color:'#00f0ff',icon:'✊'}
+    ],
+    objects:[
+      {id:'flyer_street',x:2,y:12,type:'flyer',label:'Flyer // Red Street Hood',icon:'📄',card:'flyer'},
+      {id:'poster_street',x:11,y:10,type:'poster',label:'Poster // Modul A–C',icon:'📌',card:'modul_a'}
+    ],
+    decor:[
+      {x:3,y:2,w:6,h:2,hue:180,text:'FRIESENSTR. 22 // S3'},
+      {x:13,y:2,w:6,h:2,hue:330,text:'CHÂU & LÂN // S21'},
+      {x:23,y:2,w:6,h:2,hue:180,text:'FRAUENZIMMER // U3'},
+      {x:32,y:13,w:5,h:2,hue:180,text:'X42 TERMINAL'}
+    ]
+  },
+  friesen: {
+    name:'Friesenstraße 22 // Hammerbrook',
+    tiles:[
+      '####################','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','#..................#','#..................#',
+      '#..................#','##########D#########'
+    ],
+    exits:[{x:10,y:13,to:'street',toX:5,toY:7,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'mondhase_f',x:5,y:6,name:'Mondhase',color:'#00f0ff',icon:'🐰'},
+      {id:'sozial_f',x:14,y:6,name:'Sozialarbeiter',color:'#ffb800',icon:'🧑‍💼'}
+    ],
+    objects:[
+      {id:'terminal_friesen',x:10,y:2,type:'terminal',label:'Computer // Fall 1',icon:'💻',card:'friesen'},
+      {id:'poster_friesen',x:2,y:4,type:'poster',label:'Poster // Modul A',icon:'📌',card:'modul_a'}
+    ],
+    decor:[
+      {x:3,y:10,w:3,h:1,hue:180,text:'BETT 400'},
+      {x:4,y:10,w:3,h:1,hue:180,text:'BETT 400'},
+      {x:5,y:10,w:3,h:1,hue:180,text:'BETT 400'}
+    ]
+  },
+  chau: {
+    name:'Châu-und-Lân-Straße 6 // Moorfleet',
+    tiles:[
+      '########################','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','############D###########'
+    ],
+    exits:[{x:12,y:13,to:'street',toX:15,toY:7,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'mondhase_h',x:8,y:6,name:'Mondhase (Kollektiv)',color:'#00f0ff',icon:'🐰'},
+      {id:'security_h',x:16,y:6,name:'Sternenkatze // Security',color:'#00ff88',icon:'🐱'},
+      {id:'gedenken',x:10,y:4,name:'Gedenken',color:'#ff3355',icon:'🕯'}
+    ],
+    objects:[
+      {id:'terminal_chau',x:12,y:2,type:'terminal',label:'Computer // Fall 3/4',icon:'💻',card:'chau'},
+      {id:'poster_chau',x:2,y:4,type:'poster',label:'Poster // Modul B',icon:'📌',card:'modul_b'},
+      {id:'gedenk_chau',x:10,y:6,type:'terminal',label:'GEDENKEN // Halskestraße 1980',icon:'🕯',card:'chau'}
+    ],
+    decor:[
+      {x:4,y:10,w:3,h:1,hue:330,text:'BETT 300'},
+      {x:7,y:10,w:3,h:1,hue:330,text:'BETT 300'},
+      {x:10,y:10,w:3,h:1,hue:330,text:'BETT 300'}
+    ]
+  },
+  frauenzimmer: {
+    name:'FrauenZimmer // Hinrichsenstr. 4a',
+    tiles:[
+      '########################','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '#......................#','#......................#','#......................#',
+      '############D###########'
+    ],
+    exits:[{x:12,y:15,to:'street',toX:25,toY:7,label:'Zurück zur Reeperbahn'}],
+    npcs:[
+      {id:'betreiberin_fz',x:8,y:8,name:'Betreiberin FrauenZimmer',color:'#ff2a85',icon:'👩‍💼'},
+      {id:'bewohnerin_fz',x:16,y:8,name:'Bewohnerin',color:'#00f0ff',icon:'🦸'}
+    ],
+    objects:[
+      {id:'terminal_fz',x:12,y:2,type:'terminal',label:'Computer // FrauenZimmer',icon:'💻',card:'frauenzimmer'},
+      {id:'flyer_fz',x:2,y:4,type:'flyer',label:'Flyer // Red Street Hood PDF',icon:'📄',card:'flyer'}
+    ],
+    decor:[
+      {x:4,y:12,w:3,h:1,hue:180,text:'ZIMMER 30'},
+      {x:8,y:12,w:3,h:1,hue:180,text:'WOHNEN 20'},
+      {x:12,y:12,w:3,h:1,hue:180,text:'ZIMMER 30'}
+    ]
+  },
+  terminal: {
+    name:'X42 Network Terminal',
+    tiles:[
+      '##################','#................#','#................#',
+      '#................#','#................#','#................#',
+      '#................#','#................#','#................#',
+      '#................#','#................#','#########D########'
+    ],
+    exits:[{x:9,y:11,to:'street',toX:34,toY:17,label:'Zurück zur Reeperbahn'}],
+    npcs:[{id:'prof_bunny',x:9,y:4,name:'Professor Bunny',color:'#00f0ff',icon:'🐰'}],
+    objects:[
+      {id:'main_terminal',x:9,y:1,type:'terminal',label:'X42 Hauptterminal',icon:'🖥',card:'arendt'},
+      {id:'term_a',x:3,y:6,type:'terminal',label:'Modul A',icon:'💻',card:'modul_a'},
+      {id:'term_b',x:15,y:6,type:'terminal',label:'Modul B',icon:'💻',card:'modul_b'},
+      {id:'term_c',x:3,y:9,type:'terminal',label:'Modul C',icon:'💻',card:'modul_c'},
+      {id:'transmit',x:15,y:9,type:'terminal',label:'TRANSMIT',icon:'📡',card:'transmit'}
+    ],
+    decor:[]
+  }
+};
+
+/* ===========================================================================
+   DATA: DIALOGUES (mode-aware)
+   ========================================================================= */
+const DIALOGUES = {
+  pigeon: {
+    utopia:[
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Die Tauben kennen dich, Red Riding Coat. Sie erinnern sich an jede Fütterung.'},
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Sie sagen mir, wo die Kameras stehen. Und wo die Wölfe nachts patrouillieren.'},
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Wenn du sie rufst, werden sie kommen. Bread Storm. Sie blenden die Optiken.'}
+    ],
+    dystopia:[
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Die Tauben sind tot. Die Stadt hat sie vergiftet.'},
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Sie sagen nichts mehr. Sie sind nur noch Zahlen in einem Bericht.'},
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Aber du. Du bist noch hier. Das ist etwas.'}
+    ],
+    reality:[
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Ich füttere die Tauben seit zwölf Jahren. Jeden Morgen um sechs.'},
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Die Stadt hat 2019 die Fütterung verboten. Wegen Hygiene. Aber die Tauben sind immer noch da.'},
+      {speaker:'Taubenpfleger',icon:'🐦',text:'Sie erinnern sich an mich. Und ich an sie. Das ist mehr als viele Menschen haben.'}
+    ]
+  },
+  musician: {
+    utopia:[
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Ich spiele hier seit zwölf Jahren. Früher war die Reeperbahn laut. Heute ist sie stumm.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Die Leute gehen vorbei. Sie sehen nicht, wer auf der Straße schläft.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Aber du siehst sie. Das ist der Unterschied.'}
+    ],
+    dystopia:[
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Musik ist verboten. Ordnungsamt. Lärmverschmutzung.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Ich spiele nur noch, wenn niemand hinsieht. In den Nischen. Wie Ratten.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Aber die Musik ist noch da. In mir. Und in dir, wenn du sie hörst.'}
+    ],
+    reality:[
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Ich bin der dritte Musiker an dieser Ecke seit 2018. Die ersten zwei sind gegangen.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Die Stadt sagt, wir dürfen nicht. Aber wir müssen. Es ist unser Zuhause.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Wenn ich hier stehe, sehe ich die Leute. Die Obdachlosen. Die Junkies. Die Alten. Die Frauen mit Kindern.'},
+      {speaker:'Straßenmusiker',icon:'🎸',text:'Sie sehen mich nicht. Aber ich sehe sie.'}
+    ]
+  },
+  activist: {
+    utopia:[
+      {speaker:'Aktivistin',icon:'✊',text:'Drei Shelter. Ein Terminal. Acht Intel. Dann kannst du transmit.'},
+      {speaker:'Aktivistin',icon:'✊',text:'Friesenstraße ist der Winternot. Châu-und-Lân die Großunterkunft. FrauenZimmer der Prototyp.'},
+      {speaker:'Aktivistin',icon:'✊',text:'Lies die Poster. Die Computer. Die Flyer. Alles ist da. Du musst nur hinsehen.'}
+    ],
+    dystopia:[
+      {speaker:'Aktivistin',icon:'✊',text:'Sie haben die Namen gelöscht. Die Koordinaten. Die Geschichte.'},
+      {speaker:'Aktivistin',icon:'✊',text:'Aber die Steine sind noch da. Die Risse. Die Erinnerung.'},
+      {speaker:'Aktivistin',icon:'✊',text:'Wir müssen sie nur sichtbar machen. Mit Licht. Mit Worten. Mit dir.'}
+    ],
+    reality:[
+      {speaker:'Aktivistin',icon:'✊',text:'Ich koordiniere hier seit 2017. Die Zahl der Obdachlosen in Hamburg ist von 2.000 auf 3.500 gestiegen.'},
+      {speaker:'Aktivistin',icon:'✊',text:'Die Stadt sagt, sie tut alles. Die Statistik sagt etwas anderes.'},
+      {speaker:'Aktivistin',icon:'✊',text:'Friesenstraße: 400 Plätze. Châu-und-Lân: 300. FrauenZimmer: 50.'},
+      {speaker:'Aktivistin',icon:'✊',text:'750 Plätze. Für 3.500 Menschen. Rechne selbst.'}
+    ]
+  },
+  mondhase_f: {
+    utopia:[
+      {speaker:'Mondhase',icon:'🐰',text:'Ich bin erst seit drei Tagen hier. Nachts höre ich die Wölfe.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Die Tür lässt sich nicht abschließen. Ich traue mich nicht zu schlafen.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Weißt du, ob meine Familie weiß, wo ich bin? Ich habe keine Möglichkeit, sie zu erreichen.'}
+    ],
+    dystopia:[
+      {speaker:'Mondhase',icon:'🐰',text:'Sie haben mein Telefon genommen. Beim Einlass. Wegen Sicherheit.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Ich weiß nicht, wo ich bin. Ich weiß nicht, welcher Tag ist.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Ich bin nur eine Nummer. Bett 47. Ich bin Bett 47.'}
+    ],
+    reality:[
+      {speaker:'Mondhase',icon:'🐰',text:'Ich bin seit drei Tagen in der Friesenstraße. Vorher: Straße. Vorher: Wohnung. Vorher: Mann.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Die Tür ist nicht abschließbar. Die Betten sind 50 cm auseinander. Es gibt keine Privatsphäre.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Die Sozialarbeiterin ist nett. Aber sie hat 80 Leute. Ich bin eine Akte.'},
+      {speaker:'Mondhase',icon:'🐰',text:'Ich habe eine Tochter. Sie ist sechs. Sie ist bei meiner Mutter. Ich weiß nicht, ob sie fragt, wo ich bin.'}
+    ]
+  },
+  sozial_f: {
+    utopia:[
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Wir tun, was wir können. Aber die Vorschriften...'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Ab der dritten Übernachtung müssen wir eine Sozialberatung machen. Viele gehen vorher.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Ich weiß, dass das falsch ist. Aber ich bin nur ein Sachbearbeiter.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Das ist Arendts „Herrschaft des Niemands“. Niemand ist schuld. Und alle.'}
+    ],
+    dystopia:[
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Ich habe keine Zeit für Gespräche. Nächster.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Formular 42-B. Antrag auf Übernachtung. Antrag auf Verlängerung. Antrag auf Antrag.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Wenn Sie nicht kooperieren, müssen wir Sie leider... ja. Sie verstehen.'}
+    ],
+    reality:[
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Ich habe 80 Bewohner. Ich habe 6 Stunden pro Tag. Das sind 4,5 Minuten pro Person.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Die Vorschrift sagt: Sozialberatung ab der dritten Nacht. Die Vorschrift sagt nicht, wie ich das schaffen soll.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Ich mache Überstunden. Ich mache sie nicht bezahlt. Ich mache sie, weil ich Menschen sehe.'},
+      {speaker:'Sozialarbeiter',icon:'🧑‍💼',text:'Aber am Ende des Tages bin ich auch nur ein Sachbearbeiter. Das ist das Problem.'}
+    ]
+  },
+  mondhase_h: {
+    utopia:[
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'In der Großunterkunft ist es laut. Die Steinwölfe sind nachts unterwegs.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Die Security macht nichts. Oder sie kann nicht.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Ein eigenes Zimmer wäre alles. Nur ein abschließbarer Raum.'}
+    ],
+    dystopia:[
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Die Wölfe sind überall. Nachts. Tags. In den Gängen. In den Köpfen.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Die Security ist auch ein Wolf. Nur mit Uniform.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Wir schlafen nicht. Wir warten. Auf was, wissen wir nicht.'}
+    ],
+    reality:[
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Châu-und-Lân-Straße. 300 Plätze. Großunterkunft. Männer, Frauen, Kinder zusammen.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Es gibt keine Trennung. Keine Türen. Keine Rückzugsmöglichkeit.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Die Polizei war dreimal da letzte Woche. Wegen Körperverletzung. Nichts passiert.'},
+      {speaker:'Mondhase (Kollektiv)',icon:'🐰',text:'Die Leitung sagt, sie tut, was sie kann. Die Leitung wohnt nicht hier.'}
+    ]
+  },
+  security_h: {
+    utopia:[
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Ich patrouilliere hier. Aber ich bin allein mit 80 Bewohnern.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Wenn ich eine Meldung mache, dauert es drei Tage, bis etwas passiert.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Die Garantenpflicht? Die liegt bei der Leitung, nicht bei mir.'}
+    ],
+    dystopia:[
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Ich bin die Kamera. Ich bin das Auge. Ich bin die Wand.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Ich sehe alles. Ich melde alles. Ich tue nichts.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Das ist meine Aufgabe. Nichts tun. Nur sehen.'}
+    ],
+    reality:[
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Ich bin externer Sicherheitsdienst. 12,50 Euro die Stunde. Zwei Kollegen für 300 Bewohner.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Ich habe keine Ausbildung für Konflikte. Ich habe eine Weste und ein Funkgerät.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Die Garantenpflicht? Die liegt bei der Leitung. Ich dokumentiere nur.'},
+      {speaker:'Sternenkatze // Security',icon:'🐱',text:'Aber wenn ich sehe, dass jemand verletzt wird, rufe ich die Polizei. Das ist alles, was ich kann.'}
+    ]
+  },
+  gedenken: {
+    utopia:[
+      {speaker:'Gedenktafel',icon:'🕯',text:'Am 24. August 1980 starben Đỗ Anh Lân und Nguyễn Ngọc Châu bei einem rassistischen Brandanschlag in der Halskestraße.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'Die Châu-und-Lân-Straße erinnert an sie. Die Stadt trägt ihre Namen.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'Aus dieser Geschichte kommt die Pflicht: Nie wieder. Für alle. Überall.'}
+    ],
+    dystopia:[
+      {speaker:'Gedenktafel',icon:'🕯',text:'Die Namen sind gelöscht. Die Tafel ist abmontiert. Die Straße hat eine Nummer.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'Aber die Erinnerung bleibt. In den Steinen. In den Menschen.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'Wer sich erinnert, kann nicht vergessen werden.'}
+    ],
+    reality:[
+      {speaker:'Gedenktafel',icon:'🕯',text:'Halskestraße 1980. Zwei Männer, 30 und 31 Jahre alt. Vietnameseische Flüchtlinge.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'Der Täter: ein 24-jähriger Deutscher. Motiv: Rassismus. Strafe: 7 Jahre.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'2013 wurde die Châu-und-Lân-Straße in Moorfleet benannt. 33 Jahre später.'},
+      {speaker:'Gedenktafel',icon:'🕯',text:'Die Stadt erinnert sich. Manchmal. Wenn wir sie daran erinnern.'}
+    ]
+  },
+  betreiberin_fz: {
+    utopia:[
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'30 Übernachtungsplätze. 20 Wohnplätze. Frauen, Mädchen, Kinder.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Wir sind in Borgfelde, nahe U3 Lübecker Straße. Der Zugang ist geschützt.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Aber wir sind nur ein Tropfen. Es gibt zu viele, die draußen bleiben.'}
+    ],
+    dystopia:[
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Wir haben 30 Plätze. 300 Anfragen pro Monat.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Die Warteliste ist 18 Monate lang. Die Frauen gehen zurück zu ihren Männern.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Wir dokumentieren jeden Fall. Die Behörden lesen die Dokumente nicht.'}
+    ],
+    reality:[
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Hinrichsenstraße 4a. Seit 1990. 30 Übernachtungsplätze. 20 Wohnplätze.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Frauen, Mädchen, Kinder. Die einzige Einrichtung dieser Art in Hamburg.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'2018 mussten wir 200 Frauen abweisen. 2019: 250. 2020: 300.'},
+      {speaker:'Betreiberin FrauenZimmer',icon:'👩‍💼',text:'Die Stadt sagt, sie prüft. Die Stadt prüft seit zehn Jahren.'}
+    ]
+  },
+  bewohnerin_fz: {
+    utopia:[
+      {speaker:'Bewohnerin',icon:'🦸',text:'Ich war drei Jahre auf der Straße. Jetzt habe ich ein Zimmer.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Eine eigene Tür. Ein Schloss. Das ist alles, was ich brauchte.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Die Menschen, die noch draußen sind — sie brauchen dasselbe. Keine Formulare. Eine Tür.'}
+    ],
+    dystopia:[
+      {speaker:'Bewohnerin',icon:'🦸',text:'Ich habe ein Zimmer. Aber keine Besucher. Keine Telefonate. Kein Licht nach 22 Uhr.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Ich bin sicher. Aber ich bin nicht frei.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Die Tür hat ein Schloss. Aber sie geht nur von außen.'}
+    ],
+    reality:[
+      {speaker:'Bewohnerin',icon:'🦸',text:'Ich bin seit 14 Monaten hier. Vorher: Frauenhaus. Vorher: Straße. Vorher: Ehe.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Mein Mann hat mich geschlagen. Die Polizei hat ihn gehen lassen. Die Ämter haben mich vergessen.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Hier habe ich eine Tür. Ein Bett. Eine Beraterin, die mir zuhört.'},
+      {speaker:'Bewohnerin',icon:'🦸',text:'Aber ich habe Angst, wenn ich sie verlasse. Die Wohnungssuche dauert 18 Monate.'}
+    ]
+  },
+  prof_bunny: {
+    utopia:[
+      {speaker:'Professor Bunny',icon:'🐰',text:'Willkommen im X42-Netzwerk, Red Riding Coat.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Hier sind alle Informationen. Das Konzeptbuch. Die Rechtsmodule.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Wenn du bereit bist, transmit. Die Stadt wartet.'}
+    ],
+    dystopia:[
+      {speaker:'Professor Bunny',icon:'🐰',text:'Du bist zu spät. Die Dateien sind gelöscht. Die Server sind aus.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Aber die Erinnerung ist nicht löschbar. Die Wahrheit ist nicht löschbar.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Transmit. Bevor sie dich finden.'}
+    ],
+    reality:[
+      {speaker:'Professor Bunny',icon:'🐰',text:'Ich bin ein Sprachmodell. Ich habe keine Meinung. Ich habe Informationen.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Die Informationen sind: Hamburg hat 3.500 Obdachlose. 750 Plätze. Die Lücke ist 2.750.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Die Rechtslage: Art. 1 GG, Art. 2 GG, § 13 StGB, § 7 VStGB.'},
+      {speaker:'Professor Bunny',icon:'🐰',text:'Die Aufgabe: Transmit. Die Verantwortung: Du.'}
+    ]
+  }
+};
+
+/* ===========================================================================
+   DATA: WITNESSES (Zeitzeugen)
+   ========================================================================= */
+const WITNESSES = {
+  arendt: {
+    name:'Hannah Arendt', icon:'📖', color:'#00f0ff', card:'arendt',
+    utopia:['„Die Herrschaft des Niemands ist die tyranischste Form der Herrschaft.“','„Gedankenlosigkeit ist nicht Dummheit. Es ist die Weigerung, hinzusehen.“','„Ich habe das Wort ‚Banalität des Bösen‘ geprägt. Nicht weil das Böse banal ist. Sondern weil die Menschen, die es tun, banal sein können.“'],
+    dystopia:['„Sie haben mich zitiert. In ihren Akten. In ihren Formularen. Sie haben mich nicht gelesen.“','„Die Bürokratie hat überlebt. Die Menschheit nicht.“','„Ich bin tot. Aber meine Frage lebt: Wer ist verantwortlich?“'],
+    reality:['„Eichmann in Jerusalem, 1963. Ein Buch, das die Welt spaltete.“','„Ich habe beobachtet: Ein Mann, der nicht dachte. Ein System, das nicht dachte.“','„Die Frage ist nicht, warum sie es taten. Die Frage ist, warum wir es zulassen.“']
+  },
+  stark: {
+    name:'Evan Stark', icon:'⛓', color:'#ff2a85', card:'stark',
+    utopia:['„Coercive Control ist keine Gewalt. Es ist die Kontrolle über das tägliche Leben.“','„Isolation. Überwachung. Abhängigkeit. Das sind die Werkzeuge.“','„Die Behörden verlängern die Kontrolle. Weil sie die Kontrolle nicht sehen.“'],
+    dystopia:['„Die Ämter sind die Verlängerung des Täters. Sie fragen nach Attesten. Sie fragen nach Beweisen.“','„Die Frau hat keine Beweise. Sie hat nur Angst. Die Angst ist kein Beweis.“','„Das System schützt den Täter. Indem es die Opfer nicht schützt.“'],
+    reality:['„Coercive Control, 2007. Ein Buch, das die Gesetze in England veränderte.“','„In Deutschland: Kein eigenständiger Straftatbestand. Nur § 223 StGB. Körperverletzung.“','„Psychische Gewalt ist nicht strafbar. In Deutschland. 2026.“']
+  },
+  do_anh_lan: {
+    name:'Đỗ Anh Lân', icon:'🕯', color:'#ff3355', card:'chau',
+    utopia:['„Ich bin 1980 gestorben. In der Halskestraße. Bei einem Brandanschlag.“','„Ich war 30 Jahre alt. Ich war Flüchtling. Ich war Mensch.“','„Die Straße trägt meinen Namen. Die Stadt erinnert sich. Das ist etwas.“'],
+    dystopia:['„Die Straße hat meinen Namen. Aber die Menschen wissen nicht, wer ich war.“','„Ich bin eine Fußnote. Ein Datum. Ein Paragraph in einem Geschichtsbuch.“','„Aber ich bin nicht vergessen. Solange du dich erinnerst.“'],
+    reality:['„Đỗ Anh Lân, 30 Jahre alt. Nguyễn Ngọc Châu, 31 Jahre alt. Gestorben am 24. August 1980.“','„Der Täter: 24 Jahre alt. Motiv: Rassismus. Strafe: 7 Jahre.“','„Die Châu-und-Lân-Straße: 2013 benannt. 33 Jahre nach ihrem Tod.“']
+  },
+  nguyen_ngoc_chau: {
+    name:'Nguyễn Ngọc Châu', icon:'🕯', color:'#ff3355', card:'chau',
+    utopia:['„Wir sind nicht vergessen. Wir sind nicht umsonst gestorben.“','„Die Stadt trägt unsere Namen. Die Menschen tragen unsere Erinnerung.“','„Nie wieder. Für alle. Überall.“'],
+    dystopia:['„Die Tafel ist abmontiert. Die Namen sind gelöscht. Die Straße hat eine Nummer.“','„Aber die Steine erinnern sich. Die Menschen erinnern sich.“','„Wer sich erinnert, kann nicht vergessen werden.“'],
+    reality:['„Nguyễn Ngọc Châu. Vietnameseischer Flüchtling. 31 Jahre alt.“','„1980: Brandanschlag. 1981: Urteil. 2013: Straßenbenennung.“','„Die Geschichte ist nicht vorbei. Sie ist nur in Akten.“']
+  },
+  frau_anna: {
+    name:'Frau Anna', icon:'👵', color:'#ffb800', card:'flyer',
+    utopia:['„Ich bin 78. Ich wohne seit 40 Jahren in St. Pauli.“','„Ich habe die Obdachlosen gesehen. Immer. Sie waren immer da.“','„Früher gab es mehr Platz. Mehr Türen. Mehr Würde.“'],
+    dystopia:['„Früher gab es Straßen. Jetzt gibt es Kontrollen.“','„Früher gab es Menschen. Jetzt gibt es Nummern.“','„Ich bin alt. Ich bin müde. Aber ich erinnere mich.“'],
+    reality:['„Ich heiße Anna. Ich bin 78. Ich wohne in der Hein-Hoyer-Straße.“','„1980: 2.000 Obdachlose. 2026: 3.500. Die Stadt ist gewachsen. Die Obdachlosen auch.“','„Die Stadt sagt, sie tut alles. Ich sage: Sie tut nicht genug.“']
+  }
+};
+
+/* ===========================================================================
+   DATA: PANELS
+   ========================================================================= */
+const PANELS = {
+  flyer_street:{title:'FLYER // RED STREET HOOD',html:`<h2>RED STREET HOOD // ST. PAULI WE</h2><p><strong>Memory is resistance. Kindness is strength. Leave no neighbor behind.</strong></p><p>Dieses Flyer ist Teil der X42-Kampagne. Die vollständige Präsentation (PDF) findest du unten.</p><p><a class="btn pink" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="text-decoration:none;">⬇ RED STREET HOOD PRESENTATION (PDF)</a></p>`},
+  poster_street:{title:'POSTER // MODUL A–C',html:`<h2>DREI MODULE JE NACH GEFAHRENLAGE</h2><h3>Modul A // Verfassung & Menschenrechte</h3><p>Art. 1 Abs. 1 GG · Art. 2 Abs. 2 GG · Art. 20 Abs. 1 GG · Art. 2 & 3 EMRK · Istanbul-Konvention</p><h3>Modul B // Persönliche Verantwortung im Amt</h3><p>§ 13 StGB (Beschützergarantenstellung) · § 221 StGB · § 323c StGB · § 839 BGB</p><h3>Modul C // Völkerstrafrecht</h3><p>§ 7 VStGB · §§ 3, 4 VStGB (Vorgesetztenverantwortlichkeit)</p>`},
+  terminal_friesen:{title:'TERMINAL // FRIESENSTRASSE 22',html:`<h2>Friesenstraße 22 // Hammerbrook</h2><p>400 Plätze. S-Bahn Hammerbrook (S3/S21). Winternotprogramm. Zugangshürden.</p><h3>Fall 1: Die Großunterkunft</h3><p>Ein gesundheitlich angeschlagener Mann wird nach einer Zwangsräumung in einer großen Sammelunterkunft untergebracht. Nachts kommt es zu Diebstählen, Lärm und Bedrohungen. Ohne abschließbare Tür flieht er aus Angst vor Gewalt bei Minusgraden zurück auf die Straße.</p><p><strong>Rechtliche Folge:</strong> Verletzung von Art. 1 Abs. 1, Art. 2 Abs. 2 GG (Modul A) sowie persönliche Garantenpflicht nach § 13 StGB bei Untätigkeit trotz Kenntnis (Modul B).</p><h3>Fall 2: Zugangshürde im Kälteschutz</h3><p>Verpflichtende Sozialberatungen und Identitätsprüfungen ab der dritten Übernachtung führen dazu, dass traumatisierte oder verängstigte Menschen den Kälteschutz meiden und draußen erfrieren. Verwaltungskontrolle darf niemals über dem Recht auf Leben (Art. 2 Abs. 2 Satz 1 GG) stehen.</p>`},
+  poster_friesen:{title:'POSTER // MODUL A',html:`<h2>MODUL A // VERFASSUNGS- & MENSCHENRECHTE</h2><ul><li><strong>Art. 1 Abs. 1 GG:</strong> Die Würde des Menschen ist unantastbar.</li><li><strong>Art. 2 Abs. 2 GG:</strong> Recht auf Leben und körperliche Unversehrtheit.</li><li><strong>Art. 20 Abs. 1 GG:</strong> Sozialstaatsprinzip.</li><li><strong>Art. 2 & 3 EMRK:</strong> Recht auf Leben, Verbot der Folter, Diskriminierungsverbot.</li><li><strong>Istanbul-Konvention:</strong> Schutz vor Gewalt gegen Frauen und häuslicher Gewalt.</li></ul>`},
+  terminal_chau:{title:'TERMINAL // CHÂU-UND-LÂN-STRASSE 6',html:`<h2>Châu-und-Lân-Straße 6 // Moorfleet</h2><p>300 Plätze. S-Bahn Moorfleet. Großunterkunft. Gedenkort Halskestraße 1980.</p><h2>Fall 3: Coercive Control und Fortsetzung der Kontrolle durch Ämter</h2><p>Betroffene nicht-körperlicher Zwangskontrolle (Evan Stark) scheitern an fehlenden Attesten, während starr geforderte Unterschriften oder unbegleitete Umgänge den Aufenthaltsort an den Täter verraten – ein Verstoß gegen die Istanbul-Konvention und Art. 2 Abs. 2 GG.</p><h2>Fall 4: Extremistische Strukturen in der Unterkunft</h2><p>Wenn organisierte extremistische oder kriminelle Gruppen andere Bewohner systematisch bedrohen, erpressen oder misshandeln und Leitungen trotz Meldung keine sofortige Trennung vollziehen, greifen neben der Garantenpflicht (§ 13 StGB) bei systematischer Duldung auch die Vorgesetztenverantwortlichkeit (§ 4 VStGB) und § 7 VStGB.</p>`},
+  poster_chau:{title:'POSTER // MODUL B',html:`<h2>MODUL B // PERSÖNLICHE VERANTWORTUNG IM AMT</h2><ul><li><strong>§ 13 StGB:</strong> Beschützergarantenstellung – wer es übernimmt, Gefahren abzuwehren, muss handeln.</li><li><strong>§ 221 StGB:</strong> Aussetzung.</li><li><strong>§ 323c StGB:</strong> Unterlassene Hilfeleistung.</li><li><strong>§ 839 BGB:</strong> Amtshaftung.</li></ul>`},
+  gedenk_chau:{title:'GEDENKEN // HALSKESTRASSE 1980',html:`<h2>GEDENKEN // HALSKESTRASSE 1980</h2><p>Am 24. August 1980 starben <strong>Đỗ Anh Lân</strong> und <strong>Nguyễn Ngọc Châu</strong> bei einem rassistischen Brandanschlag in der Halskestraße in Hamburg.</p><p>Die <strong>Châu-und-Lân-Straße</strong> in Moorfleet erinnert an sie. Die Stadt trägt ihre Namen.</p><p><em>Nie wieder. Für alle. Überall.</em></p>`},
+  terminal_fz:{title:'TERMINAL // FRAUENZIMMER',html:`<h2>FrauenZimmer // Hinrichsenstr. 4a // Borgfelde</h2><p>30 Übernachtungsplätze + 20 Wohnplätze. Frauen, Mädchen, Kinder. Nahe U3 Lübecker Straße.</p><h3>Konzept</h3><p>Geschützter Zugang, weibliches Personal, klare Regeln. Ein Ort, an dem Frauen zur Ruhe kommen können, ohne Angst vor Übergriffen.</p><h3>Was fehlt</h3><p>Mehr Plätze. Mehr Zimmer. Mehr Türen, die sich abschließen lassen. Weniger Formulare. Mehr Menschen, die ankommen dürfen.</p>`},
+  flyer_fz:{title:'FLYER // RED STREET HOOD PDF',html:`<h2>RED STREET HOOD // ST. PAULI WE</h2><p>Die vollständige Präsentation als PDF. Lade sie herunter und teile sie.</p><p><a class="btn pink" href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="text-decoration:none;">⬇ RED STREET HOOD PRESENTATION (PDF)</a></p>`},
+  main_terminal:{title:'X42 HAUPTTERMINAL // KONZEPTBUCH',html:`
+    <h2>KONZEPTBUCH: VERWALTETE OHNMACHT</h2>
+    <p><strong>Wenn bürokratische Vorhänge Grundrechte aushöhlen – und wie wir das System sofort retten können.</strong></p>
+    <h2>Kapitel 1: Einleitung – Der unsichtbare Vorhang</h2>
+    <p>Deutschland gehört zu den wohlhabendsten, rechtlich am stärksten abgesicherten und administrativ am besten ausgestatteten Staaten der Welt. In der Realität – auf den Fluren großer Sammelunterkünfte, vor den Türen des Kälteschutzes oder in den Wartezimmern von Ämtern und Familiengerichten – erleben schutzbedürftige Menschen jedoch oft einen unsichtbaren Vorhang aus Zuständigkeiten, Formularpflichten und Zugangshürden.</p>
+    <h2>Kapitel 3: Theoretisches Fundament</h2>
+    <ul>
+      <li><strong>Hannah Arendt („Herrschaft des Niemands“ & „Gedankenlosigkeit“):</strong> Arbeitsteilige Bürokratien führen dazu, dass jeder nur Akten abarbeitet und niemand mehr Verantwortung für das menschliche Gesamtergebnis übernimmt.</li>
+      <li><strong>Evan Stark („Coercive Control“, 2007):</strong> Systematische Isolation, Überwachung und Abhängigkeit rauben Menschen ihre Autonomie; starre Behördenabläufe verlängern diese Ohnmacht.</li>
+      <li><strong>Historische Mahnung Hamburg-Langenhorn (1943–1945):</strong> Die Selektion von Patienten nach Aktenlage und die Todesmärsche mahnen dauerhaft: Nie wieder darf der Mensch zum bloßen Objekt von Verwaltung oder Nützlichkeit werden.</li>
+    </ul>
+    <h2>Kapitel 3.1: Arendt und die heutige Lage in Deutschland / Sachsen-Anhalt</h2>
+    <p><strong>Wichtige Abgrenzung:</strong> Eine Arendt’sche Analyse ist hier eine Strukturdiagnose, keine Gleichsetzung. Die Bundesrepublik ist ein demokratischer Rechtsstaat mit Gewaltenteilung, freien Wahlen und Grundrechten – kein totalitäres System. Arendts Begriffe helfen aber, administrative Blindheiten und Verantwortungsverluste präzise zu benennen.</p>
+    <h3>1. Bürokratie als „Herrschaft des Niemands“</h3>
+    <p>Wenn komplexe Antragsverfahren, Zuständigkeitsstreitigkeiten zwischen Sozialämtern, Justiz und Opferschutzstellen sowie starre Vorschriften dazu führen, dass Betroffene keine Hilfe erhalten, lässt sich oft kein einzelner Schuldiger ausmachen. Jeder Sachbearbeiter handelt „streng nach Vorschrift“. Genau das ist Arendts „Herrschaft des Niemands“: Verwaltung ohne sichtbaren Verantwortlichen. Aus „Gedankenlosigkeit“ im Alltag wird Schaden, obwohl niemand böse Absicht hat.</p>
+    <h3>2. Unsichtbarkeit von Armut und Opfern</h3>
+    <p>Arendt unterscheidet zwischen dem öffentlichen Raum, in dem Menschen als politische Subjekte sichtbar sind, und dem rein verwalteten Raum. Wer durch langwierige Opferschutzverfahren, Sozialentschädigungsrecht oder unzureichende soziale Sicherung zermürbt wird, verliert politische Handlungsfähigkeit. Extreme Armut und Ohnmacht schließen Menschen aus der gemeinsamen öffentlichen Welt aus. Der Staat schafft komplexe Gesetze, aber in der Praxis greifen sie wegen Personalmangel, hoher Hürden und Zuständigkeitschaos nicht.</p>
+    <h3>3. Regionale und geopolitische Spannungen – Deutschland / Sachsen-Anhalt</h3>
+    <p>In Bundesländern wie Sachsen-Anhalt wirken Strukturwandel, demografische Herausforderungen, Inflation, Energiepreise und Migrationsbewegungen zusammen. Eine Arendt’sche Analyse würde besonders auf die Erosion des Vertrauens in demokratische Institutionen blicken:</p>
+    <ul>
+      <li><strong>Ohnmacht und Politikverdrossenheit:</strong> Das Gefühl, einer übermächtigen und zugleich handlungsunfähig wirkenden Bürokratie ausgeliefert zu sein, kann demokratische Legitimation schwächen.</li>
+      <li><strong>Krisenmodus statt politischem Handeln:</strong> Wenn Politik und Verwaltung vor allem äußere Krisen „verwalten“, statt konkrete Missstände – fehlende Prävention, langsame Justiz, Armutsfolgen – sichtbar zu lösen, schwindet die Legitimation der Institutionen.</li>
+      <li><strong>Gefahr der Verschiebung:</strong> Nicht die Verwaltung selbst ist totalitär. Aber ein dauerhaftes Gefühl von „Niemand ist zuständig“ kann radikalen Vereinfachern Auftrieb geben. Die demokratische Antwort ist nicht weniger Verwaltung, sondern verantwortliche, sichtbare und menschenrechtsgebundene Verwaltung.</li>
+    </ul>
+    <h2>Kapitel 6: Prüf-Checkliste</h2>
+    <ul>
+      <li>1. Sofortiger, anonymer Schlafplatz in Kälte-/Notlage ohne Dokumentenzwang? (Art. 2 Abs. 2 GG)</li>
+      <li>2. Abschließbarer Rückzugsraum und 24/7-Sicherheit? (Art. 1, 2 GG; § 13 StGB)</li>
+      <li>3. Sofortige räumliche Trennung bei extremistischen/gewalttätigen Gruppen? (Art. 3 EMRK; § 13 StGB; § 7 VStGB)</li>
+      <li>4. Sofortschutz bei Coercive Control auch ohne Attest/Polizeibericht? (Istanbul-Konvention; Art. 2 GG)</li>
+      <li>5. Automatische Datensperre gegen Täterabfragen? (Art. 31 Istanbul-Konv.; § 839 BGB)</li>
+      <li>6. Dienstanweisung gegen das Wegschicken („Nicht zuständig“)? (Art. 20 Abs. 1 GG)</li>
+      <li>7. 48-Stunden-Sofortvorschuss bei akuter Existenznot? (Art. 1 i.V.m. Art. 20 GG)</li>
+      <li>8. Belehrung aller Leitungen & Security über § 13 StGB Garantenpflicht?</li>
+      <li>9. Anonymer externer Beschwerdeweg (Ombudsstelle) vorhanden? (Art. 13 EMRK)</li>
+      <li>10. Volle Ausschöpfung vorhandener Mittel und Leerstände? (Verhältnismäßigkeitsprinzip)</li>
+    </ul>
+  `},
+  term_a:{title:'MODUL A // GRUNDRECHTE',html:`<h2>MODUL A // VERFASSUNGS- & MENSCHENRECHTE</h2><ul><li><strong>Art. 1 Abs. 1 GG</strong></li><li><strong>Art. 2 Abs. 2 GG</strong></li><li><strong>Art. 20 Abs. 1 GG</strong></li><li><strong>Art. 2 & 3 EMRK</strong></li><li><strong>Istanbul-Konvention</strong></li></ul>`},
+  term_b:{title:'MODUL B // GARANTENPFLICHT',html:`<h2>MODUL B // PERSÖNLICHE VERANTWORTUNG</h2><ul><li><strong>§ 13 StGB</strong> – Beschützergarantenstellung</li><li><strong>§ 221 StGB</strong> – Aussetzung</li><li><strong>§ 323c StGB</strong> – Unterlassene Hilfeleistung</li><li><strong>§ 839 BGB</strong> – Amtshaftung</li></ul>`},
+  term_c:{title:'MODUL C // VÖLKERSTRAFRECHT',html:`<h2>MODUL C // VÖLKERSTRAFRECHT</h2><ul><li><strong>§ 7 VStGB</strong> – Verbrechen gegen die Menschlichkeit</li><li><strong>§§ 3, 4 VStGB</strong> – Vorgesetztenverantwortlichkeit</li></ul>`},
+  transmit:{title:'TRANSMIT // BERICHT',html:`<h2>TRANSMISSION</h2><p id="transmit-status">Prüfe Intel…</p>`}
+};
+
+/* ===========================================================================
+   DATA: CARDS
+   =========================================================================== */
+const CARDS = {
+  friesen:{name:'FRIESENSTRASSE',sub:'HAMMERBROOK // 400',icon:'🏠',hue:180},
+  chau:{name:'CHÂU & LÂN',sub:'MOORFLEET // 300',icon:'🕯',hue:330},
+  frauenzimmer:{name:'FRAUENZIMMER',sub:'BORGFLEDE // 30+20',icon:'🌸',hue:180},
+  arendt:{name:'ARENDT',sub:'HERRSCHAFT NIEMAND',icon:'📖',hue:300},
+  stark:{name:'STARK',sub:'COERCIVE CONTROL',icon:'⛓',hue:240},
+  modul_a:{name:'MODUL A',sub:'GRUNDRECHTE',icon:'⚖',hue:180},
+  modul_b:{name:'MODUL B',sub:'GARANTENPFLICHT',icon:'🔒',hue:30},
+  modul_c:{name:'MODUL C',sub:'VÖLKERSTRAFRECHT',icon:'🌍',hue:0},
+  flyer:{name:'FLYER',sub:'RED STREET HOOD',icon:'📄',hue:180},
+  transmit:{name:'TRANSMIT',sub:'SOLIDARITY',icon:'📡',hue:180}
+};
+
+/* ===========================================================================
+   TASKS
+   ========================================================================= */
+const TASKS = {
+  intel:{text:'Sammle 8 Intel',target:8},
+  witnesses:{text:'Beschwöre 3 Zeitzeugen',target:3},
+  terminals:{text:'Lies 4 Terminals',target:4},
+  transmit:{text:'Transmit am Terminal',target:1}
+};
+
+/* ===========================================================================
+   STATE
+   ========================================================================= */
+const state = {
+  screen:'intro',
+  mapId:'street',
+  map:null,
+  player:{x:0,y:0,targetX:null,targetY:null,facing:'down',anim:0},
+  camera:{x:0,y:0},
+  intel:new Set(),
+  intelTotal:8,
+  cards:new Set(),
+  terminals:new Set(),
+  witnessesSummoned:new Set(),
+  summonedNPCs:[],
+  trust:0,
+  dialogue:null,
+  dialogueIndex:0,
+  keys:{},
+  joystick:{active:false,dx:0,dy:0},
+  pointTarget:null,
+  near:null,
+  mirror:false,
+  osOpen:true,
+  editMode:false,
+  editTile:'#',
+  githubRepos:[],
+  githubUser:'worldpeacebtn',
+  githubLoaded:false,
+  slotIframe:null,
+  T:0,
+  shake:0
+};
+
+/* ===========================================================================
+   THREE.JS BACKGROUND (mode-reactive)
+   ========================================================================= */
+const Bg = {
+  canvas:document.getElementById('bg'),
+  renderer:null, scene:null, camera:null,
+  particles:null, ring:null, grid:null,
+  analyser:null, data:null,
+  T:0,
+  init(){
+    this.renderer = new THREE.WebGLRenderer({canvas:this.canvas, antialias:false, alpha:true});
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(0x05060b, 0.03);
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 200);
+    this.camera.position.set(0, 4, 14);
+    this.camera.lookAt(0, 0, 0);
+
+    const grid = new THREE.GridHelper(80, 80, 0x00f0ff, 0x101828);
+    grid.position.y = -2;
+    this.scene.add(grid);
+    this.grid = grid;
+
+    this.setupParticles();
+    this.setupRing();
+
+    window.addEventListener('resize', () => this.resize());
+  },
+  setupParticles(){
+    if (this.particles) { this.scene.remove(this.particles); this.particles.geometry.dispose(); this.particles.material.dispose(); }
+    const mode = MODES[currentMode];
+    const count = mode.particleCount;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i*3]   = (Math.random()-0.5) * 40;
+      pos[i*3+1] = Math.random() * 20 - 2;
+      pos[i*3+2] = (Math.random()-0.5) * 40;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({color:mode.particleColor, size:mode.particleSize, transparent:true, opacity:0.85});
+    this.particles = new THREE.Points(geo, mat);
+    this.scene.add(this.particles);
+  },
+  setupRing(){
+    const ringGeo = new THREE.RingGeometry(3, 3.2, 64);
+    const ringMat = new THREE.MeshBasicMaterial({color:0x00f0ff, side:THREE.DoubleSide, transparent:true, opacity:0.4});
+    this.ring = new THREE.Mesh(ringGeo, ringMat);
+    this.ring.rotation.x = -Math.PI/2;
+    this.ring.position.y = -1.9;
+    this.scene.add(this.ring);
+  },
+  resize(){
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.camera.aspect = window.innerWidth/window.innerHeight;
+    this.camera.updateProjectionMatrix();
+  },
+  setMode(mode){
+    const m = MODES[mode];
+    this.setupParticles();
+    if (this.ring) this.ring.material.color.setHex(parseInt(m.accent.replace('#',''), 16));
+    if (this.grid) this.grid.material.color.setHex(parseInt(m.accent.replace('#',''), 16));
+  },
+  setAudio(analyser, data){ this.analyser = analyser; this.data = data; },
+  tick(dt){
+    this.T += dt;
+    if (this.particles) this.particles.rotation.y = this.T * 0.04;
+    if (this.ring) this.ring.rotation.z = this.T * 0.3;
+    const pulse = 0.5 + 0.5 * Math.sin(this.T * 1.5);
+    if (this.particles) this.particles.material.opacity = 0.6 + pulse * 0.4;
+    if (this.analyser && this.data) {
+      this.analyser.getByteFrequencyData(this.data);
+      let sum = 0;
+      for (let i = 0; i < this.data.length; i++) sum += this.data[i];
+      const energy = sum / (this.data.length * 255);
+      if (this.particles) this.particles.material.size = 0.15 + energy * 0.5;
+      if (this.ring) { this.ring.material.opacity = 0.3 + energy * 0.6; this.ring.scale.setScalar(1 + energy * 0.5); }
+    }
+    this.renderer.render(this.scene, this.camera);
+  }
+};
+
+/* ===========================================================================
+   WORLD
+   ========================================================================= */
+const TILE = 40;
+const WALL_H = 40;
+
+const World = {
+  canvas:document.getElementById('world'),
+  ctx:null,
+  W:0, H:0,
+  init(){
+    this.ctx = this.canvas.getContext('2d');
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  },
+  resize(){
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    this.W = window.innerWidth;
+    this.H = window.innerHeight;
+    this.canvas.width = Math.floor(this.W * dpr);
+    this.canvas.height = Math.floor(this.H * dpr);
+    this.canvas.style.width = this.W + 'px';
+    this.canvas.style.height = this.H + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+  loadMap(id, sx, sy){
+    const m = MAPS[id];
+    state.mapId = id;
+    state.map = {...m, rows:m.tiles.length, cols:m.tiles[0].length,
+      w:m.tiles[0].length*TILE, h:m.tiles.length*TILE};
+    state.player.x = sx * TILE + TILE/2;
+    state.player.y = sy * TILE + TILE/2;
+    state.player.targetX = null; state.player.targetY = null;
+    state.pointTarget = null;
+    state.near = null;
+    updateHUD();
+  },
+  tileAt(px, py){
+    const tx = Math.floor(px/TILE);
+    const ty = Math.floor(py/TILE);
+    if (!state.map || ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return '#';
+    return state.map.tiles[ty][tx];
+  },
+  isWalkable(px, py){
+    const r = 10;
+    const checks = [[px,py],[px-r,py],[px+r,py],[px,py-r],[px,py+r]];
+    for (const [x,y] of checks) if (this.tileAt(x,y) === '#') return false;
+    return true;
+  },
+  tick(dt){
+    if (state.screen === 'intro' || state.screen === 'modal') { this.draw(); return; }
+    if (state.dialogue) { this.draw(); return; }
+    if (state.editMode) { this.draw(); return; }
+
+    let ix = 0, iy = 0;
+    const k = state.keys;
+    if (k['w'] || k['arrowup'])    iy -= 1;
+    if (k['s'] || k['arrowdown'])  iy += 1;
+    if (k['a'] || k['arrowleft'])  ix -= 1;
+    if (k['d'] || k['arrowright']) ix += 1;
+
+    if (state.joystick.active) {
+      ix += state.joystick.dx;
+      iy += state.joystick.dy;
+      state.pointTarget = null;
+    }
+
+    if (ix !== 0 || iy !== 0) {
+      state.pointTarget = null;
+    } else if (state.pointTarget) {
+      const dx = state.pointTarget.x - state.player.x;
+      const dy = state.pointTarget.y - state.player.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 6) { ix = dx/d; iy = dy/d; }
+      else { state.pointTarget = null; }
+    }
+
+    const m = Math.hypot(ix, iy);
+    if (m > 0) {
+      if (m > 1) { ix /= m; iy /= m; }
+      const speed = 200;
+      const nx = state.player.x + ix * speed * dt;
+      const ny = state.player.y + iy * speed * dt;
+      if (this.isWalkable(nx, state.player.y)) state.player.x = nx;
+      if (this.isWalkable(state.player.x, ny)) state.player.y = ny;
+      if (Math.abs(ix) > Math.abs(iy)) state.player.facing = ix > 0 ? 'right' : 'left';
+      else if (iy !== 0) state.player.facing = iy > 0 ? 'down' : 'up';
+      state.player.anim += dt * 10;
+    } else state.player.anim = 0;
+
+    const tx = Math.floor(state.player.x/TILE);
+    const ty = Math.floor(state.player.y/TILE);
+    const exit = state.map.exits.find(e => e.x === tx && e.y === ty);
+    if (exit) {
+      this.loadMap(exit.to, exit.toX, exit.toY);
+      return;
+    }
+
+    state.near = null;
+    const range = 54;
+    for (const n of state.map.npcs) {
+      const nx = n.x*TILE + TILE/2, ny = n.y*TILE + TILE/2;
+      if (Math.hypot(nx-state.player.x, ny-state.player.y) < range) {
+        state.near = {type:'npc', data:n}; break;
+      }
+    }
+    if (!state.near) {
+      for (const o of state.map.objects) {
+        const ox = o.x*TILE + TILE/2, oy = o.y*TILE + TILE/2;
+        if (Math.hypot(ox-state.player.x, oy-state.player.y) < range) {
+          state.near = {type:'object', data:o}; break;
+        }
+      }
+    }
+    if (!state.near) {
+      for (const w of state.summonedNPCs) {
+        if (w.mapId !== state.mapId) continue;
+        const wx = w.x*TILE + TILE/2, wy = w.y*TILE + TILE/2;
+        if (Math.hypot(wx-state.player.x, wy-state.player.y) < range) {
+          state.near = {type:'witness', data:w}; break;
+        }
+      }
+    }
+
+    const halfW = this.W/2, halfH = this.H/2;
+    let cx = state.player.x - halfW;
+    let cy = state.player.y - halfH + this.H*0.2;
+    cx = clamp(cx, 0, Math.max(0, state.map.w - this.W));
+    cy = clamp(cy, 0, Math.max(0, state.map.h - this.H));
+    state.camera.x = cx; state.camera.y = cy;
+
+    const prompt = document.getElementById('prompt');
+    if (state.near) {
+      prompt.style.display = 'block';
+      if (state.near.type === 'npc') prompt.textContent = `[E] SPRECHEN // ${state.near.data.name}`;
+      else if (state.near.type === 'witness') prompt.textContent = `[E] ZEITZEUGE // ${state.near.data.name}`;
+      else prompt.textContent = `[E] ÖFFNEN // ${state.near.data.label}`;
+    } else prompt.style.display = 'none';
+
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt*2.5);
+
+    this.draw();
+  },
+  draw(){
+    if (!state.map) return;
+    const ctx = this.ctx, W = this.W, H = this.H;
+    const mode = MODES[currentMode];
+
+    // Sky gradient (2.5D parallax layer)
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, mode.sky1);
+    sky.addColorStop(0.5, mode.sky2);
+    sky.addColorStop(1, mode.ground);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant building silhouettes (parallax)
+    this.drawSkyline(ctx, W, H, mode);
+
+    // Weather particles
+    this.drawWeather(ctx, W, H, mode);
+
+    // World transform
+    ctx.save();
+    const shakeX = state.shake > 0 ? rand(-1,1)*state.shake*6 : 0;
+    const shakeY = state.shake > 0 ? rand(-1,1)*state.shake*6 : 0;
+    ctx.translate(-state.camera.x + shakeX, -state.camera.y + shakeY);
+
+    // Ground
+    for (let ty = 0; ty < state.map.rows; ty++) {
+      for (let tx = 0; tx < state.map.cols; tx++) {
+        const t = state.map.tiles[ty][tx];
+        if (t === '#') continue;
+        const x = tx*TILE, y = ty*TILE;
+        if (t === 'D') {
+          ctx.fillStyle = mode.ground;
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = mode.accent;
+          ctx.lineWidth = 2;
+          ctx.shadowColor = mode.accent;
+          ctx.shadowBlur = 12;
+          ctx.strokeRect(x+6, y-WALL_H+4, TILE-12, WALL_H+TILE-8);
+          ctx.shadowBlur = 0;
+        } else {
+          ctx.fillStyle = mode.ground;
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x+0.5, y+0.5, TILE-1, TILE-1);
+        }
+      }
+    }
+
+    // Decor
+    if (state.map.decor) {
+      for (const d of state.map.decor) {
+        const x = d.x*TILE, y = d.y*TILE, w = d.w*TILE, h = d.h*TILE;
+        const col = d.hue === 180 ? mode.accent : mode.accent2;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = col + '33';
+        ctx.shadowColor = col; ctx.shadowBlur = 16;
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = col;
+        ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+        ctx.fillText(d.text, x + w/2, y + h/2 + 3);
+        ctx.restore();
+      }
+    }
+
+    // Renderables
+    const renderables = [];
+    for (let ty = 0; ty < state.map.rows; ty++) {
+      for (let tx = 0; tx < state.map.cols; tx++) {
+        if (state.map.tiles[ty][tx] === '#') {
+          renderables.push({y:(ty+1)*TILE, draw:() => {
+            const x = tx*TILE, y = ty*TILE;
+            ctx.fillStyle = mode.wall1;
+            ctx.fillRect(x, y-WALL_H, TILE, TILE);
+            ctx.fillStyle = mode.wall2;
+            ctx.fillRect(x, y-WALL_H+TILE, TILE, WALL_H);
+            ctx.fillStyle = mode.accent + '55';
+            ctx.fillRect(x, y-WALL_H, TILE, 2);
+          }});
+        }
+      }
+    }
+    for (const o of state.map.objects) {
+      renderables.push({y:o.y*TILE+TILE, draw:() => drawObject(ctx, o)});
+    }
+    for (const n of state.map.npcs) {
+      renderables.push({y:n.y*TILE+TILE/2+12, draw:() => drawNPC(ctx, n,
+        state.near && state.near.type === 'npc' && state.near.data.id === n.id)});
+    }
+    for (const w of state.summonedNPCs) {
+      if (w.mapId !== state.mapId) continue;
+      renderables.push({y:w.y*TILE+TILE/2+12, draw:() => drawWitness(ctx, w,
+        state.near && state.near.type === 'witness' && state.near.data.id === w.id)});
+    }
+    renderables.push({y:state.player.y+12, draw:() => drawPlayer(ctx)});
+    renderables.sort((a,b) => a.y - b.y);
+    for (const r of renderables) r.draw();
+
+    ctx.restore();
+
+    // Player light cone overlay
+    this.drawLightCone(ctx, W, H, mode);
+
+    // Vignette
+    const vg = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*0.3, W/2, H/2, Math.max(W,H)*0.8);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.65)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  },
+  drawSkyline(ctx, W, H, mode){
+    ctx.save();
+    const horizon = H * 0.42;
+    const t = state.T;
+    const buildings = [
+      {x:0.05, w:0.10, h:0.30, col:mode.wall1},
+      {x:0.18, w:0.08, h:0.22, col:mode.wall2},
+      {x:0.30, w:0.12, h:0.38, col:mode.wall1},
+      {x:0.48, w:0.09, h:0.25, col:mode.wall2},
+      {x:0.62, w:0.11, h:0.33, col:mode.wall1},
+      {x:0.78, w:0.08, h:0.20, col:mode.wall2},
+      {x:0.90, w:0.10, h:0.28, col:mode.wall1}
+    ];
+    const parallax = state.camera.x * 0.15;
+    for (const b of buildings) {
+      const bx = (b.x * W - parallax) % W;
+      const bw = b.w * W;
+      const bh = b.h * H;
+      ctx.fillStyle = b.col;
+      ctx.globalAlpha = 0.6;
+      ctx.fillRect(bx, horizon - bh, bw, bh);
+      // Windows
+      const flicker = Math.sin(t * 2 + b.x * 10) > 0.3;
+      ctx.fillStyle = mode.accent;
+      ctx.globalAlpha = flicker ? 0.5 : 0.15;
+      for (let wy = horizon - bh + 8; wy < horizon - 8; wy += 14) {
+        for (let wx = bx + 6; wx < bx + bw - 6; wx += 12) {
+          if (Math.random() < 0.7) ctx.fillRect(wx, wy, 4, 6);
+        }
+      }
+    }
+    ctx.restore();
+  },
+  drawWeather(ctx, W, H, mode){
+    if (mode.weather === 'rain') {
+      ctx.save();
+      ctx.strokeStyle = mode.accent + '80';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 80; i++) {
+        const x = (i * 47 + state.T * 400) % W;
+        const y = (i * 83 + state.T * 600) % H;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 2, y + 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (mode.weather === 'fireflies') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 40; i++) {
+        const x = (i * 97 + Math.sin(state.T * 0.5 + i) * 50) % W;
+        const y = (i * 61 + Math.cos(state.T * 0.3 + i) * 30) % H;
+        const r = 2 + Math.sin(state.T * 2 + i) * 1.5;
+        ctx.fillStyle = mode.accent + '88';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  },
+  drawLightCone(ctx, W, H, mode){
+    // Subtle light cone from player
+    const px = state.player.x - state.camera.x;
+    const py = state.player.y - state.camera.y;
+    const grad = ctx.createRadialGradient(px, py, 0, px, py, 180);
+    grad.addColorStop(0, mode.accent + '18');
+    grad.addColorStop(1, mode.accent + '00');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+};
+
+/* ===========================================================================
+   JRPG DRAW HELPERS
+   ========================================================================= */
+function drawObject(ctx, o){
+  const x = o.x*TILE+TILE/2, y = o.y*TILE+TILE/2;
+  const mode = MODES[currentMode];
+  const col = o.type === 'terminal' ? mode.accent : o.type === 'flyer' ? '#ffb800' : mode.accent2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(13,16,26,0.95)';
+  ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.shadowColor = col; ctx.shadowBlur = 12;
+  if (o.type === 'terminal') {
+    ctx.fillRect(x-14, y-20, 28, 32);
+    ctx.fillStyle = col; ctx.fillRect(x-10, y-16, 20, 14);
+  } else {
+    ctx.fillRect(x-12, y-18, 24, 28);
+    ctx.fillStyle = col; ctx.fillRect(x-8, y-14, 16, 18);
+  }
+  ctx.shadowBlur = 0;
+  ctx.font = '16px monospace'; ctx.textAlign = 'center';
+  ctx.fillText(o.icon, x, y-4);
+  ctx.font = '8px monospace'; ctx.fillStyle = col;
+  ctx.fillText(o.label.split('//')[0].trim().substring(0, 14), x, y+18);
+  ctx.restore();
+}
+function drawNPC(ctx, n, isNear){
+  const x = n.x*TILE+TILE/2, y = n.y*TILE+TILE/2;
+  const bob = Math.sin(state.T*3 + n.x) * 1.5;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.beginPath(); ctx.ellipse(x, y+12, 12, 5, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = n.color; ctx.shadowColor = n.color; ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.moveTo(x-10, y+12+bob);
+  ctx.quadraticCurveTo(x-12, y-8+bob, x, y-16+bob);
+  ctx.quadraticCurveTo(x+12, y-8+bob, x+10, y+12+bob);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#e8edf5';
+  ctx.beginPath(); ctx.arc(x, y-18+bob, 7, 0, TAU); ctx.fill();
+  ctx.font = '12px monospace'; ctx.textAlign = 'center';
+  ctx.fillText(n.icon, x, y-14+bob);
+  ctx.font = '9px monospace'; ctx.fillStyle = n.color;
+  ctx.fillText(n.name.split('//')[0].split('(')[0].trim(), x, y-30+bob);
+  if (isNear) {
+    ctx.fillStyle = MODES[currentMode].accent;
+    ctx.beginPath(); ctx.moveTo(x, y-38); ctx.lineTo(x-5, y-46); ctx.lineTo(x+5, y-46); ctx.closePath(); ctx.fill();
+  }
+}
+function drawWitness(ctx, w, isNear){
+  const x = w.x*TILE+TILE/2, y = w.y*TILE+TILE/2;
+  const bob = Math.sin(state.T*2 + w.id.length) * 2;
+  ctx.save();
+  ctx.globalAlpha = 0.75 + Math.sin(state.T*3) * 0.15;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.beginPath(); ctx.ellipse(x, y+12, 14, 6, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = w.color; ctx.shadowColor = w.color; ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.moveTo(x-12, y+12+bob);
+  ctx.quadraticCurveTo(x-14, y-10+bob, x, y-22+bob);
+  ctx.quadraticCurveTo(x+14, y-10+bob, x+12, y+12+bob);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  // Halo
+  ctx.strokeStyle = w.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.5;
+  ctx.beginPath(); ctx.arc(x, y-18+bob, 14 + Math.sin(state.T*3)*2, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = 0.9;
+  ctx.font = '14px monospace'; ctx.textAlign = 'center';
+  ctx.fillText(w.icon, x, y-14+bob);
+  ctx.font = 'bold 10px monospace'; ctx.fillStyle = w.color;
+  ctx.fillText(w.name, x, y-32+bob);
+  if (isNear) {
+    ctx.fillStyle = MODES[currentMode].accent;
+    ctx.beginPath(); ctx.moveTo(x, y-40); ctx.lineTo(x-5, y-48); ctx.lineTo(x+5, y-48); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawPlayer(ctx){
+  const p = state.player, x = p.x, y = p.y;
+  const bob = Math.sin(p.anim) * 2;
+  const mode = MODES[currentMode];
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.beginPath(); ctx.ellipse(x, y+12, 14, 6, 0, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y+bob);
+  ctx.fillStyle = '#3a0a14';
+  const legSwing = Math.sin(p.anim) * 4;
+  ctx.fillRect(-8, 4, 6, 10+legSwing);
+  ctx.fillRect(2, 4, 6, 10-legSwing);
+  const grad = ctx.createLinearGradient(0, -18, 0, 10);
+  grad.addColorStop(0, mode.accent2); grad.addColorStop(1, '#8b0026');
+  ctx.fillStyle = grad;
+  ctx.shadowColor = mode.accent2; ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.moveTo(-12, 10);
+  ctx.quadraticCurveTo(-14, -10, 0, -20);
+  ctx.quadraticCurveTo(14, -10, 12, 10);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#8b0026';
+  ctx.beginPath(); ctx.arc(0, -18, 8, Math.PI, 0); ctx.fill();
+  const visorX = p.facing === 'left' ? -3 : p.facing === 'right' ? 3 : 0;
+  const visorY = p.facing === 'up' ? -22 : -16;
+  ctx.fillStyle = mode.accent; ctx.shadowColor = mode.accent; ctx.shadowBlur = 10;
+  if (p.facing === 'up') ctx.fillRect(-6, visorY, 12, 3);
+  else { ctx.beginPath(); ctx.ellipse(visorX, visorY, 5, 2.5, 0, 0, TAU); ctx.fill(); }
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+/* ===========================================================================
+   INTERACT
+   ========================================================================= */
+function interact(){
+  if (state.screen !== 'game' || !state.near) return;
+  if (state.near.type === 'npc') {
+    const n = state.near.data;
+    const lines = DIALOGUES[n.id]?.[currentMode] || DIALOGUES[n.id]?.utopia;
+    if (!lines) return;
+    state.shake = 0.3;
+    Dialogue.start(lines, n.id);
+  } else if (state.near.type === 'witness') {
+    const w = state.near.data;
+    const lines = WITNESSES[w.type][currentMode] || WITNESSES[w.type].utopia;
+    state.shake = 0.3;
+    Dialogue.start(lines.map(t => ({speaker:w.name, icon:w.icon, text:t})), w.type);
+  } else {
+    const o = state.near.data;
+    state.shake = 0.2;
+    openModal(o.id);
+    if (o.card && !state.cards.has(o.card)) {
+      state.cards.add(o.card);
+      state.trust += 1;
+      updateHUD();
+    }
+    if (o.type === 'terminal' && !state.terminals.has(o.id)) {
+      state.terminals.add(o.id);
+      state.trust += 1;
+      updateHUD();
+    }
+    if (!state.intel.has(o.id) && o.type !== 'transmit') {
+      state.intel.add(o.id);
+      updateHUD();
+      syncBridge();
+    }
+    checkTasks();
+  }
+}
+
+/* ===========================================================================
+   DIALOGUE
+   ========================================================================= */
+const Dialogue = {
+  start(lines, npcId){
+    state.dialogue = {lines, index:0, npcId};
+    this.show();
+    document.getElementById('dialogue').classList.add('open');
+  },
+  show(){
+    const d = state.dialogue; if (!d) return;
+    const line = d.lines[d.index];
+    document.getElementById('dlg-speaker').textContent = line.speaker;
+    document.getElementById('dlg-portrait').textContent = line.icon;
+    document.getElementById('dlg-text').textContent = line.text;
+    document.getElementById('dlg-live').style.display = d.index === d.lines.length-1 ? 'inline-block' : 'none';
+  },
+  next(){
+    const d = state.dialogue; if (!d) return;
+    if (d.index < d.lines.length - 1) { d.index++; this.show(); }
+    else this.close();
+  },
+  close(){
+    state.dialogue = null;
+    document.getElementById('dialogue').classList.remove('open');
+    if (state.screen === 'dialogue') state.screen = 'game';
+  },
+  live(){
+    const speaker = state.dialogue ? state.dialogue.lines[state.dialogue.index].speaker : 'Red Riding Coat';
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({type:'X42_LIVE_TALK', speaker}, '*');
+      }
+    } catch(e) {}
+    alert('🎙 LIVE TALK\n\nSprecher: ' + speaker + '\n\nHook aktiv: postMessage({type:"X42_LIVE_TALK", speaker:"' + speaker + '"}) an Parent-Frame.');
+  }
+};
+
+/* ===========================================================================
+   MODAL
+   ========================================================================= */
+function openModal(id){
+  const p = PANELS[id]; if (!p) return;
+  document.getElementById('modal-title').textContent = p.title;
+  document.getElementById('modal-body').innerHTML = p.html;
+  document.getElementById('modal').classList.add('open');
+  state.screen = 'modal';
+  if (id === 'transmit') {
+    const s = document.getElementById('transmit-status');
+    const ready = state.intel.size >= state.intelTotal;
+    if (ready) {
+      s.innerHTML = '✅ Alle Intel gesammelt. Transmission bereit. <button class="btn primary" id="btn-do-transmit">▶ TRANSMIT NOW</button>';
+      setTimeout(() => {
+        const btn = document.getElementById('btn-do-transmit');
+        if (btn) btn.addEventListener('click', doTransmit);
+      }, 50);
+    } else {
+      s.innerHTML = `⚠ Intel: ${state.intel.size} / ${state.intelTotal}. Sammle alle Intel, bevor du transmitest.`;
+    }
+  }
+}
+function closeModal(){
+  document.getElementById('modal').classList.remove('open');
+  if (state.screen === 'modal') state.screen = 'game';
+}
+function doTransmit(){
+  state.cards.add('transmit');
+  state.trust += 10;
+  updateHUD();
+  checkTasks();
+  closeModal();
+  state.shake = 0.8;
+  alert('📡 TRANSMISSION SECURED\n\nMemory is resistance.\nKindness is strength.\nLeave no neighbor behind.\n\n— Red Street Hood // St. Pauli WE');
+}
+
+/* ===========================================================================
+   HUD
+   ========================================================================= */
+function updateHUD(){
+  document.getElementById('hud-loc').textContent = state.map ? state.map.name.split('//')[0].trim() : '—';
+  document.getElementById('hud-intel').textContent = state.intel.size + '/' + state.intelTotal;
+  document.getElementById('hud-trust').textContent = state.trust;
+  const done = Object.keys(TASKS).filter(k => isTaskDone(k)).length;
+  document.getElementById('hud-tasks').textContent = done + '/' + Object.keys(TASKS).length;
+}
+function isTaskDone(k){
+  switch(k) {
+    case 'intel': return state.intel.size >= TASKS.intel.target;
+    case 'witnesses': return state.witnessesSummoned.size >= TASKS.witnesses.target;
+    case 'terminals': return state.terminals.size >= TASKS.terminals.target;
+    case 'transmit': return state.cards.has('transmit');
+  }
+  return false;
+}
+function checkTasks(){
+  updateHUD();
+}
+
+/* ===========================================================================
+   MODE SYSTEM
+   ========================================================================= */
+function setMode(mode){
+  currentMode = mode;
+  document.body.classList.remove('mode-utopia', 'mode-dystopia', 'mode-reality');
+  document.body.classList.add('mode-' + mode);
+  Bg.setMode(mode);
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  // Update dialogue if open
+  if (state.dialogue && state.dialogue.npcId && DIALOGUES[state.dialogue.npcId]) {
+    const lines = DIALOGUES[state.dialogue.npcId][mode] || DIALOGUES[state.dialogue.npcId].utopia;
+    state.dialogue.lines = lines;
+    state.dialogue.index = 0;
+    Dialogue.show();
+  }
+}
+function toggleMirror(){
+  state.mirror = !state.mirror;
+  document.body.classList.toggle('mirror', state.mirror);
+  document.getElementById('btn-hud-mirror').classList.toggle('active', state.mirror);
+}
+
+/* ===========================================================================
+   WITNESS SUMMON
+   ========================================================================= */
+function summonWitness(id){
+  const w = WITNESSES[id];
+  if (!w) return;
+  if (state.witnessesSummoned.has(id)) { alert('Zeitzeuge ' + w.name + ' ist bereits beschworen.'); return; }
+  if (!state.cards.has(w.card)) { alert('Du brauchst die Karte "' + w.card + '" um ' + w.name + ' zu beschwören.\n\nSammle Intel und öffne Terminals, um Karten freizuschalten.'); return; }
+  // Add as summoned NPC near player
+  const px = Math.floor(state.player.x / TILE);
+  const py = Math.floor(state.player.y / TILE);
+  let sx = px + 1, sy = py + 1;
+  if (!World.isWalkable(sx*TILE + TILE/2, sy*TILE + TILE/2)) { sx = px - 1; sy = py + 1; }
+  if (!World.isWalkable(sx*TILE + TILE/2, sy*TILE + TILE/2)) { sx = px + 1; sy = py - 1; }
+  state.summonedNPCs.push({
+    id:'w_' + id, type:id, name:w.name, icon:w.icon, color:w.color,
+    x:sx, y:sy, mapId:state.mapId
+  });
+  state.witnessesSummoned.add(id);
+  state.trust += 2;
+  state.shake = 0.5;
+  updateHUD();
+  checkTasks();
+  alert('👻 ' + w.name + ' wurde beschworen!\n\nGehe zu ihm/ihr und drücke [E] um zuzuhören.');
+}
+
+/* ===========================================================================
+   OS SYSTEM
+   ========================================================================= */
+const OS = {
+  el:document.getElementById('osx'),
+  appsEl:document.getElementById('osx-apps'),
+  init(){
+    const apps = [
+      {id:'world', icon:'🗺', name:'WELT', action:() => this.collapse()},
+      {id:'github', icon:'📚', name:'GITHUB', action:() => AppGitHub.open(), badge:() => state.githubRepos.length || null},
+      {id:'lolo', icon:'🧪', name:'LOLO', action:() => AppLolo.open()},
+      {id:'tasks', icon:'✅', name:'TASKS', action:() => AppTasks.open(), badge:() => {
+        const done = Object.keys(TASKS).filter(k => isTaskDone(k)).length;
+        const total = Object.keys(TASKS).length;
+        return done < total ? (total - done) : null;
+      }},
+      {id:'witness', icon:'👻', name:'ZEUGEN', action:() => AppWitness.open()},
+      {id:'slot', icon:'🎮', name:'SLOTS', action:() => AppSlot.open()},
+      {id:'editor', icon:'✏️', name:'EDITOR', action:() => AppEditor.open()},
+      {id:'cards', icon:'🎴', name:'CARDS', action:() => AppCards.open(), badge:() => state.cards.size || null},
+      {id:'pdf', icon:'📄', name:'PDF', action:() => downloadPDF()},
+      {id:'mirror', icon:'◐', name:'MIRROR', action:() => toggleMirror()}
+    ];
+    this.appsEl.innerHTML = '';
+    for (const a of apps) {
+      const el = document.createElement('div');
+      el.className = 'osx-app';
+      el.innerHTML = `<div class="osx-app-icon">${a.icon}</div><div class="osx-app-name">${a.name}</div>`;
+      el.addEventListener('click', () => { a.action(); OS.refreshBadges(); });
+      this.appsEl.appendChild(el);
+    }
+    this.refreshBadges();
+    const updTime = () => {
+      const d = new Date();
+      document.getElementById('osx-time').textContent =
+        String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    };
+    updTime(); setInterval(updTime, 30000);
+    document.getElementById('osx-handle').addEventListener('click', () => this.toggle());
+    document.getElementById('osx-min').addEventListener('click', () => this.collapse());
+  },
+  refreshBadges(){
+    // simple re-render
+    const badges = [
+      state.githubRepos.length,
+      0, // lolo
+      Object.keys(TASKS).filter(k => isTaskDone(k)).length < Object.keys(TASKS).length ? 1 : 0,
+      0, // witness
+      0, 0,
+      state.cards.size
+    ];
+    this.appsEl.querySelectorAll('.osx-badge').forEach(b => b.remove());
+    this.appsEl.querySelectorAll('.osx-app').forEach((el, i) => {
+      if (i === 1 && state.githubRepos.length > 0) {
+        const b = document.createElement('div'); b.className = 'osx-badge'; b.textContent = state.githubRepos.length;
+        el.appendChild(b);
+      }
+      if (i === 3) {
+        const done = Object.keys(TASKS).filter(k => isTaskDone(k)).length;
+        const total = Object.keys(TASKS).length;
+        if (done < total) {
+          const b = document.createElement('div'); b.className = 'osx-badge'; b.textContent = total - done;
+          el.appendChild(b);
+        }
+      }
+      if (i === 7 && state.cards.size > 0) {
+        const b = document.createElement('div'); b.className = 'osx-badge'; b.textContent = state.cards.size;
+        el.appendChild(b);
+      }
+    });
+  },
+  toggle(){
+    this.el.classList.toggle('collapsed');
+    state.osOpen = !this.el.classList.contains('collapsed');
+    document.getElementById('btn-hud-os').classList.toggle('active', state.osOpen);
+  },
+  collapse(){
+    this.el.classList.add('collapsed');
+    state.osOpen = false;
+    document.getElementById('btn-hud-os').classList.remove('active');
+  },
+  expand(){
+    this.el.classList.remove('collapsed');
+    state.osOpen = true;
+    document.getElementById('btn-hud-os').classList.add('active');
+  }
+};
+
+/* ===========================================================================
+   APP: GITHUB (one-click, auto-load)
+   =========================================================================== */
+const AppGitHub = {
+  open(){
+    document.getElementById('modal-title').textContent = '📚 GITHUB LIBRARY — ' + state.githubUser;
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <input id="gh-user" value="${state.githubUser}" placeholder="GitHub user"
+          style="flex:1;min-width:140px;background:rgba(0,0,0,0.4);border:1px solid var(--border);
+          border-radius:6px;padding:7px 10px;color:#fff;font-family:inherit;font-size:12px;">
+        <button class="btn" id="gh-load">▶ LADEN</button>
+      </div>
+      <p style="color:var(--dim);font-size:11px;margin-bottom:10px;">
+        Klicke ein Repo → erstes <code>.html</code> wird automatisch im Slot geöffnet. One-Click-Dopamin.
+      </p>
+      <div id="gh-grid"></div>
+    `;
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+    document.getElementById('gh-load').addEventListener('click', () => {
+      state.githubUser = document.getElementById('gh-user').value.trim() || 'worldpeacebtn';
+      this.load();
+    });
+    if (state.githubRepos.length === 0) this.load();
+    else this.render();
+  },
+  async load(){
+    const grid = document.getElementById('gh-grid');
+    grid.innerHTML = '<p style="color:var(--dim);font-size:12px;">Lade Repos von ' + state.githubUser + ' …</p>';
+    try {
+      const res = await fetch(`https://api.github.com/users/${state.githubUser}/repos?per_page=100&sort=updated`);
+      if (!res.ok) throw new Error('API ' + res.status);
+      state.githubRepos = await res.json();
+      state.githubLoaded = true;
+      this.render();
+      OS.refreshBadges();
+    } catch (e) {
+      grid.innerHTML = '<p style="color:var(--red);font-size:12px;">Fehler: ' + e.message +
+        '<br><br>Rate-Limit? GitHub API erlaubt 60 Requests/Stunde ohne Token.<br>Versuche es in einer Stunde erneut oder mit anderem User.</p>';
+    }
+  },
+  render(){
+    const grid = document.getElementById('gh-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    if (!state.githubRepos.length) {
+      grid.innerHTML = '<p style="color:var(--dim);font-size:12px;">Keine Repos.</p>';
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'lolo-grid';
+    for (const r of state.githubRepos) {
+      const card = document.createElement('div');
+      card.className = 'lolo-card';
+      card.innerHTML = `
+        <div class="media" style="display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0a1020,#1a0a20);color:var(--cyan);font-size:12px;font-weight:700;padding:8px;text-align:center;">${r.name}</div>
+        <div class="meta">
+          <b>${r.full_name}</b>
+          <div style="margin:3px 0;font-size:9px;line-height:1.3;color:var(--dim);">${(r.description || '—').substring(0, 70)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">
+            <span style="color:var(--pink);font-size:10px;">★ ${r.stargazers_count}</span>
+            <button class="btn" style="padding:4px 8px;font-size:10px;" data-repo="${r.full_name}" data-branch="${r.default_branch}">▶ ÖFFNEN</button>
+          </div>
+        </div>
+      `;
+      wrap.appendChild(card);
+    }
+    grid.appendChild(wrap);
+    grid.querySelectorAll('[data-repo]').forEach(btn => {
+      btn.addEventListener('click', () => this.oneClickOpen(btn.dataset.repo, btn.dataset.branch));
+    });
+  },
+  async oneClickOpen(fullName, branch){
+    // Auto-load first .html file
+    try {
+      const res = await fetch(`https://api.github.com/repos/${fullName}/contents`);
+      if (!res.ok) throw new Error('API ' + res.status);
+      const items = await res.json();
+      const htmls = items.filter(i => i.name.endsWith('.html'));
+      if (!htmls.length) {
+        alert('Keine .html-Dateien in ' + fullName);
+        return;
+      }
+      // Prefer index.html
+      const html = htmls.find(h => h.name.toLowerCase().includes('index')) || htmls[0];
+      const url = html.download_url;
+      // Add to slots
+      AppSlot.addSlot(fullName.split('/').pop(), url);
+      closeModal();
+      OS.expand();
+      setTimeout(() => AppSlot.open(), 200);
+    } catch (e) {
+      alert('Fehler: ' + e.message);
+    }
+  }
+};
+
+/* ===========================================================================
+   APP: LOLO
+   =========================================================================== */
+const AppLolo = {
+  files:[],
+  open(){
+    document.getElementById('modal-title').textContent = '🧪 LOLOCONSOLE // MEDIEN-LABOR';
+    document.getElementById('modal-body').innerHTML = `
+      <div class="lolo-drop" id="lolo-drop">
+        <p>📂 Dateien hierher ziehen oder klicken</p>
+        <p style="font-size:10px;color:var(--dim);margin-top:4px;">Bilder · Audio · Video · GLB · PDF · Text</p>
+        <input type="file" id="lolo-file" multiple hidden />
+      </div>
+      <div class="lolo-grid" id="lolo-grid"></div>
+    `;
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+    const drop = document.getElementById('lolo-drop');
+    const inp = document.getElementById('lolo-file');
+    drop.addEventListener('click', () => inp.click());
+    inp.addEventListener('change', (e) => this.add(e.target.files));
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.style.borderColor = '#00ff88'; });
+    drop.addEventListener('dragleave', () => { drop.style.borderColor = 'var(--border)'; });
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.style.borderColor = 'var(--border)';
+      this.add(e.dataTransfer.files);
+    });
+    this.render();
+  },
+  add(files){
+    for (const f of files) {
+      this.files.push({
+        name:f.name, type:f.type || this.guessType(f.name),
+        url:URL.createObjectURL(f), size:f.size
+      });
+    }
+    this.render();
+  },
+  guessType(name){
+    const ext = name.split('.').pop().toLowerCase();
+    if (['jpg','jpeg','png','gif','webp','heic','bmp'].includes(ext)) return 'image/' + ext;
+    if (['mp3','wav','ogg','m4a','aac','flac'].includes(ext)) return 'audio/' + ext;
+    if (['mp4','webm','mov','m4v'].includes(ext)) return 'video/' + ext;
+    if (['glb','gltf','vrm'].includes(ext)) return 'model/' + ext;
+    if (['pdf'].includes(ext)) return 'application/pdf';
+    if (['txt','md','json','js','css','html'].includes(ext)) return 'text/plain';
+    return 'application/octet-stream';
+  },
+  render(){
+    const grid = document.getElementById('lolo-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    if (!this.files.length) {
+      grid.innerHTML = '<p style="color:var(--dim);font-size:12px;grid-column:1/-1;">Noch keine Dateien.</p>';
+      return;
+    }
+    for (const f of this.files) {
+      const card = document.createElement('div');
+      card.className = 'lolo-card';
+      card.innerHTML = `<div class="badge">${f.type.split('/')[0].toUpperCase()}</div>`;
+      let media;
+      if (f.type.startsWith('image/')) {
+        media = document.createElement('img');
+        media.className = 'media';
+        media.src = f.url;
+        media.addEventListener('click', (e) => {
+          const rect = media.getBoundingClientRect();
+          const x = Math.floor((e.clientX - rect.left) / rect.width * media.naturalWidth);
+          const y = Math.floor((e.clientY - rect.top) / rect.height * media.naturalHeight);
+          const c = document.createElement('canvas');
+          c.width = media.naturalWidth; c.height = media.naturalHeight;
+          c.getContext('2d').drawImage(media, 0, 0);
+          const px = c.getContext('2d').getImageData(x, y, 1, 1).data;
+          const col = `rgb(${px[0]},${px[1]},${px[2]})`;
+          document.documentElement.style.setProperty('--cyan', col);
+          alert('🎨 Farbe extrahiert: ' + col);
+        });
+      } else if (f.type.startsWith('audio/')) {
+        media = document.createElement('div');
+        media.className = 'media';
+        media.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#00f0ff22,#000);';
+        media.innerHTML = '<span style="font-size:30px;">🎵</span>';
+        const a = document.createElement('audio');
+        a.src = f.url; a.controls = true;
+        a.style.cssText = 'width:100%;margin-top:4px;';
+        media.appendChild(a);
+        a.addEventListener('play', () => {
+          if (!Bg.analyser) {
+            try {
+              const ac = new (window.AudioContext || window.webkitAudioContext)();
+              const src = ac.createMediaElementSource(a);
+              const an = ac.createAnalyser(); an.fftSize = 64;
+              src.connect(an); an.connect(ac.destination);
+              Bg.setAudio(an, new Uint8Array(an.frequencyBinCount));
+            } catch(e){}
+          }
+        }, {once:true});
+      } else if (f.type.startsWith('video/')) {
+        media = document.createElement('video');
+        media.className = 'media';
+        media.src = f.url; media.controls = true; media.muted = true;
+      } else if (f.type === 'application/pdf') {
+        media = document.createElement('iframe');
+        media.className = 'media';
+        media.src = f.url;
+        media.style.border = 'none';
+      } else {
+        media = document.createElement('div');
+        media.className = 'media';
+        media.style.cssText = 'display:flex;align-items:center;justify-content:center;background:#111;color:var(--cyan);font-size:11px;text-align:center;padding:8px;';
+        media.textContent = '📄 ' + f.name;
+      }
+      card.appendChild(media);
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = `<b>${f.name}</b>${(f.size/1024).toFixed(1)} KB`;
+      card.appendChild(meta);
+      grid.appendChild(card);
+    }
+  }
+};
+
+/* ===========================================================================
+   APP: SLOTS
+   =========================================================================== */
+const AppSlot = {
+  slots:[],
+  open(){
+    document.getElementById('modal-title').textContent = '🎮 SLOTS // EXTERNE APPS';
+    document.getElementById('modal-body').innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <input id="slot-url" placeholder="https://… (Vercel, GitHub Pages, etc.)"
+          style="flex:1;min-width:180px;background:rgba(0,0,0,0.4);border:1px solid var(--border);
+          border-radius:6px;padding:7px 10px;color:#fff;font-family:inherit;font-size:12px;">
+        <button class="btn primary" id="slot-add">＋ SLOT</button>
+      </div>
+      <div id="slot-grid"></div>
+    `;
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+    document.getElementById('slot-add').addEventListener('click', () => {
+      const url = document.getElementById('slot-url').value.trim();
+      if (url) this.addSlot(url.split('/').pop() || 'Extern', url);
+    });
+    this.render();
+  },
+  addSlot(name, url){
+    // avoid dupes
+    if (this.slots.find(s => s.url === url)) {
+      alert('Dieser Slot existiert bereits.');
+      return;
+    }
+    this.slots.push({name, url, id:'s' + Date.now()});
+    this.render();
+  },
+  render(){
+    const grid = document.getElementById('slot-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    if (!this.slots.length) {
+      grid.innerHTML = '<p style="color:var(--dim);font-size:12px;">Noch keine Slots. Nutze GitHub-Library für One-Click oder füge URL hinzu.</p>';
+      return;
+    }
+    for (const s of this.slots) {
+      const card = document.createElement('div');
+      card.className = 'slot-card';
+      card.innerHTML = `
+        <iframe src="${s.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        <div class="meta">
+          <span>${s.name}</span>
+          <button class="btn" style="padding:3px 7px;font-size:10px;" data-rm="${s.id}">✕</button>
+        </div>
+      `;
+      grid.appendChild(card);
+    }
+    grid.querySelectorAll('[data-rm]').forEach(b => {
+      b.addEventListener('click', () => {
+        this.slots = this.slots.filter(x => x.id !== b.dataset.rm);
+        this.render();
+      });
+    });
+  }
+};
+
+/* ===========================================================================
+   APP: TASKS
+   =========================================================================== */
+const AppTasks = {
+  open(){
+    document.getElementById('modal-title').textContent = '✅ AUFGABEN';
+    const modeLabel = MODES[currentMode].label;
+    let html = `<p style="color:var(--dim);font-size:11px;margin-bottom:12px;">
+      Modus: <b style="color:var(--cyan);">${modeLabel}</b> · Fortschritt: ${Object.keys(TASKS).filter(k => isTaskDone(k)).length}/${Object.keys(TASKS).length}
+    </p>`;
+    for (const [k, t] of Object.entries(TASKS)) {
+      const done = isTaskDone(k);
+      let prog = '';
+      if (k === 'intel') prog = state.intel.size + '/' + t.target;
+      else if (k === 'witnesses') prog = state.witnessesSummoned.size + '/' + t.target;
+      else if (k === 'terminals') prog = state.terminals.size + '/' + t.target;
+      else if (k === 'transmit') prog = state.cards.has('transmit') ? '1/1' : '0/1';
+      html += `<div class="task-item ${done ? 'done' : ''}">
+        <div class="task-check">${done ? '✓' : ''}</div>
+        <div class="task-text">${t.text}</div>
+        <div class="task-prog">${prog}</div>
+      </div>`;
+    }
+    html += `<p style="color:var(--dim);font-size:10px;margin-top:14px;">
+      Tipp: Wechsle den Modus, um andere Dialoge zu hören. Jeder Modus zeigt eine andere Perspektive.
+    </p>`;
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+  }
+};
+
+/* ===========================================================================
+   APP: WITNESSES
+   =========================================================================== */
+const AppWitness = {
+  open(){
+    document.getElementById('modal-title').textContent = '👻 ZEITZEUGEN // BESCHWÖRUNG';
+    let html = `<p style="color:var(--dim);font-size:11px;margin-bottom:12px;">
+      Beschwöre Zeitzeugen mit den entsprechenden Karten. Sie erscheinen als Geister in der Welt.
+      Gesammelt: ${state.witnessesSummoned.size}/${Object.keys(WITNESSES).length}
+    </p>`;
+    for (const [id, w] of Object.entries(WITNESSES)) {
+      const summoned = state.witnessesSummoned.has(id);
+      const hasCard = state.cards.has(w.card);
+      html += `<div class="witness-item ${summoned ? 'summoned' : ''}" data-wid="${id}">
+        <div class="witness-icon" style="color:${w.color};">${w.icon}</div>
+        <div style="flex:1;">
+          <b style="color:${w.color};">${w.name}</b><br>
+          <span style="font-size:10px;color:var(--dim);">Karte: ${w.card} ${hasCard ? '✓' : '✗'} · ${summoned ? 'BESCHWOREN' : 'BEREIT'}</span>
+        </div>
+        <button class="btn" style="padding:4px 8px;font-size:10px;" data-summon="${id}">${summoned ? 'WIEDER' : 'BESCHWÖREN'}</button>
+      </div>`;
+    }
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+    document.querySelectorAll('[data-summon]').forEach(b => {
+      b.addEventListener('click', () => {
+        summonWitness(b.dataset.summon);
+        closeModal();
+      });
+    });
+  }
+};
+
+/* ===========================================================================
+   APP: EDITOR
+   =========================================================================== */
+const AppEditor = {
+  open(){
+    document.getElementById('modal-title').textContent = '✏️ KARTEN-EDITOR';
+    document.getElementById('modal-body').innerHTML = `
+      <p style="color:var(--dim);font-size:11px;margin-bottom:10px;">
+        Karte: <b style="color:var(--cyan);">${state.map ? state.map.name : '—'}</b>
+      </p>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+        ${['#','.','D'].map(t => `<button class="btn edit-tile" data-tile="${t}" style="min-width:50px;${state.editTile === t ? 'border-color:var(--cyan);background:rgba(0,240,255,0.2);' : ''}">${t === '#' ? 'WAND' : t === '.' ? 'BODEN' : 'TÜR'}</button>`).join('')}
+      </div>
+      <p style="color:var(--dim);font-size:11px;margin-bottom:10px;">
+        Aktuell: <b id="edit-cur" style="color:var(--pink);">${state.editTile}</b> · Klicke auf die Welt um Tiles zu setzen.
+      </p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn primary" id="edit-toggle">${state.editMode ? '■ BEENDEN' : '▶ EDIT-MODUS'}</button>
+        <button class="btn" id="edit-export">⬇ JSON EXPORT</button>
+      </div>
+      <p style="color:var(--dim);font-size:10px;margin-top:12px;">
+        Extension: NPC-Platzierung, Decor, Exits — als nächste Version.
+      </p>
+    `;
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+    document.querySelectorAll('.edit-tile').forEach(b => {
+      b.addEventListener('click', () => {
+        state.editTile = b.dataset.tile;
+        document.getElementById('edit-cur').textContent = state.editTile;
+        document.querySelectorAll('.edit-tile').forEach(x => x.style.borderColor = 'var(--border)');
+        b.style.borderColor = 'var(--cyan)';
+        b.style.background = 'rgba(0,240,255,0.2)';
+      });
+    });
+    document.getElementById('edit-toggle').addEventListener('click', () => {
+      state.editMode = !state.editMode;
+      closeModal();
+      if (state.editMode) {
+        alert('✏️ EDIT-MODUS AKTIV\n\nKlicke auf die Welt um Tiles zu setzen.\nDrücke [M] oder öffne Editor erneut, um zu beenden.');
+      }
+    });
+    document.getElementById('edit-export').addEventListener('click', () => {
+      if (!state.map) return;
+      const json = JSON.stringify({
+        name:state.map.name, tiles:state.map.tiles, exits:state.map.exits,
+        npcs:state.map.npcs, objects:state.map.objects, decor:state.map.decor
+      }, null, 2);
+      const blob = new Blob([json], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'map-' + state.mapId + '.json';
+      a.click();
+    });
+  }
+};
+
+/* ===========================================================================
+   APP: CARDS
+   =========================================================================== */
+const AppCards = {
+  open(){
+    const collected = state.cards.size;
+    const total = Object.keys(CARDS).length;
+    let html = `<p style="color:var(--dim);font-size:11px;margin-bottom:12px;">
+      Gesammelt: <b style="color:var(--cyan);">${collected} / ${total}</b> — Karten schalten Zeitzeugen und Inhalte frei.
+    </p><div class="cards-grid">`;
+    for (const [id, c] of Object.entries(CARDS)) {
+      const has = state.cards.has(id);
+      html += `<div class="card-item ${has ? '' : 'locked'}" data-card="${id}" style="${has ? `box-shadow:0 0 20px hsla(${c.hue},100%,50%,0.4);` : ''}">
+        <div class="card-icon" style="color:hsl(${c.hue},100%,60%);">${has ? c.icon : '?'}</div>
+        <div>
+          <div class="card-name">${has ? c.name : '???'}</div>
+          <div class="card-sub">${has ? c.sub : 'LOCKED'}</div>
+        </div>
+      </div>`;
+    }
+    html += '</div>';
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal-title').textContent = '🎴 CARDS // COLLECTION';
+    document.getElementById('modal').classList.add('open');
+    state.screen = 'modal';
+    document.querySelectorAll('[data-card]').forEach(el => {
+      el.addEventListener('click', () => {
+        const id = el.dataset.card;
+        if (!state.cards.has(id)) return;
+        // Check if any witness uses this card
+        const witness = Object.entries(WITNESSES).find(([k, w]) => w.card === id);
+        if (witness) {
+          const [wid] = witness;
+          if (confirm('Karte "' + CARDS[id].name + '" kann ' + WITNESSES[wid].name + ' beschwören.\n\nJetzt beschwören?')) {
+            summonWitness(wid);
+            closeModal();
+          }
+        }
+      });
+    });
+  }
+};
+
+/* ===========================================================================
+   PDF
+   =========================================================================== */
+function downloadPDF(){
+  const a = document.createElement('a');
+  a.href = PRESENTATION_PDF_URL;
+  a.download = 'Red-Street-Hood-Presentation.pdf';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/* ===========================================================================
+   BRIDGE
+   =========================================================================== */
+function syncBridge(){
+  try {
+    if (window.parent && window.parent !== window && window.parent.X42_BRIDGE) {
+      window.parent.X42_BRIDGE.syncTrustToProtection(1);
+    }
+  } catch(e) {}
+}
+
+/* ===========================================================================
+   EVENTS
+   =========================================================================== */
+function bindEvents(){
+  // Keyboard
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    state.keys[k] = true;
+    if (state.dialogue) {
+      if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); Dialogue.next(); }
+      return;
+    }
+    if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); interact(); }
+    if (k === 'm') toggleMirror();
+    if (k === 'escape') {
+      if (state.editMode) { state.editMode = false; alert('Edit-Modus beendet.'); }
+      else if (document.getElementById('modal').classList.contains('open')) closeModal();
+    }
+  });
+  window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
+
+  // World pointer events (click-to-move + editor)
+  const wc = document.getElementById('world');
+  wc.addEventListener('pointerdown', (e) => {
+    if (state.screen !== 'game') return;
+    if (state.editMode) {
+      // Edit tile
+      const tx = Math.floor((e.clientX + state.camera.x) / TILE);
+      const ty = Math.floor((e.clientY + state.camera.y) / TILE);
+      if (ty < 0 || ty >= state.map.rows || tx < 0 || tx >= state.map.cols) return;
+      const row = state.map.tiles[ty];
+      state.map.tiles[ty] = row.substring(0, tx) + state.editTile + row.substring(tx+1);
+      return;
+    }
+    // Point-to-click move (only if not on touch device? no, allow it)
+    // Skip if pointer is in bottom OS area (y > H*0.4) — actually that's covered by OS
+    state.pointTarget = {x:e.clientX + state.camera.x, y:e.clientY + state.camera.y};
+  });
+
+  // Dialogue
+  document.getElementById('dlg-next').addEventListener('click', () => Dialogue.next());
+  document.getElementById('dlg-live').addEventListener('click', () => Dialogue.live());
+
+  // Modal
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal').addEventListener('click', (e) => {
+    if (e.target.id === 'modal') closeModal();
+  });
+
+  // HUD buttons
+  document.getElementById('btn-hud-mirror').addEventListener('click', toggleMirror);
+  document.getElementById('btn-hud-os').addEventListener('click', () => OS.toggle());
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.addEventListener('click', () => setMode(b.dataset.mode));
+  });
+
+  // Intro
+  document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('intro').classList.add('hidden');
+    state.screen = 'game';
+    World.loadMap('street', 20, 18);
+    updateHUD();
+    // Auto-load GitHub in background
+    AppGitHub.load().catch(() => {});
+  });
+  document.getElementById('btn-pdf-intro').addEventListener('click', downloadPDF);
+
+  // Touch joystick
+  const stick = document.getElementById('stick');
+  const knob = document.getElementById('knob');
+  let stickActive = false;
+
+  function stickMove(e) {
+    if (!stickActive) return;
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width/2;
+    const cy = rect.top + rect.height/2;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const max = 35;
+    const d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx/d * max; dy = dy/d * max; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    state.joystick.active = true;
+    state.joystick.dx = dx / max;
+    state.joystick.dy = dy / max;
+  }
+  stick.addEventListener('pointerdown', (e) => {
+    stickActive = true;
+    stick.setPointerCapture(e.pointerId);
+    stickMove(e);
+  });
+  stick.addEventListener('pointermove', stickMove);
+  stick.addEventListener('pointerup', () => {
+    stickActive = false;
+    knob.style.transform = 'translate(0,0)';
+    state.joystick.active = false;
+    state.joystick.dx = 0; state.joystick.dy = 0;
+  });
+  stick.addEventListener('pointercancel', () => {
+    stickActive = false;
+    knob.style.transform = 'translate(0,0)';
+    state.joystick.active = false;
+    state.joystick.dx = 0; state.joystick.dy = 0;
+  });
+
+  document.getElementById('act-btn').addEventListener('click', () => {
+    if (state.screen === 'game') interact();
+    else if (state.screen === 'dialogue') Dialogue.next();
+  });
+}
+
+/* ===========================================================================
+   LOOP
+   =========================================================================== */
+let lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  let dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  dt = Math.min(dt, 0.05);
+  state.T += dt;
+  Bg.tick(dt);
+  World.tick(dt);
+}
+
+/* ===========================================================================
+   INIT
+   ========================================================================= */
+Bg.init();
+World.init();
+OS.init();
+bindEvents();
+setMode('utopia');
+World.loadMap('street', 20, 18);
+updateHUD();
+requestAnimationFrame(loop);
+
+window.X42_BRIDGE = {
+  syncTrustToProtection:(n=1) => { state.trust += n; updateHUD(); },
+  setMode:(m) => setMode(m),
+  summon:(id) => summonWitness(id)
+};
+</script>
+</body>
+</html>
