@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<title>ST. PAULI WE // ZAUBERWALD KIEZ — Hinz &amp; Kuntz Streetcar</title>
+<style>
+:root{
+  --glass:rgba(8,12,24,.62);
+  --glass2:rgba(5,8,16,.88);
+  --line:rgba(0,240,255,.4);
+  --cyan:#00f0ff; --pink:#ff2a85; --purple:#b455ff;
+  --green:#00ff88; --amber:#ffd24d; --red:#ff3355; --blue:#4d88ff;
+  --txt:#eef6ff; --dim:#93a7c7;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{
+  height:100%;width:100%;overflow:hidden;background:#03050a;color:var(--txt);
+  font-family:ui-monospace,'JetBrains Mono','Fira Code','Courier New',monospace;
+  -webkit-font-smoothing:antialiased;user-select:none;touch-action:none;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;}
+#scene3d{z-index:1;}
+#street25d{z-index:2;display:none;}
+#street25d.active{display:block;}
+
+#crt{position:fixed;inset:0;z-index:5;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px);
+  mix-blend-mode:multiply;opacity:.45;}
+#vig{position:fixed;inset:0;z-index:5;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.64) 100%);}
+#mode-tint{position:fixed;inset:0;z-index:5;pointer-events:none;transition:background .6s;}
+body.mode-utopia #mode-tint{background:radial-gradient(circle at 50% 25%,rgba(0,255,190,.09),transparent 68%);}
+body.mode-dystopia #mode-tint{background:radial-gradient(circle at 50% 50%,rgba(255,30,70,.14),transparent 72%);}
+
+#cut{position:fixed;inset:-20%;z-index:55;pointer-events:none;opacity:0;
+  background:linear-gradient(115deg,transparent 38%,#00f0ff 46%,#ff2a85 50%,#b455ff 54%,transparent 62%);
+  transform:translateX(-110%) skewX(-12deg);}
+#cut.go{animation:slashCut .44s cubic-bezier(.22,.61,.36,1) forwards;}
+@keyframes slashCut{
+  0%{opacity:1;transform:translateX(-110%) skewX(-12deg);}
+  48%{opacity:1;transform:translateX(0%) skewX(-12deg);}
+  100%{opacity:0;transform:translateX(110%) skewX(-12deg);}
+}
+#hitflash{position:fixed;inset:0;z-index:54;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,#fff 0%,rgba(0,240,255,.45) 35%,transparent 70%);}
+#hitflash.go{animation:hitF .24s ease-out forwards;}
+@keyframes hitF{0%{opacity:.9}100%{opacity:0}}
+
+/* TOP HUD (Hinz & Kuntz Style) */
+#top-hud{
+  position:fixed;top:8px;left:8px;right:8px;z-index:14;
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;
+}
+#brand{display:flex;align-items:center;gap:8px;pointer-events:auto;cursor:pointer;}
+.brand-orb{
+  width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:21px;background:linear-gradient(135deg,rgba(0,240,255,.22),rgba(255,42,133,.22));
+  border:1px solid var(--line);box-shadow:0 0 18px rgba(0,240,255,.35);
+  backdrop-filter:blur(10px);
+}
+.brand-txt b{display:block;font-size:11px;letter-spacing:.08em;color:#fff;
+  text-shadow:0 0 10px var(--cyan);}
+.brand-txt span{font-size:8.5px;letter-spacing:.12em;color:var(--pink);font-weight:800;}
+
+#center-pills{
+  display:flex;gap:5px;flex-wrap:wrap;justify-content:center;pointer-events:auto;
+}
+.cpill{
+  padding:5px 9px;border-radius:7px;font-size:9.5px;font-weight:800;letter-spacing:.04em;
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);
+  display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--txt);
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+.cpill b{color:var(--cyan);}
+.cpill.on{border-color:var(--green);color:var(--green);box-shadow:0 0 12px rgba(0,255,136,.28);}
+.cpill.pink b{color:var(--pink);}
+
+#right-btns{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;}
+.hbtn{
+  width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:15px;cursor:pointer;font-family:inherit;color:var(--cyan);
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);
+  transition:all .16s;
+}
+.hbtn:hover,.hbtn:active{background:rgba(0,240,255,.2);box-shadow:0 0 15px rgba(0,240,255,.4);transform:translateY(-1px);}
+.hbtn.on{color:var(--green);border-color:var(--green);}
+
+/* LEFT MOODBOARD GLASS PANEL (Guardians / Citizens Need Help / Exchange) */
+#left-panel{
+  position:fixed;left:8px;top:58px;z-index:13;width:168px;
+  display:flex;flex-direction:column;gap:6px;pointer-events:auto;
+  transition:transform .25s ease,opacity .25s ease;
+}
+#left-panel.hidden{transform:translateX(-185px);opacity:0;pointer-events:none;}
+.mb-card{
+  background:var(--glass);border:1px solid var(--line);border-radius:10px;
+  padding:8px 9px;backdrop-filter:blur(12px);box-shadow:0 0 18px rgba(0,240,255,.12);
+}
+.mb-title{
+  font-size:8.5px;font-weight:800;letter-spacing:.1em;color:var(--cyan);
+  border-bottom:1px solid rgba(0,240,255,.22);padding-bottom:3px;margin-bottom:5px;
+}
+.mb-row{display:flex;align-items:center;gap:5px;font-size:8.5px;color:#dbe8f8;margin:3px 0;}
+.mb-row i{font-style:normal;color:var(--pink);font-weight:800;}
+.mb-btn{
+  margin-top:5px;width:100%;font-family:inherit;font-size:8px;font-weight:800;letter-spacing:.07em;
+  padding:4px 6px;border-radius:6px;cursor:pointer;border:1px solid var(--pink);
+  background:rgba(255,42,133,.14);color:#ff88c2;
+}
+.mb-btn:hover{background:var(--pink);color:#fff;}
+
+/* RIGHT MOODBOARD PANEL (Wolf Files - Most Wanted) */
+#wolf-panel{
+  position:fixed;right:8px;top:58px;z-index:13;width:166px;
+  background:var(--glass);border:1px solid rgba(255,51,85,.45);border-radius:10px;
+  padding:8px 9px;backdrop-filter:blur(12px);pointer-events:auto;
+  box-shadow:0 0 20px rgba(255,51,85,.18);
+  transition:transform .25s ease,opacity .25s ease;
+}
+#wolf-panel.hidden{transform:translateX(185px);opacity:0;pointer-events:none;}
+.wf-head{display:flex;justify-content:space-between;align-items:center;gap:4px;
+  border-bottom:1px solid rgba(255,51,85,.3);padding-bottom:3px;margin-bottom:5px;}
+.wf-head b{font-size:8.5px;color:#ff6b88;letter-spacing:.08em;}
+.wf-ico{font-size:18px;filter:drop-shadow(0 0 8px var(--red));}
+.wf-list{font-size:7.8px;line-height:1.35;color:#ffb3c2;}
+.wf-row{display:flex;align-items:center;gap:6px;margin-top:5px;}
+.wf-qr{
+  width:36px;height:36px;flex-shrink:0;border:1px solid rgba(0,240,255,.5);border-radius:5px;
+  background:
+    repeating-linear-gradient(90deg,#00f0ff 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(0deg,#ff2a85 0 2px,transparent 2px 6px),
+    #050912;
+  cursor:pointer;
+}
+.wf-btn{
+  flex:1;font-family:inherit;font-size:7.5px;font-weight:800;padding:4px 5px;
+  border-radius:5px;border:1px solid var(--cyan);background:rgba(0,240,255,.12);
+  color:var(--cyan);cursor:pointer;text-align:center;
+}
+
+/* BOTTOM KIEZ DOCK (St. Pauli WE Level 42 / Tabs / Rainbow Protocol) */
+#kiez-dock{
+  position:fixed;left:8px;right:8px;bottom:8px;z-index:14;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:6px 10px;border-radius:14px;
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);
+  box-shadow:0 0 26px rgba(0,240,255,.16);
+  pointer-events:auto;overflow-x:auto;
+}
+.kd-lvl{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.kd-lvl .anc{font-size:18px;color:var(--cyan);}
+.kd-lvl b{font-size:10px;color:#fff;display:block;}
+.kd-lvl small{font-size:8px;color:var(--cyan);}
+.kd-xp{width:76px;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-top:2px;}
+.kd-xp i{display:block;height:100%;width:86%;background:linear-gradient(90deg,#00f0ff,#b455ff);}
+.kd-tabs{display:flex;gap:4px;flex-shrink:0;}
+.kd-tab{
+  display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 7px;
+  border-radius:8px;border:1px solid transparent;background:rgba(255,255,255,.03);
+  color:var(--dim);font-family:inherit;font-size:7px;font-weight:800;cursor:pointer;
+}
+.kd-tab span{font-size:13px;}
+.kd-tab:hover,.kd-tab.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,.12);}
+.kd-proto{
+  display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;
+  border:1px solid rgba(180,85,255,.5);background:rgba(180,85,255,.12);flex-shrink:0;
+}
+.kd-proto .rb{font-size:16px;filter:drop-shadow(0 0 8px var(--purple));}
+.kd-proto b{font-size:8px;color:#e0b8ff;letter-spacing:.05em;display:block;}
+.kd-proto small{font-size:7px;color:var(--green);}
+.kd-globe{font-size:22px;filter:drop-shadow(0 0 10px var(--cyan));flex-shrink:0;}
+
+/* LEFT JOYSTICK */
+#joy{
+  position:fixed;left:-22px;bottom:62px;z-index:16;width:142px;height:142px;border-radius:50%;
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(12px);
+  pointer-events:auto;touch-action:none;opacity:.92;
+  box-shadow:0 0 26px rgba(0,240,255,.2);
+}
+#stick{
+  position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#c8ffff,#00b8c8 60%,#004d58);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:0 0 20px rgba(0,240,255,.7);
+}
+
+/* RIGHT ACTION DIAL */
+#dial{
+  position:fixed;right:-16px;bottom:58px;z-index:16;width:172px;height:172px;border-radius:50%;
+  background:var(--glass);border:1px solid rgba(180,85,255,.42);backdrop-filter:blur(12px);
+  box-shadow:0 0 28px rgba(180,85,255,.25);pointer-events:none;
+}
+.act{
+  position:absolute;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:inherit;font-weight:800;cursor:pointer;pointer-events:auto;border:1px solid;
+  touch-action:none;transition:all .12s;
+}
+.act:active{transform:scale(.92);filter:brightness(1.3);}
+.act.a{
+  width:60px;height:60px;left:50%;top:50%;transform:translate(-50%,-50%);font-size:16px;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ff8ac4,#d40058 70%,#5a0022);
+  border-color:#ff8ac4;box-shadow:0 0 26px rgba(255,42,133,.6);
+}
+.act.b{
+  width:42px;height:42px;left:50%;top:10px;transform:translateX(-50%);font-size:10px;color:#041a1f;
+  background:radial-gradient(circle at 35% 30%,#a8fbff,#00b6c8 70%,#005560);
+  border-color:#a8fbff;box-shadow:0 0 16px rgba(0,240,255,.55);
+}
+.act.tram{
+  width:42px;height:42px;right:8px;top:50%;transform:translateY(-50%);font-size:7.5px;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#e0b8ff,#7a2bd6 70%,#2a005a);
+  border-color:#e0b8ff;box-shadow:0 0 16px rgba(180,85,255,.6);
+}
+.act.slash{
+  width:44px;height:44px;left:8px;top:50%;transform:translateY(-50%);font-size:8px;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ffe89a,#d07a00 70%,#5a2a00);
+  border-color:#ffe89a;box-shadow:0 0 18px rgba(255,184,0,.6);
+}
+
+#prompt{
+  position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:18;
+  padding:6px 13px;border-radius:9px;font-size:10.5px;color:var(--cyan);font-weight:800;
+  background:var(--glass2);border:1px solid var(--line);display:none;
+  box-shadow:0 0 18px rgba(0,240,255,.35);letter-spacing:.04em;pointer-events:none;
+  text-align:center;max-width:86vw;
+}
+#prompt.show{display:block;}
+
+/* VN DIALOGUE */
+#vn{
+  position:fixed;left:50%;bottom:68px;transform:translateX(-50%) translateY(10px);
+  width:min(760px,calc(100vw - 20px));z-index:24;padding:12px 14px 10px;border-radius:14px;
+  background:var(--glass2);border:1px solid var(--line);backdrop-filter:blur(14px);
+  box-shadow:0 0 36px rgba(0,240,255,.24);
+  opacity:0;pointer-events:none;transition:all .22s ease;
+}
+#vn.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto;}
+#vn-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+#vn-who{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--cyan);font-weight:800;}
+#vn-loc{font-size:8.5px;color:var(--dim);letter-spacing:.06em;}
+#vn-text{font-size:13px;line-height:1.5;min-height:42px;color:#f2f8ff;}
+#vn-choices{display:flex;flex-direction:column;gap:6px;margin-top:9px;max-height:170px;overflow-y:auto;}
+.vn-choice{
+  width:100%;text-align:left;font-family:inherit;font-size:11px;font-weight:700;
+  padding:9px 11px;border-radius:9px;cursor:pointer;color:var(--txt);
+  border:1px solid rgba(0,240,255,.34);background:rgba(6,12,24,.9);
+  clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+}
+.vn-choice:hover,.vn-choice.active{border-color:var(--amber);background:rgba(255,184,0,.16);}
+#vn-hint{font-size:8.5px;color:var(--dim);text-align:right;margin-top:5px;}
+
+/* COMBAT HUD */
+#combat{position:fixed;inset:0;z-index:25;pointer-events:none;display:none;}
+#combat.show{display:block;}
+#c-top{
+  position:absolute;top:56px;left:50%;transform:translateX(-50%);
+  width:min(480px,90vw);padding:8px 12px;border-radius:12px;
+  background:var(--glass2);border:1px solid rgba(255,51,85,.55);backdrop-filter:blur(12px);
+  display:flex;align-items:center;gap:10px;
+}
+#c-ico{font-size:22px;}
+#c-info{flex:1;}
+#c-name{font-size:11px;font-weight:800;color:var(--pink);}
+#c-sub{font-size:8px;color:var(--dim);}
+#c-hp-track{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px;}
+#c-hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff3355,#b455ff);transition:width .12s;}
+#c-ring-hint{
+  position:absolute;bottom:130px;left:50%;transform:translateX(-50%);
+  font-size:9.5px;font-weight:800;color:var(--amber);background:rgba(5,8,16,.88);
+  padding:4px 11px;border-radius:20px;border:1px solid rgba(255,210,77,.5);
+  opacity:0;transition:opacity .15s;
+}
+#c-ring-hint.show{opacity:1;}
+
+/* OVERLAYS & MODALS */
+.overlay{
+  position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;
+  padding:12px;background:rgba(3,5,10,.86);backdrop-filter:blur(14px);
+}
+.overlay.open{display:flex;}
+.panel{
+  width:100%;max-width:900px;height:86vh;border-radius:16px;display:flex;flex-direction:column;
+  overflow:hidden;background:linear-gradient(160deg,rgba(8,12,24,.98),rgba(4,6,14,.99));
+  border:1px solid var(--line);box-shadow:0 0 50px rgba(0,240,255,.18);
+}
+.panel-bar{
+  padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+  border-bottom:1px solid rgba(0,240,255,.24);background:rgba(12,18,32,.94);
+}
+.panel-bar strong{font-size:11.5px;color:var(--cyan);letter-spacing:.07em;}
+.xbtn{
+  width:28px;height:28px;border-radius:8px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+}
+.panel-body{flex:1;overflow-y:auto;padding:16px 18px;user-select:text;line-height:1.6;font-size:12.5px;}
+.panel-body h2{color:var(--cyan);font-size:16px;margin:14px 0 6px;border-bottom:1px solid rgba(0,240,255,.25);padding-bottom:3px;}
+.panel-body h2:first-child{margin-top:0;}
+.panel-body h3{color:#ff7eb6;font-size:13px;margin:10px 0 4px;}
+.panel-body p{margin-bottom:8px;color:#dbe3f0;}
+.panel-body ul{margin:0 0 10px 18px;color:#dbe3f0;}
+.panel-body code{color:var(--amber);background:rgba(0,0,0,.4);padding:1px 4px;border-radius:3px;}
+.panel-body a{color:var(--cyan);}
+
+/* 2.5D KIEZ MAP & INTERACTIVE STREETCAR OVERLAY */
+#map-wrap{flex:1;position:relative;overflow:hidden;background:#04070f;}
+#map-canvas{width:100%;height:100%;display:block;}
+#map-modes{position:absolute;top:10px;left:10px;display:flex;gap:6px;z-index:2;flex-wrap:wrap;}
+.mode-btn{
+  font-family:inherit;font-size:9.5px;font-weight:800;letter-spacing:.06em;
+  padding:6px 10px;border-radius:8px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.18);background:rgba(6,10,18,.88);color:var(--dim);
+}
+.mode-btn.active{color:#fff;border-color:var(--cyan);background:rgba(0,240,255,.2);box-shadow:0 0 14px rgba(0,240,255,.35);}
+.mode-btn[data-mode="utopia"].active{border-color:var(--green);background:rgba(0,255,136,.2);}
+.mode-btn[data-mode="dystopia"].active{border-color:var(--red);background:rgba(255,51,85,.22);}
+#map-locs{
+  position:absolute;bottom:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:2;
+}
+.map-loc-btn{
+  font-family:inherit;font-size:9px;font-weight:800;padding:5px 8px;border-radius:7px;
+  cursor:pointer;border:1px solid var(--line);background:rgba(6,10,20,.9);color:var(--txt);
+}
+.map-loc-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+/* CARDS / CODEX */
+.grid{display:grid;gap:9px;}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));}
+.card-item{
+  aspect-ratio:2/3;border-radius:10px;padding:8px 6px;cursor:pointer;
+  display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;
+  border:1px solid rgba(255,255,255,.16);background:linear-gradient(180deg,rgba(20,24,42,.95),rgba(5,8,16,.98));
+  transition:all .18s;
+}
+.card-item:hover{transform:translateY(-3px);border-color:var(--cyan);}
+.card-item.locked{opacity:.4;}
+.card-item .ci{font-size:26px;filter:drop-shadow(0 0 10px currentColor);}
+.card-item .cn{font-size:7.5px;font-weight:800;}
+.card-item .cs{font-size:6.5px;color:var(--dim);}
+
+/* MODALS */
+.modal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+  padding:14px;background:rgba(3,5,10,.9);backdrop-filter:blur(12px);}
+.modal.open{display:flex;}
+.modal-win{width:100%;max-width:440px;border-radius:14px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(10,14,28,.99),rgba(5,7,14,.99));
+  border:1px solid var(--cyan);box-shadow:0 0 44px rgba(0,240,255,.22);}
+.modal-bar{padding:10px 14px;display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid rgba(0,240,255,.25);background:rgba(12,18,32,.95);}
+.modal-bar strong{font-size:11px;color:var(--cyan);}
+.modal-body{padding:18px;font-size:12.5px;line-height:1.55;}
+.modal-body h2{color:var(--cyan);font-size:17px;margin-bottom:8px;}
+.modal-body p{margin-bottom:10px;color:#dbe3f0;}
+.modal-body blockquote{border-left:3px solid var(--purple);padding:10px 12px;
+  background:rgba(180,85,255,.08);border-radius:0 8px 8px 0;margin:10px 0;font-size:12px;line-height:1.6;}
+.code-input{width:100%;padding:12px;border-radius:9px;background:rgba(0,0,0,.55);
+  border:2px solid rgba(0,240,255,.35);color:#fff;font-family:inherit;
+  font-size:22px;text-align:center;letter-spacing:.4em;outline:none;margin:8px 0 12px;}
+.code-input:focus{border-color:var(--cyan);box-shadow:0 0 18px rgba(0,240,255,.4);}
+.code-input.wrong{border-color:var(--red);animation:shake .35s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.code-actions{display:flex;gap:8px;}
+.code-actions button{flex:1;padding:10px;border-radius:9px;font-family:inherit;font-weight:800;
+  font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.04);color:var(--txt);}
+.code-actions button.primary{border-color:var(--green);color:var(--green);background:rgba(0,255,136,.14);}
+
+#flash{position:fixed;inset:0;z-index:99;pointer-events:none;opacity:0;transition:opacity .25s;
+  background:radial-gradient(circle,rgba(0,255,136,.55),transparent 70%);}
+#flash.show{opacity:1;}
+#toast{
+  position:fixed;left:50%;top:84px;transform:translateX(-50%) translateY(-10px);
+  z-index:80;padding:7px 13px;border-radius:9px;font-size:10.5px;font-weight:800;
+  background:rgba(180,85,255,.95);color:#fff;box-shadow:0 0 24px rgba(180,85,255,.55);
+  opacity:0;transition:all .25s ease;pointer-events:none;max-width:90%;text-align:center;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* TITLE */
+#title{
+  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  padding:14px;background:rgba(3,5,10,.9);backdrop-filter:blur(14px);
+}
+#title.hidden{display:none;}
+.title-card{
+  width:100%;max-width:620px;border-radius:16px;padding:20px 20px;
+  background:linear-gradient(160deg,rgba(10,14,28,.98),rgba(5,7,14,.98));
+  border:1px solid var(--purple);box-shadow:0 0 60px rgba(180,85,255,.35);
+  max-height:92vh;overflow:auto;
+}
+.title-card .badge{display:inline-block;font-size:9px;letter-spacing:.14em;padding:3px 8px;
+  border-radius:4px;background:rgba(180,85,255,.24);border:1px solid var(--purple);
+  color:#f0c8ff;margin-bottom:8px;font-weight:800;}
+.title-card h1{font-size:20px;line-height:1.15;margin-bottom:6px;}
+.title-card h1 span{background:linear-gradient(90deg,#ff2a85,#ffb800,#00ff88,#00f0ff,#b455ff);
+  -webkit-background-clip:text;color:transparent;}
+.title-card p{font-size:11.5px;line-height:1.5;color:#cfd8e8;margin-bottom:9px;}
+.title-card ul{list-style:none;margin:0 0 12px;padding:0;}
+.title-card li{font-size:10.5px;line-height:1.45;padding:2px 0 2px 14px;position:relative;color:#cfd8e8;}
+.title-card li::before{content:'▸';position:absolute;left:0;color:var(--cyan);}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+.btn{
+  font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.05em;
+  padding:9px 13px;border-radius:9px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(0,240,255,.1);color:var(--cyan);
+}
+.btn.rainbow{background:linear-gradient(90deg,#ff2a85,#ffb800,#00ff88,#00f0ff,#b455ff);color:#04060c;border:none;}
+.btn.pink{border-color:var(--pink);color:#ff7eb6;background:rgba(255,42,133,.14);}
+
+@media (max-width:640px){
+  #left-panel{width:142px;top:52px;}
+  #wolf-panel{width:140px;top:52px;}
+  #vn{width:calc(100vw - 14px);bottom:64px;}
+  .hbtn{width:30px;height:30px;font-size:13px;}
+  #joy{width:126px;height:126px;bottom:62px;}
+  #dial{width:152px;height:152px;bottom:58px;}
+  .act.a{width:54px;height:54px;font-size:14px;}
+  .act.b,.act.tram,.act.slash{width:38px;height:38px;font-size:7.5px;}
+  #kiez-dock{padding:5px 7px;gap:4px;}
+  .kd-tabs{display:none;}
+  #prompt{bottom:68px;font-size:9.5px;}
+}
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body class="mode-reality is-night">
+
+<canvas id="scene3d"></canvas>
+<canvas id="street25d"></canvas>
+
+<div id="crt"></div>
+<div id="vig"></div>
+<div id="mode-tint"></div>
+<div id="cut"></div>
+<div id="hitflash"></div>
+
+<!-- TOP HUD -->
+<div id="top-hud">
+  <div id="brand">
+    <div class="brand-orb">🐰</div>
+    <div class="brand-txt">
+      <b>ST. PAULI WE</b>
+      <span>RAINBOW RABBIT // ZAUBERWALD KIEZ</span>
+    </div>
+  </div>
+  <div id="center-pills">
+    <div class="cpill" id="pill-daynight">☀️ <b id="txt-daynight">TAG</b></div>
+    <div class="cpill pink" id="pill-time">🕒 <b>TWILIGHT</b></div>
+    <div class="cpill on" id="pill-mode-cyc">🌍 <b id="txt-mode">REALITÄT</b></div>
+  </div>
+  <div id="right-btns">
+    <button class="hbtn" id="btn-panels" title="HUD Panels">👁</button>
+    <button class="hbtn" id="btn-map" title="2.5D Kiez Map">🗺</button>
+    <button class="hbtn" id="btn-street25" title="2.5D Streetcar JRPG">🚋</button>
+    <button class="hbtn" id="btn-cards" title="Karten / 42">🃏</button>
+    <button class="hbtn" id="btn-book" title="Hinz &amp; Kuntz / Konzept">📖</button>
+  </div>
+</div>
+
+<!-- LEFT MOODBOARD PANEL -->
+<div id="left-panel">
+  <div class="mb-card">
+    <div class="mb-title">GUARDIANS OF ST. PAULI</div>
+    <div class="mb-row"><span>👥</span><span>DEINE COMMUNITY.<br>DEIN KIEZ. DEINE MISSION.</span></div>
+    <button class="mb-btn" id="mb-join">JOIN US!</button>
+  </div>
+  <div class="mb-card" id="card-need">
+    <div class="mb-title">CITIZENS NEED HELP</div>
+    <div class="mb-row"><i>◆</i> Wohnungssuche</div>
+    <div class="mb-row"><i>◆</i> Rechtshilfe (Nobis Bene)</div>
+    <div class="mb-row"><i>◆</i> Warmes Essen (Mahlzeit)</div>
+    <div class="mb-row"><i>◆</i> Zuhören (Café mit Herz)</div>
+    <div class="mb-row"><i>◆</i> Medizinische Hilfe</div>
+    <button class="mb-btn" id="mb-help">♡ HILF MIT!</button>
+  </div>
+  <div class="mb-card">
+    <div class="mb-title">EXCHANGE &amp; SUPPORT</div>
+    <div class="mb-row"><i>✦</i> Tauschen · Teilen</div>
+    <div class="mb-row"><i>✦</i> Helfen · Verbinden</div>
+    <button class="mb-btn" id="mb-tausch">JETZT TAUSCHEN!</button>
+  </div>
+</div>
+
+<!-- RIGHT MOODBOARD PANEL -->
+<div id="wolf-panel">
+  <div class="wf-head">
+    <b>WOLF FILES — MOST WANTED</b>
+    <span class="wf-ico">🐺</span>
+  </div>
+  <div class="wf-list">
+    GESUCHT WEGEN:<br>
+    • Korruption<br>
+    • Menschenhandel<br>
+    • Mietenwahn<br>
+    • Gewalt &amp; Drohung<br>
+    • Datenklau
+  </div>
+  <div style="font-size:7.5px;color:#c8e6ff;margin-top:5px;">
+    HILF MIT, DIE WAHRHEIT AUFZUDECKEN. SCAN. INFORMIER. SCHÜTZE.
+  </div>
+  <div class="wf-row">
+    <div class="wf-qr" id="wf-qr" title="QR / Code 42"></div>
+    <button class="wf-btn" id="wf-hint">HINWEIS GEBEN</button>
+  </div>
+</div>
+
+<div id="prompt">[A] INTERAGIEREN</div>
+
+<!-- JOYSTICK -->
+<div id="joy"><div id="stick"></div></div>
+
+<!-- ACTION DIAL -->
+<div id="dial">
+  <button class="act b" id="btn-b">AURA</button>
+  <button class="act a" id="btn-a">A</button>
+  <button class="act tram" id="btn-tram">TRAM</button>
+  <button class="act slash" id="btn-slash">SLASH</button>
+</div>
+
+<!-- VN -->
+<div id="vn">
+  <div id="vn-head">
+    <div id="vn-who"><span id="vn-icon">❖</span><span id="vn-name">ST. PAULI WE</span></div>
+    <div id="vn-loc">KIEZ</div>
+  </div>
+  <div id="vn-text"></div>
+  <div id="vn-choices"></div>
+  <div id="vn-hint">A = WEITER · JOY ▲▼ = WÄHLEN</div>
+</div>
+
+<!-- COMBAT HUD -->
+<div id="combat">
+  <div id="c-top">
+    <div id="c-ico">🐺</div>
+    <div id="c-info">
+      <div id="c-name">WOLF FILE // MIETENWAHN</div>
+      <div id="c-sub">HACK &amp; SLAY // NEON RING SPECIAL</div>
+      <div id="c-hp-track"><div id="c-hp-fill"></div></div>
+    </div>
+  </div>
+  <div id="c-ring-hint">◎ NEON RING — A IM LEUCHTKREIS!</div>
+</div>
+
+<!-- BOTTOM KIEZ DOCK -->
+<div id="kiez-dock">
+  <div class="kd-lvl">
+    <span class="anc">⚓</span>
+    <div>
+      <b>ST. PAULI WE</b>
+      <small>LEVEL 42 · <span id="kd-xp-txt">8600 / 10000 XP</span></small>
+      <div class="kd-xp"><i id="kd-xp-bar"></i></div>
+    </div>
+  </div>
+  <div class="kd-tabs">
+    <button class="kd-tab" id="tab-map"><span>📍</span>KIEZ MAP</button>
+    <button class="kd-tab" id="tab-tram"><span>🚋</span>STREETCAR</button>
+    <button class="kd-tab" id="tab-tausch"><span>🔄</span>TAUSCHEN</button>
+    <button class="kd-tab" id="tab-support"><span>💚</span>SUPPORT</button>
+    <button class="kd-tab" id="tab-fight"><span>✊</span>FIGHT</button>
+    <button class="kd-tab" id="tab-events"><span>📅</span>EVENTS</button>
+  </div>
+  <div class="kd-proto" id="kd-proto">
+    <span class="rb">🐰</span>
+    <div>
+      <b>RAINBOW RABBIT</b>
+      <small>PROTOCOL ACTIVE</small>
+    </div>
+  </div>
+  <div class="kd-globe">🌍</div>
+</div>
+
+<!-- MAP OVERLAY -->
+<div class="overlay" id="map-overlay">
+  <div class="panel">
+    <div class="panel-bar">
+      <strong>🗺 ST. PAULI KIEZ // 2.5D STREETCAR &amp; ZAUBERWALD MAP</strong>
+      <button class="xbtn" data-close="map-overlay">✕</button>
+    </div>
+    <div id="map-wrap">
+      <div id="map-modes">
+        <button class="mode-btn active" data-mode="reality">REALITÄT</button>
+        <button class="mode-btn" data-mode="utopia">UTOPIA (HINZ &amp; KUNTZ)</button>
+        <button class="mode-btn" data-mode="dystopia">DYSTOPIA</button>
+      </div>
+      <canvas id="map-canvas"></canvas>
+      <div id="map-locs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CARDS OVERLAY -->
+<div class="overlay" id="cards-overlay">
+  <div class="panel">
+    <div class="panel-bar">
+      <strong>🃏 HINZ &amp; KUNTZ // KIEZ KARTEN &amp; CODES</strong>
+      <button class="xbtn" data-close="cards-overlay">✕</button>
+    </div>
+    <div class="panel-body">
+      <p style="font-size:10.5px;color:var(--dim);margin-bottom:10px;">
+        Gesammelte Kiez-Spuren: <b id="cards-count" style="color:var(--cyan)">0</b> · QR / Code 42 öffnet Dev Elec Oper :3
+      </p>
+      <div class="grid cards" id="cards-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK MODAL -->
+<div class="modal" id="book-modal">
+  <div class="panel" style="max-width:860px;height:88vh;">
+    <div class="panel-bar">
+      <strong>📖 HINZ &amp; KUNTZ // ST. PAULI WE ZAUBERWALD GUIDE</strong>
+      <div style="display:flex;gap:6px;">
+        <button class="xbtn" id="btn-print-book">🖨</button>
+        <button class="xbtn" data-close-modal="book-modal">✕</button>
+      </div>
+    </div>
+    <div class="panel-body" id="book-body"></div>
+  </div>
+</div>
+
+<!-- CODE MODAL -->
+<div class="modal" id="code-modal">
+  <div class="modal-win">
+    <div class="modal-bar"><strong>🔒 QR / SECRET CODE 42</strong><button class="xbtn" data-close-modal="code-modal">✕</button></div>
+    <div class="modal-body" style="text-align:center;">
+      <h2>ENTER CODE</h2>
+      <p>„DEIN FOTO. DEIN HOLO. DEINE STORY. SCAN &amp; HOLD IT!“</p>
+      <p style="font-size:10.5px;color:var(--purple);font-style:italic;border:1px dashed rgba(180,85,255,.4);
+        border-radius:8px;padding:8px;background:rgba(180,85,255,.08);">
+        Tipp: Division+42 / Die Antwort auf alles.
+      </p>
+      <input class="code-input" id="code-input" type="text" inputmode="numeric" maxlength="4" placeholder="????" autocomplete="off">
+      <div class="code-actions">
+        <button data-close-modal="code-modal">CANCEL</button>
+        <button class="primary" id="code-submit">SUBMIT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DEV MODAL -->
+<div class="modal" id="dev-modal">
+  <div class="modal-win" style="max-width:520px;">
+    <div class="modal-bar"><strong>⚡ DEV ELEC OPER :3</strong><button class="xbtn" data-close-modal="dev-modal">✕</button></div>
+    <div class="modal-body">
+      <h2>⚡ DEV ELEC OPER :3</h2>
+      <p><strong>Code 42 accepted — Division+42 / Homeless Army Protocol:</strong></p>
+      <blockquote>
+        „You found 42. Good. Now you know the secret:<br><br>
+        The answer to everything is not 42.<br>
+        It's that the pocket is small but the Kiez is alive.<br><br>
+        Hinz &amp; Kuntz, Café mit Herz, Nobis Bene, Mahlzeit, TAZ, Ali Maus, Licuölus &amp; Heiligengeistfeld.<br>
+        NOW RUN THROUGH ST. PAULI.<br><br>
+        — <b style="color:var(--purple)">Dev Elec Oper :3</b>"
+      </blockquote>
+      <p style="font-size:10.5px;color:var(--dim);">P.S. „Kein Mensch ist illegal.“</p>
+    </div>
+  </div>
+</div>
+
+<!-- TITLE -->
+<div id="title">
+  <div class="title-card">
+    <span class="badge">ST. PAULI WE // ZAUBERWALD KIEZ // v8.0</span>
+    <h1>ST. PAULI WE <span>// HINZ &amp; KUNTZ RAINBOW RABBIT GAME</span></h1>
+    <p><strong>„MEHR ALS EINE ZEITUNG. EINE BEWEGUNG. EINE COMMUNITY.“</strong><br>
+    Lauf durch den echten St.-Pauli-Kiez: Reeperbahn, Hinz-&amp;-Kuntz-Kiosk, Café mit Herz, Nobis Bene, Mahlzeit, Bully Eck, TAZ, Ali Maus &amp; Park, Licuölus / Zauberwald, Heiligengeistfeld. Fahr mit der Linie 42 oder tauche in die 2.5D-Straßenbahn-Ansicht ein.</p>
+    <ul>
+      <li><strong>Joystick links</strong> laufen · <strong>A</strong> reden / besuchen · <strong>B</strong> Aura / Zauberwald-Puls</li>
+      <li><strong>TRAM</strong> = Kiez-Straßenbahn rufen / Kamera &amp; Sprint · <strong>SLASH</strong> = Wolf Files Hack &amp; Slay</li>
+      <li><strong>Tag / Nacht</strong> oben umschalten · <strong>Utopia / Realität / Dystopia</strong> live erleben</li>
+      <li><strong>🗺 Karte</strong> · <strong>🚋 2.5D Streetcar</strong> · <strong>👁 HUD Panels</strong> ein-/ausblenden</li>
+      <li>Geheimcode <code>42</code> im Wolf-Files-QR oder Karten-Menü</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn rainbow" id="btn-start">▶ KIEZ STARTEN</button>
+      <button class="btn pink" id="btn-pdf-title">⬇ HINZ &amp; KUNTZ / KONZEPT</button>
+    </div>
+  </div>
+</div>
+
+<div id="flash"></div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ===========================================================================
+   DOWNLOAD: RED STREET HOOD / HINZ & KUNTZ PDF
+   =========================================================================== */
+const PRESENTATION_PDF_URL = './Red-Street-Hood-Presentation.pdf';
+
+const TAU = Math.PI * 2;
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const rand = (a,b) => a + Math.random()*(b-a);
+const dist2 = (ax,az,bx,bz) => Math.hypot(ax-bx, az-bz);
+
+/* ===========================================================================
+   DATA: ST. PAULI KIEZ LOCATIONS (Accurate Kiez Streetcar Tour)
+   =========================================================================== */
+const PLACES = {
+  hinz_kuntz: {
+    id:'hinz_kuntz', name:'HINZ & KUNTZ KIOSK', short:'HINZ & KUNTZ',
+    subtitle:'ST. PAULI EDITION // REEPERBAHN',
+    pos:new THREE.Vector3(0, 0, 18),
+    color:0xff2a85, icon:'📰',
+    utopiaDesc:'Gläserne Community-Box mit Holo-Covern. Jede Stimme zählt, Wohnungssuche gelöst.',
+    realityDesc:'Verkauf der Straßenzeitung. „Mehr als eine Zeitung. Eine Bewegung. Eine Community.“',
+    dystopiaDesc:'Leere Kiosk-Hülle. Alle Ausgaben konfisziert. Wer verkauft, wird gescannt.',
+    npc:{ id:'vendor', name:'Hinz & Kuntz Verkäufer', icon:'🧔', color:'#ff2a85' }
+  },
+  cafe_mit_herz: {
+    id:'cafe_mit_herz', name:'CAFÉ MIT HERZ', short:'CAFÉ MIT HERZ',
+    subtitle:'BERNSTORFFSTR. // WARMES ESSEN & ZUHÖREN',
+    pos:new THREE.Vector3(-21, 0, 6),
+    color:0xffb800, icon:'☕',
+    utopiaDesc:'Offene Türen, warmer Kaffee, Suppe umsonst, Zuhören ohne Uhr.',
+    realityDesc:'Soziales Café: warme Mahlzeiten, Kaffee, Anlaufstelle bei Kälte und Einsamkeit.',
+    dystopiaDesc:'Abgeriegeltes Café mit Rationierung. „Warmes Essen nur mit gültigem Passierschein.“',
+    npc:{ id:'cafe_chef', name:'Café mit Herz Team', icon:'👩‍🍳', color:'#ffb800' }
+  },
+  nobis_bene: {
+    id:'nobis_bene', name:'NOBIS BENE', short:'NOBIS BENE',
+    subtitle:'PAUL-ROOSEN-STR. // RECHTSHILFE & WOHNUNGSSUCHE',
+    pos:new THREE.Vector3(-14, 0, -8),
+    color:0x00f0ff, icon:'⚖️',
+    utopiaDesc:'Rechtsberatung, Wohnungsschlüssel, Tauschbörse – alles transparent.',
+    realityDesc:'Sozialberatung & Rechtshilfe. „Deine digitale Identität. Dein Recht. Deine Zukunft.“',
+    dystopiaDesc:'Überwachte Warteschlange. Formulare 42-B, niemand zuständig.',
+    npc:{ id:'nobis_berater', name:'Nobis Bene Beratung', icon:'🧑‍💼', color:'#00f0ff' }
+  },
+  mahlzeit: {
+    id:'mahlzeit', name:'MAHLZEIT', short:'MAHLZEIT',
+    subtitle:'WOHLWILLSTR. // WARMES ESSEN FÜR ALLE',
+    pos:new THREE.Vector3(-2, 0, -10),
+    color:0x00ff88, icon:'🍲',
+    utopiaDesc:'Große Tafel im Zauberwald-Licht. Niemand muss allein essen.',
+    realityDesc:'Kiez-Hilfsprojekt: Warme Mahlzeiten, Brot, Tee, Begegnung auf Augenhöhe.',
+    dystopiaDesc:'Lange Schlange im Regen. Kalte Suppe, ein Löffel, zwei Minuten Zeit.',
+    npc:{ id:'mahlzeit_koch', name:'Mahlzeit Koch', icon:'👨‍🍳', color:'#00ff88' }
+  },
+  bully_eck: {
+    id:'bully_eck', name:'BULLY ECK', short:'BULLY ECK',
+    subtitle:'KIEZ CORNER // PUNK, STICKER & MUSIK',
+    pos:new THREE.Vector3(14, 0, 12),
+    color:0xffd24d, icon:'🎸',
+    utopiaDesc:'Straßenmusik, bunte Sticker, Kiez-Legenden, die Geschichten teilen.',
+    realityDesc:'Legendärer Kiez-Eckpunkt. Musik, Punk, Sticker-Kultur & offene Ohren.',
+    dystopiaDesc:'Lautsprecherverbot. Sticker überklebt mit „Ordnungsamt Zone“.',
+    npc:{ id:'bully_punk', name:'Bully Eck Legende', icon:'🎸', color:'#ffd24d' }
+  },
+  taz: {
+    id:'taz', name:'TAZ / TAGESZEITUNG', short:'TAZ',
+    subtitle:'NEUER KAMP // WOLF FILES & PRESSEFREIHEIT',
+    pos:new THREE.Vector3(12, 0, -8),
+    color:0x4d88ff, icon:'🖥️',
+    utopiaDesc:'Offene investigative Redaktion. Wolf Files werden täglich besiegt.',
+    realityDesc:'Unabhängige Presse: Korruption, Mietenwahn, Datenklau & Obdachlosigkeit im Fokus.',
+    dystopiaDesc:'Zensierte Schlagzeilen. „WOLF FILES: ALLES GEHEIM.“',
+    npc:{ id:'taz_redakteur', name:'TAZ Redaktion', icon:'📰', color:'#4d88ff' }
+  },
+  ali_maus: {
+    id:'ali_maus', name:'ALI MAUS & PARK', short:'ALI MAUS',
+    subtitle:'KIEZ KIOSK & GRÜNER PARK',
+    pos:new THREE.Vector3(23, 0, 1),
+    color:0xff88ee, icon:'🏪',
+    utopiaDesc:'Ali Maus Kiosk mit Limo, Früchten & offenem Park voller Zauberwald-Tiere.',
+    realityDesc:'Kiez-Kiosk & angrenzender Park: Treffpunkt, Bank, Hund, Spaziergang zum Durchatmen.',
+    dystopiaDesc:'Verschlossener Kiosk. Park voller Schlafzelte und Kameras.',
+    npc:{ id:'ali_maus_npc', name:'Ali Maus', icon:'🏪', color:'#ff88ee' }
+  },
+  licuolus: {
+    id:'licuolus', name:'LICUÖLUS // ZAUBERWALD', short:'LICUÖLUS',
+    subtitle:'ST. PAULI WE ZAUBERWALD // RAINBOW RABBIT',
+    pos:new THREE.Vector3(17, 0, -19),
+    color:0xb455ff, icon:'🌈',
+    utopiaDesc:'Leuchtender Zauberwald um Licuölus: Riesenbaum, Pilze, schwebende Hasen, Frieden.',
+    realityDesc:'Versteckter grüner Winkel & magischer Rückzugsort im Kiez. Hier startet das Zauberwald-Kapitel.',
+    dystopiaDesc:'Dürre Neon-Ruine. Ein letzter leuchtender Regenbogen-Pilz kämpft gegen den Smog.',
+    npc:{ id:'licuolus_guardian', name:'Rainbow Rabbit Guardian', icon:'🐰', color:'#b455ff' }
+  },
+  heiligengeistfeld: {
+    id:'heiligengeistfeld', name:'HEILIGENGEISTFELD', short:'HEILIGENGEISTFELD',
+    subtitle:'DOM, FLAKBUNKER & COMMUNITY ASSEMBLY',
+    pos:new THREE.Vector3(0, 0, -26),
+    color:0x00f0ff, icon:'🎡',
+    utopiaDesc:'Riesenrad, Zeltstadt der Begegnung, Heiligengeistfeld-Community feiert Level 42.',
+    realityDesc:'Großes offenes Feld neben dem Flakbunker: Veranstaltungen, Dom, Kältebus & Treffpunkt.',
+    dystopiaDesc:'Militarisierte Absperrung. Jeder schläft in Decken-Reihen vor dem Bunker.',
+    npc:{ id:'feld_organizer', name:'Heiligengeistfeld Community', icon:'🎡', color:'#00f0ff' }
+  },
+  reeferbahn: {
+    id:'reeferbahn', name:'REEPERBAHN / DAVIDWACHE', short:'REEPERBAHN',
+    subtitle:'SPIELBUDENPLATZ // NEON & THE HUNT',
+    pos:new THREE.Vector3(-10, 0, 20),
+    color:0x00f0ff, icon:'🌃',
+    utopiaDesc:'Bunte Reeperbahn ohne Angst. „Kein Mensch ist illegal.“',
+    realityDesc:'Neon, Regen, Musik und Kontraste zwischen Party und Straße.',
+    dystopiaDesc:'Alles rot überwacht. „Kein Mensch ist illegal“ als verbotenes Graffiti.',
+    npc:{ id:'davidwache_npc', name:'Kiez Streifen', icon:'👮', color:'#00f0ff' }
+  }
+};
+
+/* ===========================================================================
+   CARDS (Kiez Ortskarten + Zauberwald + Geheimkarte 42)
+   =========================================================================== */
+const CARDS = {
+  hinz: { name:'HINZ & KUNTZ', icon:'📰', color:'#ff2a85', desc:'St. Pauli Edition' },
+  cafe: { name:'CAFÉ MIT HERZ', icon:'☕', color:'#ffb800', desc:'Wärme & Zuhören' },
+  nobis: { name:'NOBIS BENE', icon:'⚖️', color:'#00f0ff', desc:'Recht & Wohnen' },
+  mahlzeit: { name:'MAHLZEIT', icon:'🍲', color:'#00ff88', desc:'Essen für alle' },
+  bully: { name:'BULLY ECK', icon:'🎸', color:'#ffd24d', desc:'Punk & Kiez' },
+  taz: { name:'TAZ', icon:'🖥️', color:'#4d88ff', desc:'Wolf Files' },
+  ali: { name:'ALI MAUS', icon:'🏪', color:'#ff88ee', desc:'Kiosk & Park' },
+  licuolus: { name:'LICUÖLUS', icon:'🌈', color:'#b455ff', desc:'Zauberwald' },
+  heiligen: { name:'HEILIGENGEIST', icon:'🎡', color:'#00f0ff', desc:'Level 42 Feld' },
+  streetcar: { name:'LINIE 42', icon:'🚋', color:'#ffd24d', desc:'Kiez Tram' },
+  secret: { name:'DEV 42 :3', icon:'🔒', color:'#b455ff', desc:'Code 42', locked:true }
+};
+
+/* ===========================================================================
+   BOOK / HINZ & KUNTZ KIEZ GUIDE
+   =========================================================================== */
+const BOOK_HTML = `
+<h2>HINZ &amp; KUNTZ // ST. PAULI WE ZAUBERWALD KIEZ GUIDE</h2>
+<p><strong>„Mehr als eine Zeitung. Eine Bewegung. Eine Community.“</strong></p>
+<h2>1. Der Kiez als gamifizierter Homeless Guide</h2>
+<ul>
+  <li><strong>Hinz &amp; Kuntz Kiosk (Reeperbahn):</strong> Gläserne Box, Straßenzeitung, Holo-Porträts, Community-Anlaufstelle.</li>
+  <li><strong>Café mit Herz (Bernstorffstr.):</strong> Warmes Essen, Kaffee, Zuhören ohne Konsumzwang.</li>
+  <li><strong>Nobis Bene:</strong> Rechtshilfe, Wohnungssuche, digitale Identität &amp; Tauschbörse.</li>
+  <li><strong>Mahlzeit:</strong> Warme Mahlzeiten &amp; Begegnung für alle im Kiez.</li>
+  <li><strong>Bully Eck:</strong> Legendärer Kiez-Treffpunkt für Musik, Punk &amp; Geschichten.</li>
+  <li><strong>TAZ / taz Café:</strong> Unabhängige Presse &amp; investigative „Wolf Files“.</li>
+  <li><strong>Ali Maus &amp; Park:</strong> Kiosk, Bänke, Bäume &amp; Weg zum Zauberwald.</li>
+  <li><strong>Licuölus / Zauberwald:</strong> Magischer Parkwinkel mit Rainbow Rabbit Protocol, Pilzen &amp; Leuchtbaum.</li>
+  <li><strong>Heiligengeistfeld &amp; Flakbunker:</strong> Dom, Community-Feld, Level 42 Versammlung.</li>
+</ul>
+<h2>2. Drei Modi &amp; Tag/Nacht</h2>
+<ul>
+  <li><strong>Utopia (Hinz &amp; Kuntz HUD):</strong> Community löst Obdachlosigkeit, gläserne Hilfsangebote, leuchtender Zauberwald.</li>
+  <li><strong>Realität (Gamified Guide):</strong> Echte St.-Pauli-Orte, konkrete Hilfsangebote, Stimmen der Menschen.</li>
+  <li><strong>Dystopia:</strong> Fast alle leben auf der Straße, Decken, Zelte, Kameras, Wolf Files überall.</li>
+</ul>
+<h2>3. Linie 42 Streetcar &amp; Geheimnis</h2>
+<p>Die Neon-Straßenbahn fährt den Kiez-Loop ab. QR scannen oder <code>42</code> eingeben → <strong>Dev Elec Oper :3 / Division+42</strong>.</p>
+<p><a href="${PRESENTATION_PDF_URL}" download="Red-Street-Hood-Presentation.pdf" target="_blank" rel="noopener" style="color:var(--pink);font-weight:700;">⬇ RED STREET HOOD / HINZ &amp; KUNTZ PDF</a></p>
+`;
+
+/* ===========================================================================
+   AUDIO SYNTH (Cyberfunk / Zauberwald reactive)
+   =========================================================================== */
+const AudioSys = {
+  ctx:null, master:null, analyser:null, data:null, playing:false, bpm:114, step:0, timer:null, nextTime:0,
+  init(){
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain(); this.master.gain.value = 0.12;
+    const comp = this.ctx.createDynamicsCompressor();
+    this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 64;
+    this.data = new Uint8Array(this.analyser.frequencyBinCount);
+    this.master.connect(comp); comp.connect(this.analyser); this.analyser.connect(this.ctx.destination);
+  },
+  ensure(){ this.init(); if (this.ctx.state === 'suspended') this.ctx.resume(); },
+  start(){
+    this.ensure(); if (this.playing) return;
+    this.playing = true; this.nextTime = this.ctx.currentTime + 0.05; this.schedule();
+  },
+  toggle(){ if (this.playing){ this.playing=false; clearTimeout(this.timer); } else this.start(); },
+  schedule(){
+    if (!this.playing) return;
+    while (this.nextTime < this.ctx.currentTime + 0.12){
+      this.playStep(this.step, this.nextTime);
+      this.step++; this.nextTime += 60 / this.bpm / 4;
+    }
+    this.timer = setTimeout(()=>this.schedule(), 40);
+  },
+  playStep(step, t){
+    const s = step % 16;
+    if (s % 4 === 0) this.kick(t);
+    if (s % 4 === 2) this.hat(t);
+    const bass = [55,55,65.4,49,55,73.4,65.4,49];
+    if (s % 2 === 0) this.bass(bass[Math.floor(s/2)%bass.length], t, 0.12);
+    const arp = [220,277,330,415,330,277,220,370,440,554,440,370];
+    if (s % 2 === 1) this.blip(arp[(step>>1)%arp.length]*2, t, 0.07, 'triangle', 0.022);
+  },
+  kick(t){
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(125,t); o.frequency.exponentialRampToValueAtTime(42,t+0.12);
+    g.gain.setValueAtTime(0.45,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.17);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+0.19);
+  },
+  bass(f,t,d){
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain(), fl=this.ctx.createBiquadFilter();
+    o.type='sawtooth'; o.frequency.value=f; fl.type='lowpass'; fl.frequency.setValueAtTime(420,t);
+    g.gain.setValueAtTime(0.001,t); g.gain.linearRampToValueAtTime(0.18,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+d);
+    o.connect(fl); fl.connect(g); g.connect(this.master); o.start(t); o.stop(t+d+0.02);
+  },
+  blip(f,t,d,type,gain){
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t+d+0.02);
+  },
+  hat(t){
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain(), fl=this.ctx.createBiquadFilter();
+    o.type='square'; o.frequency.value=8000; fl.type='highpass'; fl.frequency.value=6000;
+    g.gain.setValueAtTime(0.04,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.03);
+    o.connect(fl); fl.connect(g); g.connect(this.master); o.start(t); o.stop(t+0.04);
+  },
+  level(){
+    if (!this.analyser) return 0;
+    this.analyser.getByteFrequencyData(this.data);
+    let s=0; for (let i=0;i<this.data.length;i++) s += this.data[i];
+    return s / (this.data.length * 255);
+  }
+};
+function beep(freq=440, dur=0.05, type='sine', gain=0.03){
+  AudioSys.ensure();
+  if (!AudioSys.ctx) return;
+  try {
+    const o=AudioSys.ctx.createOscillator(), g=AudioSys.ctx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(gain, AudioSys.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, AudioSys.ctx.currentTime+dur);
+    o.connect(g); g.connect(AudioSys.master);
+    o.start(); o.stop(AudioSys.ctx.currentTime+dur+0.02);
+  } catch(e){}
+}
+
+/* ===========================================================================
+   STATE
+   =========================================================================== */
+const S = {
+  started:false,
+  mode:'reality', // 'reality' | 'utopia' | 'dystopia'
+  isNight:true,
+  view:'3d', // '3d' | '25d'
+  panelsHidden:false,
+  cards:new Set(),
+  secretUnlocked:false,
+  trust:0,
+  aura:8,
+  combo:0,
+  visited:new Set(),
+  ridingTram:false,
+  tramT:0.1,
+  playerPos:new THREE.Vector3(0, 0, 22),
+  playerRot:0,
+  playerAnim:0,
+  glideTimer:0,
+  slashTimer:0,
+  pulse:0,
+  nearPlace:null,
+  nearNpc:null,
+  keys:{},
+  joy:{ active:false, id:null, x:0, y:0, cx:0, cy:0, max:38 },
+  T:0,
+  combat:{ active:false, hp:100, maxHp:100, enemyHp:100, enemyMax:100, enemyName:'WOLF FILE // MIETENWAHN', ringActive:false, ringT:0, slashCd:0, done:false },
+  vn:{ active:false, lines:[], idx:0, typing:false, full:'', charIdx:0, timer:null, choices:null, choicesShown:false, choiceIdx:0, speaker:'', icon:'❖', loc:'' }
+};
+
+/* ===========================================================================
+   THREE.JS SCENE (St. Pauli Kiez + Zauberwald + Hinz & Kuntz + Streetcar)
+   =========================================================================== */
+const canvas = document.getElementById('scene3d');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x04060c, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050814, 0.011);
+
+const camera = new THREE.PerspectiveCamera(52, window.innerWidth/window.innerHeight, 0.1, 400);
+camera.position.set(0, 26, 30);
+
+// Lights
+const hemi = new THREE.HemisphereLight(0x88bbff, 0x080810, 0.7);
+scene.add(hemi);
+const ambient = new THREE.AmbientLight(0x6688cc, 0.55);
+scene.add(ambient);
+const keyLight = new THREE.PointLight(0x00f0ff, 2.2, 140);
+keyLight.position.set(0, 38, 15);
+scene.add(keyLight);
+const pinkLight = new THREE.PointLight(0xff2a85, 1.8, 110);
+pinkLight.position.set(-18, 18, 8);
+scene.add(pinkLight);
+const zauberLight = new THREE.PointLight(0xb455ff, 2.5, 90);
+zauberLight.position.set(17, 16, -19);
+scene.add(zauberLight);
+
+const world = new THREE.Group();
+scene.add(world);
+
+// Ground
+const groundMat = new THREE.MeshStandardMaterial({
+  color:0x080b14, roughness:0.48, metalness:0.55, emissive:0x001422, emissiveIntensity:0.35
+});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), groundMat);
+ground.rotation.x = -Math.PI/2;
+world.add(ground);
+
+// Grid / Street lines
+const grid = new THREE.GridHelper(150, 75, 0x00f0ff, 0x0c1a28);
+grid.material.transparent = true; grid.material.opacity = 0.25;
+grid.position.y = 0.02;
+world.add(grid);
+
+// Sky Sun / Moon
+const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(3.2, 24, 24),
+  new THREE.MeshBasicMaterial({color:0xffe099}));
+sunMesh.position.set(-38, 34, -45);
+world.add(sunMesh);
+
+const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(2.8, 24, 24),
+  new THREE.MeshBasicMaterial({color:0xeef5ff}));
+moonMesh.position.set(34, 32, -42);
+world.add(moonMesh);
+
+// Stars
+const sGeo = new THREE.BufferGeometry();
+const sN = 700; const sArr = new Float32Array(sN*3);
+for (let i=0;i<sN;i++){ sArr[i*3]=rand(-140,140); sArr[i*3+1]=rand(12,75); sArr[i*3+2]=rand(-140,140); }
+sGeo.setAttribute('position', new THREE.BufferAttribute(sArr,3));
+const stars = new THREE.Points(sGeo, new THREE.PointsMaterial({color:0xffffff, size:0.18, transparent:true, opacity:0.85}));
+world.add(stars);
+
+// Tram loop curve (Streetcar Linie 42 around Kiez)
+const tramCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0.2, 22),
+  new THREE.Vector3(-19, 0.2, 14),
+  new THREE.Vector3(-23, 0.2, -2),
+  new THREE.Vector3(-10, 0.2, -14),
+  new THREE.Vector3(5, 0.2, -16),
+  new THREE.Vector3(23, 0.2, -8),
+  new THREE.Vector3(25, 0.2, 8),
+  new THREE.Vector3(12, 0.2, 18)
+], true, 'catmullrom', 0.35);
+
+// Draw glowing tram rails
+const railPoints = tramCurve.getPoints(140);
+const railGeo = new THREE.BufferGeometry().setFromPoints(railPoints);
+const railLine = new THREE.Line(railGeo, new THREE.LineBasicMaterial({color:0x00f0ff, transparent:true, opacity:0.85}));
+world.add(railLine);
+const railLine2 = new THREE.Line(railGeo, new THREE.LineBasicMaterial({color:0xffd24d, transparent:true, opacity:0.35}));
+railLine2.position.y = 0.06;
+world.add(railLine2);
+
+// Build Neon Streetcar (Tram Linie 42)
+const tramGroup = new THREE.Group();
+const tramBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.3, 6.2),
+  new THREE.MeshStandardMaterial({color:0x101828, emissive:0x00aacc, emissiveIntensity:0.55, metalness:0.6, roughness:0.25}));
+tramBody.position.y = 1.45;
+tramGroup.add(tramBody);
+const tramRoof = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.25, 5.8), new THREE.MeshBasicMaterial({color:0xffd24d}));
+tramRoof.position.y = 2.7; tramGroup.add(tramRoof);
+for (let i=-1;i<=1;i++){
+  const win = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.7, 1.3),
+    new THREE.MeshBasicMaterial({color:0x9ff8ff}));
+  win.position.set(0, 1.85, i*1.75);
+  tramGroup.add(win);
+}
+const tramSign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.45, 0.1),
+  new THREE.MeshBasicMaterial({color:0xff2a85}));
+tramSign.position.set(0, 2.5, 3.1); tramGroup.add(tramSign);
+world.add(tramGroup);
+
+// Build all Kiez Places in 3D
+const placeObjs = {};
+const placeRings = [];
+const npcMeshes = [];
+const zauberTrees = [];
+const zauberRabbits = [];
+const dystopiaGroup = new THREE.Group(); world.add(dystopiaGroup);
+const utopiaGroup = new THREE.Group(); world.add(utopiaGroup);
+const tentProps = [];
+
+function makeSpriteLabel(text, color, scale=1.6){
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const ctx = c.getContext('2d');
+  const fs = Math.min(52, 900 / Math.max(4, text.length));
+  ctx.font = 'bold ' + fs + 'px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = color; ctx.shadowBlur = 20;
+  ctx.fillStyle = color; ctx.fillText(text, 256, 68);
+  ctx.shadowBlur = 0;
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthWrite:false}));
+  sp.scale.set(7.5*scale, 1.8*scale, 1);
+  return sp;
+}
+
+function makeKiezChar({ color='#ff2a85', ear='bunny', sign='' }={}){
+  const g = new THREE.Group();
+  const c = new THREE.Color(color);
+  const bodyMat = new THREE.MeshStandardMaterial({color:0x101424, emissive:c, emissiveIntensity:0.45, roughness:0.4, metalness:0.4});
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 1.35, 10), bodyMat);
+  torso.position.y = 1.25; g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), bodyMat);
+  head.position.y = 2.25; g.add(head);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.2), new THREE.MeshBasicMaterial({color:c}));
+  visor.position.set(0, 2.28, 0.36); g.add(visor);
+  const earGeo = new THREE.ConeGeometry(0.14, ear==='bunny'?0.85:0.55, 6);
+  const earMat = new THREE.MeshStandardMaterial({color:0x101424, emissive:c, emissiveIntensity:0.95});
+  const eL = new THREE.Mesh(earGeo, earMat); eL.position.set(-0.2, 2.95, 0); eL.rotation.z = 0.14; g.add(eL);
+  const eR = eL.clone(); eR.position.x = 0.2; eR.rotation.z = -0.14; g.add(eR);
+  const armGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.9, 6);
+  const aL = new THREE.Mesh(armGeo, bodyMat); aL.position.set(-0.58, 1.35, 0); aL.rotation.z = 0.3; g.add(aL);
+  const aR = aL.clone(); aR.position.x = 0.58; aR.rotation.z = -0.3; g.add(aR);
+  if (sign){
+    const s = makeSpriteLabel(sign, '#'+c.getHexString(), 0.75);
+    s.position.set(0, 3.45, 0);
+    g.add(s);
+  }
+  g.userData = { earL:eL, earR:eR, armL:aL, armR:aR, head, color:c };
+  return g;
+}
+
+Object.values(PLACES).forEach(p=>{
+  const g = new THREE.Group();
+  g.position.copy(p.pos);
+  const col = new THREE.Color(p.color);
+
+  // Ring & Beam
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.1, 8, 48),
+    new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0.78, blending:THREE.AdditiveBlending}));
+  ring.rotation.x = Math.PI/2; ring.position.y = 0.12; g.add(ring);
+  placeRings.push(ring);
+
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 11, 14, 1, true),
+    new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0.08, blending:THREE.AdditiveBlending, depthWrite:false}));
+  beam.position.y = 5.5; g.add(beam);
+
+  // Building facade
+  const bMat = new THREE.MeshStandardMaterial({color:0x0c1220, emissive:col, emissiveIntensity:0.24, roughness:0.42, metalness:0.45});
+  const b = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.0, 4.0), bMat);
+  b.position.set(0, 2.0, -3.8); g.add(b);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),
+    new THREE.LineBasicMaterial({color:col, transparent:true, opacity:0.75}));
+  edges.position.copy(b.position); g.add(edges);
+
+  // Glowing storefront window
+  const win = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.5, 0.12),
+    new THREE.MeshBasicMaterial({color:col, transparent:true, opacity:0.55}));
+  win.position.set(0, 1.35, -1.72); g.add(win);
+
+  // Roof neon sign
+  const label = makeSpriteLabel(p.short, '#'+col.getHexString(), 1.25);
+  label.position.set(0, 5.2, -2.6); g.add(label);
+
+  // Icon orb on top
+  const iconC = document.createElement('canvas'); iconC.width = 128; iconC.height = 128;
+  const ic = iconC.getContext('2d');
+  ic.font = '84px sans-serif'; ic.textAlign='center'; ic.textBaseline='middle';
+  ic.fillText(p.icon, 64, 68);
+  const iconSp = new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(iconC), transparent:true}));
+  iconSp.position.set(0, 6.5, -2.6); iconSp.scale.set(1.8,1.8,1);
+  g.add(iconSp);
+
+  // NPC at place
+  const npcMesh = makeKiezChar({ color:'#'+col.getHexString(), ear:'bunny' });
+  npcMesh.position.set(2.2, 0, 0.6);
+  npcMesh.rotation.y = -0.5;
+  g.add(npcMesh);
+  npcMeshes.push({ place:p, mesh:npcMesh, phase:rand(0,TAU) });
+
+  world.add(g);
+  placeObjs[p.id] = g;
+});
+
+/* ===========================================================================
+   SPECIAL LANDMARK DETAILS: ZAUBERWALD (Licuölus), ALI MAUS PARK, HEILIGENGEISTFELD
+   =========================================================================== */
+// 1. Zauberwald at Licuölus (17,0,-19) + Park between Ali Maus and Licuölus
+const licPos = PLACES.licuolus.pos;
+const giantTree = new THREE.Group();
+giantTree.position.set(licPos.x, 0, licPos.z - 2);
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.1, 7, 10),
+  new THREE.MeshStandardMaterial({color:0x1a1030, emissive:0xb455ff, emissiveIntensity:0.5}));
+trunk.position.y = 3.5; giantTree.add(trunk);
+for (let i=0;i<28;i++){
+  const a = rand(0,TAU), r = rand(0.8, 4.2), y = rand(5.2, 10.5);
+  const hue = i % 3 === 0 ? 0x00ffd5 : i % 3 === 1 ? 0xff2a85 : 0xb455ff;
+  const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.45, 0.95), 1),
+    new THREE.MeshStandardMaterial({color:hue, emissive:hue, emissiveIntensity:1.1}));
+  leaf.position.set(Math.cos(a)*r, y, Math.sin(a)*r);
+  giantTree.add(leaf);
+  zauberTrees.push(leaf);
+}
+world.add(giantTree);
+
+// Zauberwald mushrooms + glowing path
+for (let i=0;i<32;i++){
+  const a = rand(0, TAU), r = rand(2.5, 12);
+  const x = licPos.x + Math.cos(a)*r;
+  const z = licPos.z + Math.sin(a)*r;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.85, 6),
+    new THREE.MeshStandardMaterial({color:0xeeeeee, emissive:0x88ffcc, emissiveIntensity:0.6}));
+  stem.position.set(x, 0.42, z); world.add(stem);
+  const capCol = i%3===0 ? 0xff2a85 : i%3===1 ? 0x00ff88 : 0x00f0ff;
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(rand(0.28, 0.55), 10, 8, 0, TAU, 0, Math.PI/2),
+    new THREE.MeshStandardMaterial({color:capCol, emissive:capCol, emissiveIntensity:1.0}));
+  cap.position.set(x, 0.86, z); world.add(cap);
+}
+
+// Rainbow Rabbits in Zauberwald
+for (let i=0;i<6;i++){
+  const rb = makeKiezChar({ color:['#b455ff','#00ffd5','#ff88ee'][i%3], ear:'bunny' });
+  rb.scale.setScalar(0.55);
+  const a = (i/6)*TAU;
+  rb.position.set(licPos.x + Math.cos(a)*4.2, 0, licPos.z + Math.sin(a)*4.2 + 1);
+  world.add(rb);
+  zauberRabbits.push({ mesh:rb, base:rb.position.clone(), angle:a, phase:rand(0,TAU) });
+}
+
+// 2. Park between Ali Maus & Licuölus (trees, benches, sakura/petals in utopia/day)
+const parkCenter = new THREE.Vector3(20, 0, -8);
+for (let i=0;i<14;i++){
+  const px = parkCenter.x + rand(-6, 6);
+  const pz = parkCenter.z + rand(-6, 6);
+  const tree = new THREE.Group();
+  tree.position.set(px, 0, pz);
+  const tTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 2.6, 7),
+    new THREE.MeshStandardMaterial({color:0x241c2c, emissive:0x40204a, emissiveIntensity:0.3}));
+  tTrunk.position.y = 1.3; tree.add(tTrunk);
+  const tCrown = new THREE.Mesh(new THREE.SphereGeometry(rand(1.0, 1.7), 10, 8),
+    new THREE.MeshStandardMaterial({color:0xff88bb, emissive:0xff66aa, emissiveIntensity:0.55}));
+  tCrown.position.y = 3.4; tree.add(tCrown);
+  world.add(tree);
+  zauberTrees.push(tCrown);
+}
+
+// 3. Heiligengeistfeld Ferris Wheel + Flakbunker + Community Stage
+const hg = PLACES.heiligengeistfeld.pos;
+const ferris = new THREE.Group();
+ferris.position.set(hg.x - 5, 0, hg.z - 5);
+const wheel = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.16, 8, 36),
+  new THREE.MeshBasicMaterial({color:0xff2a85}));
+wheel.position.y = 5.5; ferris.add(wheel);
+const wheel2 = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.1, 8, 32),
+  new THREE.MeshBasicMaterial({color:0x00f0ff}));
+wheel2.position.y = 5.5; ferris.add(wheel2);
+const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.3, 6.2, 6),
+  new THREE.MeshBasicMaterial({color:0x00f0ff}));
+legs.position.set(-1.8, 3.1, 0); legs.rotation.z = 0.3; ferris.add(legs);
+const legs2 = legs.clone(); legs2.position.x = 1.8; legs2.rotation.z = -0.3; ferris.add(legs2);
+world.add(ferris);
+
+const bunker = new THREE.Mesh(new THREE.BoxGeometry(9, 7, 6),
+  new THREE.MeshStandardMaterial({color:0x16141c, emissive:0x331a22, emissiveIntensity:0.35}));
+bunker.position.set(hg.x + 7, 3.5, hg.z - 7); world.add(bunker);
+
+// 4. Utopia & Dystopia Overlays (tents / sleeping bags / cardboard signs vs holograms / doves / guardians)
+for (let i=0;i<26;i++){
+  const a = rand(0, TAU), r = rand(8, 34);
+  const tx = Math.cos(a)*r;
+  const tz = Math.sin(a)*r;
+
+  // Dystopia: tents, sleeping bags, cardboard signs
+  const tent = new THREE.Group();
+  tent.position.set(tx, 0, tz);
+  const tentMesh = new THREE.Mesh(new THREE.ConeGeometry(1.3, 1.8, 4),
+    new THREE.MeshStandardMaterial({color:0x2a1218, emissive:0xff3355, emissiveIntensity:0.28}));
+  tentMesh.position.y = 0.9; tent.add(tentMesh);
+  const cSign = makeSpriteLabel('KEIN MENSCH IST ILLEGAL', '#ff5577', 0.55);
+  cSign.position.set(0, 2.1, 0); tent.add(cSign);
+  dystopiaGroup.add(tent);
+  tentProps.push(tent);
+
+  // Utopia: glowing Hinz & Kuntz Holo-Panels & Doves
+  const holo = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.4, 0.08),
+    new THREE.MeshBasicMaterial({color:i%2?0x00ffd5:0xff88ee, transparent:true, opacity:0.45}));
+  holo.position.set(tx*0.9, 2.2, tz*0.9);
+  holo.rotation.y = a;
+  utopiaGroup.add(holo);
+}
+dystopiaGroup.visible = false;
+utopiaGroup.visible = false;
+
+// Ambient Zauberwald particles (fireflies / sakura petals)
+const pGeo = new THREE.BufferGeometry();
+const pN = 450; const pArr = new Float32Array(pN*3);
+for (let i=0;i<pN;i++){
+  pArr[i*3]=rand(-42,42); pArr[i*3+1]=rand(0.5,22); pArr[i*3+2]=rand(-42,42);
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pArr,3));
+const ambientParticles = new THREE.Points(pGeo,
+  new THREE.PointsMaterial({color:0xff88ee, size:0.18, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending}));
+world.add(ambientParticles);
+
+// Rain particles (night / dystopia)
+const rGeo = new THREE.BufferGeometry();
+const rN = 550; const rArr = new Float32Array(rN*3);
+for (let i=0;i<rN;i++){
+  rArr[i*3]=rand(-45,45); rArr[i*3+1]=rand(0,28); rArr[i*3+2]=rand(-45,45);
+}
+rGeo.setAttribute('position', new THREE.BufferAttribute(rArr,3));
+const rainPoints = new THREE.Points(rGeo,
+  new THREE.PointsMaterial({color:0x66ccff, size:0.09, transparent:true, opacity:0.45, blending:THREE.AdditiveBlending}));
+world.add(rainPoints);
+
+// Player 3D Mannequin (Rainbow Rabbit Girl / Red Hood)
+const playerMesh = makeKiezChar({ color:'#ff2a85', ear:'bunny' });
+playerMesh.position.copy(S.playerPos);
+world.add(playerMesh);
+
+// Kiez Orbs / Holo Stickers
+const orbs = [];
+const orbGeo = new THREE.OctahedronGeometry(0.34, 0);
+for (let i=0;i<30;i++){
+  const a = rand(0,TAU), r = rand(6, 32);
+  const pos = new THREE.Vector3(Math.cos(a)*r, 1.3, Math.sin(a)*r);
+  const mesh = new THREE.Mesh(orbGeo,
+    new THREE.MeshBasicMaterial({color: i%2?0x00ffd5:0xffd24d, transparent:true, opacity:0.9, blending:THREE.AdditiveBlending}));
+  mesh.position.copy(pos);
+  world.add(mesh);
+  orbs.push({ mesh, collected:false, respawn:0, phase:rand(0,TAU) });
+}
+
+/* ===========================================================================
+   THREE.JS SCENE
+   =========================================================================== */
+const MAP_CANVAS = document.getElementById('map-canvas');
+let mapCtx = MAP_CANVAS ? MAP_CANVAS.getContext('2d') : null;
+
+function drawKiezMap(){
+  if (!mapCtx) return;
+  const rect = MAP_CANVAS.getBoundingClientRect();
+  if (rect.width === 0) return;
+  const dpr = Math.min(window.devicePixelRatio, 2);
+  if (MAP_CANVAS.width !== Math.floor(rect.width*dpr)) MAP_CANVAS.width = Math.floor(rect.width*dpr);
+  if (MAP_CANVAS.height !== Math.floor(rect.height*dpr)) MAP_CANVAS.height = Math.floor(rect.height*dpr);
+  mapCtx.setTransform(dpr,0,0,dpr,0,0);
+  const W = rect.width, H = rect.height;
+
+  // 2.5D oblique projection of Kiez
+  const pal = {
+    reality: { bg:'#060a14', road:'#00f0ff', grid:'rgba(0,240,255,.08)', txt:'#eef6ff' },
+    utopia:  { bg:'#041a18', road:'#00ff88', grid:'rgba(0,255,136,.1)', txt:'#eafff5' },
+    dystopia:{ bg:'#140508', road:'#ff3355', grid:'rgba(255,51,85,.1)', txt:'#ffe8ec' }
+  }[S.mode];
+
+  mapCtx.fillStyle = pal.bg; mapCtx.fillRect(0,0,W,H);
+  const ox = W*0.5, oy = H*0.54;
+  const sc = Math.min(W,H) / 58;
+  const proj = (x,z) => ({
+    x: ox + x*sc + z*sc*0.28,
+    y: oy + z*sc*0.62 - x*sc*0.12
+  });
+
+  // Grid
+  mapCtx.strokeStyle = pal.grid; mapCtx.lineWidth = 1;
+  for (let i=-20;i<=20;i+=5){
+    const p1 = proj(i,-20), p2 = proj(i,20);
+    mapCtx.beginPath(); mapCtx.moveTo(p1.x,p1.y); mapCtx.lineTo(p2.x,p2.y); mapCtx.stroke();
+    const q1 = proj(-20,i), q2 = proj(20,i);
+    mapCtx.beginPath(); mapCtx.moveTo(q1.x,q1.y); mapCtx.lineTo(q2.x,q2.y); mapCtx.stroke();
+  }
+
+  // Tram loop
+  mapCtx.strokeStyle = pal.road; mapCtx.lineWidth = 3;
+  mapCtx.setLineDash([8,6]);
+  const pts = [];
+  for (let i=0;i<=60;i++){
+    const pt = tramCurve.getPoint(i/60);
+    pts.push(proj(pt.x, pt.z));
+  }
+  mapCtx.beginPath();
+  pts.forEach((p,i)=> i===0 ? mapCtx.moveTo(p.x,p.y) : mapCtx.lineTo(p.x,p.y));
+  mapCtx.stroke();
+  mapCtx.setLineDash([]);
+
+  // Tram current marker
+  const tp = tramCurve.getPoint(S.tramT);
+  const tMapP = proj(tp.x, tp.z);
+  mapCtx.fillStyle = '#ffd24d';
+  mapCtx.beginPath(); mapCtx.arc(tMapP.x, tMapP.y, 6, 0, TAU); mapCtx.fill();
+  mapCtx.fillStyle = '#04060c'; mapCtx.font = '8px monospace'; mapCtx.textAlign='center';
+  mapCtx.fillText('42', tMapP.x, tMapP.y+3);
+
+  // Places
+  Object.values(PLACES).forEach(p=>{
+    const mp = proj(p.pos.x, p.pos.z);
+    const visited = S.visited.has(p.id);
+    mapCtx.beginPath(); mapCtx.arc(mp.x, mp.y, 8, 0, TAU);
+    mapCtx.fillStyle = '#' + p.color.toString(16).padStart(6,'0') + (visited?'66':'33');
+    mapCtx.fill();
+    mapCtx.strokeStyle = '#' + p.color.toString(16).padStart(6,'0');
+    mapCtx.lineWidth = 2.2; mapCtx.stroke();
+    mapCtx.fillStyle = pal.txt; mapCtx.font = 'bold 9px monospace'; mapCtx.textAlign='center';
+    mapCtx.fillText(p.short, mp.x, mp.y - 12);
+  });
+
+  // Player marker
+  const pp = proj(S.playerPos.x, S.playerPos.z);
+  mapCtx.beginPath(); mapCtx.arc(pp.x, pp.y, 6, 0, TAU);
+  mapCtx.fillStyle = '#ff2a85'; mapCtx.fill();
+  mapCtx.strokeStyle = '#fff'; mapCtx.lineWidth = 2; mapCtx.stroke();
+}
+
+/* ===========================================================================
+   MODE & DAY/NIGHT SYSTEM
+   =========================================================================== */
+function applyModeAndTime(){
+  document.body.classList.remove('mode-reality','mode-utopia','mode-dystopia');
+  document.body.classList.add('mode-' + S.mode);
+  document.body.classList.toggle('is-night', S.isNight);
+  document.body.classList.toggle('is-day', !S.isNight);
+
+  const isU = S.mode === 'utopia';
+  const isD = S.mode === 'dystopia';
+
+  dystopiaGroup.visible = isD;
+  utopiaGroup.visible = isU;
+
+  // Sky / Fog / Lights
+  if (isD){
+    scene.fog.color.setHex(0x1a0408);
+    scene.fog.density = S.isNight ? 0.022 : 0.018;
+    renderer.setClearColor(0x140406, 1);
+    groundMat.color.setHex(0x120608);
+    groundMat.emissive.setHex(0x3a000a);
+    hemi.color.setHex(0xff6688);
+    keyLight.color.setHex(0xff3355);
+  } else if (isU){
+    scene.fog.color.setHex(S.isNight ? 0x061826 : 0x182438);
+    scene.fog.density = 0.009;
+    renderer.setClearColor(S.isNight ? 0x061624 : 0x24364e, 1);
+    groundMat.color.setHex(S.isNight ? 0x0a1a28 : 0x1a2838);
+    groundMat.emissive.setHex(0x00aa88);
+    hemi.color.setHex(S.isNight ? 0x88ffdd : 0xffffff);
+    keyLight.color.setHex(0x00ffd5);
+  } else {
+    scene.fog.color.setHex(S.isNight ? 0x060916 : 0x1b2840);
+    scene.fog.density = 0.011;
+    renderer.setClearColor(S.isNight ? 0x050812 : 0x1e2d48, 1);
+    groundMat.color.setHex(S.isNight ? 0x080b14 : 0x182030);
+    groundMat.emissive.setHex(0x001422);
+    hemi.color.setHex(S.isNight ? 0x88bbff : 0xffeedd);
+    keyLight.color.setHex(0x00f0ff);
+  }
+
+  sunMesh.visible = !S.isNight;
+  moonMesh.visible = S.isNight;
+  stars.visible = S.isNight;
+  rainPoints.visible = S.isNight || isD;
+  rainPoints.material.color.setHex(isD ? 0xff4466 : 0x66ccff);
+  ambientParticles.material.color.setHex(isD ? 0xff3355 : isU ? 0x00ffd5 : 0xff88ee);
+
+  // HUD Text updates (Hinz & Kuntz style)
+  document.getElementById('txt-daynight').textContent = S.isNight ? 'NACHT' : 'TAG';
+  document.getElementById('pill-daynight').classList.toggle('on', !S.isNight);
+  document.getElementById('pill-time').innerHTML = '🕒 <b>' + (S.isNight ? 'TWILIGHT / NEON' : 'BRIGHT FUTURE') + '</b>';
+
+  const modeNames = { reality:'REALITÄT', utopia:'UTOPIA // HINZ & KUNTZ', dystopia:'DYSTOPIA // STREET' };
+  document.getElementById('txt-mode').textContent = modeNames[S.mode];
+
+  const needCard = document.getElementById('card-need');
+  if (isU){
+    document.getElementById('pill-mode-cyc').classList.add('on');
+    needCard.innerHTML = `
+      <div class="mb-title">CITIZENS HELPED // UTOPIA</div>
+      <div class="mb-row"><i>✓</i> Wohnungssuche: GELÖST</div>
+      <div class="mb-row"><i>✓</i> Rechtshilfe: AKTIV</div>
+      <div class="mb-row"><i>✓</i> Warmes Essen: OFFEN</div>
+      <div class="mb-row"><i>✓</i> Zuhören: 24/7</div>
+      <div class="mb-row"><i>✓</i> Medizin: GESICHERT</div>
+    `;
+  } else if (isD){
+    document.getElementById('pill-mode-cyc').classList.remove('on');
+    needCard.innerHTML = `
+      <div class="mb-title" style="color:var(--red);">CITIZENS DISPLACED // CRISIS</div>
+      <div class="mb-row"><i>!</i> Fast alle leben auf der Straße</div>
+      <div class="mb-row"><i>!</i> Zelte &amp; Decken im Kiez</div>
+      <div class="mb-row"><i>!</i> Wohnungssuche: VERWEIGERT</div>
+      <div class="mb-row"><i>!</i> Rechtshilfe: ÜBERWACHT</div>
+      <div class="mb-row"><i>!</i> Wolf Files: ÜBERALL</div>
+    `;
+  } else {
+    document.getElementById('pill-mode-cyc').classList.remove('on');
+    needCard.innerHTML = `
+      <div class="mb-title">CITIZENS NEED HELP</div>
+      <div class="mb-row"><i>◆</i> Wohnungssuche</div>
+      <div class="mb-row"><i>◆</i> Rechtshilfe (Nobis Bene)</div>
+      <div class="mb-row"><i>◆</i> Warmes Essen (Mahlzeit)</div>
+      <div class="mb-row"><i>◆</i> Zuhören (Café mit Herz)</div>
+      <div class="mb-row"><i>◆</i> Medizinische Hilfe</div>
+      <button class="mb-btn" id="mb-help">♡ HILF MIT!</button>
+    `;
+    const b = document.getElementById('mb-help');
+    if (b) b.addEventListener('click', ()=> toast('♡ Kiez-Hilfe: Besuche Café mit Herz, Mahlzeit, Nobis Bene & Hinz & Kuntz!'));
+  }
+
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active', b.dataset.mode === S.mode));
+  drawKiezMap();
+}
+
+function cycleMode(){
+  S.mode = S.mode === 'reality' ? 'utopia' : S.mode === 'utopia' ? 'dystopia' : 'reality';
+  applyModeAndTime();
+  toast('🌍 MODUS: ' + S.mode.toUpperCase());
+  beep(640, 0.08, 'triangle', 0.04);
+}
+
+function toggleDayNight(){
+  S.isNight = !S.isNight;
+  applyModeAndTime();
+  toast(S.isNight ? '🌙 NACHT // NEON & ZAUBERWALD' : '☀️ TAG // SONNE & SAKURA');
+  beep(740, 0.07, 'sine', 0.04);
+}
+
+/* ===========================================================================
+   VN DIALOGUE SYSTEM (Mode & Place Aware)
+   =========================================================================== */
+const STORIES = {
+  hinz_kuntz: {
+    vendor: {
+      name:'HINZ & KUNTZ VERKÄUFER', icon:'📰', loc:'HINZ & KUNTZ KIOSK // ST. PAULI EDITION',
+      reality:[
+        '„Hinz & Kuntz St. Pauli Edition: Mehr als eine Zeitung. Eine Bewegung. Eine Community.“',
+        '„Dein Foto. Dein Holo. Deine Story. Scan & Hold it!“',
+        '„Jede Ausgabe hilft Menschen im Kiez, wieder auf die Beine zu kommen. Nimm eine Karte mit!“'
+      ],
+      utopia:[
+        '„Sieh dir die gläserne Box an: Holo-Porträts, digitale Identität, sichere Wohnungen für alle!“',
+        '„Kein Mensch ist illegal. Auf der Reeperbahn feiern heute Guardian Angels & Rainbow Rabbits zusammen.“'
+      ],
+      dystopia:[
+        '„Sie haben die Stände fast verboten. Jede Zeitung ist Widerstand.“',
+        '„Schau nach rechts: WOLF FILES – Most Wanted: Korruption, Mietenwahn, Gewalt & Datenklau. Gib einen Hinweis!“'
+      ]
+    }
+  },
+  cafe_mit_herz: {
+    cafe_chef: {
+      name:'CAFÉ MIT HERZ', icon:'☕', loc:'BERNSTORFFSTR. // WARMES ESSEN & ZUHÖREN',
+      reality:[
+        '„Setz dich, trink einen Kaffee. Hier musst du nichts beweisen.“',
+        '„Manche kommen wegen der Suppe, viele wegen des Zuhörens.“',
+        '„Zuhören ist kostenlos und heilt mehr als jedes Formular.“'
+      ],
+      utopia:[
+        '„Die Fenster sind weit offen, der Duft zieht bis zum Park. Jeder Teller ist ein Fest!“',
+        '„Wir haben heute Kürbissuppe, frisches Brot und Zauberwald-Tee für alle.“'
+      ],
+      dystopia:[
+        '„Nur noch dünne Brühe. Die Schlange reicht bis zur Straße.“',
+        '„Der Ofen wird rationiert, damit die Kamera drüben keine Wärmesignatur meldet.“'
+      ]
+    }
+  },
+  nobis_bene: {
+    nobis_berater: {
+      name:'NOBIS BENE', icon:'⚖️', loc:'PAUL-ROOSEN-STR. // DIGITALE IDENTITÄT & RECHT',
+      reality:[
+        '„Deine digitale Identität. Dein Recht. Deine Zukunft. Wir helfen dir bei Wohnungssuche und Anträgen.“',
+        '„§ 13 StGB Garantenpflicht, Art. 1 & 2 GG: Niemand darf zum bloßen Formular werden.“',
+        '„Arendt nannte es die Herrschaft des Niemands. Wir setzen Namen und Türen mit Schloss dagegen.“'
+      ],
+      utopia:[
+        '„Wohnungsschlüssel hängen an der Tafel. Rechtshilfe antwortet in Minuten statt Monaten.“',
+        '„Tausche eine Karte, nimm dir Hilfe – hier ist niemand unsichtbar.“'
+      ],
+      dystopia:[
+        '„Antrag 42-B. Bitte in dreifacher Ausfertigung im Regen warten.“',
+        '„Niemand zuständig. Der Bildschirm zeigt nur noch Überwachungsprotokolle.“'
+      ]
+    }
+  },
+  mahlzeit: {
+    mahlzeit_koch: {
+      name:'MAHLZEIT', icon:'🍲', loc:'WOHLWILLSTR. // WARMES ESSEN FÜR ALLE',
+      reality:[
+        '„Heute gibt es Eintopf, Brot und heißen Tee. Für alle, ohne Fragen.“',
+        '„Mahlzeit heißt nicht nur satt werden – sondern zusammen sitzen.“'
+      ],
+      utopia:[
+        '„Lange Tafel unter Lichterketten! Koch mit uns, iss mit uns, lach mit uns.“'
+      ],
+      dystopia:[
+        '„Ein Löffel, zwei Minuten, weitergehen. Der Wind kühlt den Rest sofort ab.“'
+      ]
+    }
+  },
+  bully_eck: {
+    bully_punk: {
+      name:'BULLY ECK', icon:'🎸', loc:'KIEZ CORNER // PUNK, STICKER & GESCHICHTEN',
+      reality:[
+        '„Bully Eck ist älter als jeder Trend hier. Sticker, Gitarren, Kiez-Seele.“',
+        '„Zwischen Reeperbahn-Party und Straße liegen manchmal nur zehn Meter und eine Entscheidung.“'
+      ],
+      utopia:[
+        '„Hör die Melodie! Straßenmusik, Neon, bunte Sticker an jeder Wand – St. Pauli lebt!“'
+      ],
+      dystopia:[
+        '„Lautsprecherverbot. Mein Amp ist kaputt, aber die Akustikgitarre lasse ich nicht nehmen.“'
+      ]
+    }
+  },
+  taz: {
+    taz_redakteur: {
+      name:'TAZ REDAKTION', icon:'🖥️', loc:'NEUER KAMP // WOLF FILES',
+      reality:[
+        '„Die TAZ deckt auf: Korruption, Mietenwahn, Menschenhandel, Datenklau.“',
+        '„Hier siehst du die WOLF FILES — Most Wanted. Hilf mit, die Wahrheit aufzudecken. Scan. Informier. Schütze.“',
+        '„Drück SLASH oder Fight, wenn du die Mietenwahn-Wölfe im Kiez vertreiben willst!“'
+      ],
+      utopia:[
+        '„Schlagzeile heute: Kein Mensch ist illegal! Transparenz statt Überwachung.“'
+      ],
+      dystopia:[
+        '„Zensur-Warnung auf dem Schirm: WOLF FILES: ALLES GEHEIM. Pressefreiheit eingeschränkt.“'
+      ]
+    }
+  },
+  ali_maus: {
+    ali_maus_npc: {
+      name:'ALI MAUS', icon:'🏪', loc:'ALI MAUS & PARK // KIEZ KIOSK',
+      reality:[
+        '„Ali Maus: Kiosk, kalte Getränke, Süßes, ein offenes Ohr für den Kiez.“',
+        '„Geh durch den Park nebenan Richtung Licuölus – dort beginnt der Zauberwald.“'
+      ],
+      utopia:[
+        '„Der Park blüht in Pink und Cyan! Schau nur die leuchtenden Pilze und Hasen!“'
+      ],
+      dystopia:[
+        '„Rollladen halb runter. Die Kameras überwachen jede Bewegung im Park.“'
+      ]
+    }
+  },
+  licuolus: {
+    licuolus_guardian: {
+      name:'RAINBOW RABBIT // ZAUBERWALD', icon:'🌈', loc:'LICUÖLUS // ST. PAULI WE ZAUBERWALD',
+      reality:[
+        '„Willkommen im St. Pauli WE Zauberwald bei Licuölus.“',
+        '„Hier treffen sich Guardians, Rainbow Rabbits und müde Kiez-Herzen.“',
+        '„Drück B für den Zauberwald-Puls: Er heilt, vertreibt Steinwölfe und öffnet Holo-Karten!“'
+      ],
+      utopia:[
+        '„Der Riesenbaum singt in Regenbogenfarben! 24 Neon-Formen tanzen um den Licuölus-Pfad!“',
+        '„DU BIST DER STERN AUF DER STIRN. Rainbow Rabbit Protocol Active!“'
+      ],
+      dystopia:[
+        '„Ein letzter leuchtender Pilz in den Ruinen. Beschütze ihn vor den Steinwölfen!“'
+      ]
+    }
+  },
+  heiligengeistfeld: {
+    feld_organizer: {
+      name:'HEILIGENGEISTFELD COMMUNITY', icon:'🎡', loc:'HEILIGENGEISTFELD // LEVEL 42',
+      reality:[
+        '„Das Heiligengeistfeld neben dem Flakbunker: Dom, Zelt, Begegnung, Kältebus.“',
+        '„Level 42: 8600 / 10000 XP. Gemeinsam schaffen wir den Rest.“'
+      ],
+      utopia:[
+        '„Das Riesenrad dreht sich in Magenta und Cyan! Level 42 erreicht – UTOPIA NOW!“'
+      ],
+      dystopia:[
+        '„Reihen von Decken und Zelten vor dem Bunker. Fast jeder hier lebt auf der Straße.“'
+      ]
+    }
+  },
+  reeferbahn: {
+    davidwache_npc: {
+      name:'REEPERBAHN / DAVIDWACHE', icon:'🌃', loc:'SPIELBUDENPLATZ // NEON',
+      reality:[
+        '„Die Reeperbahn ist laut, nass, bunt und voller Gegensätze.“',
+        '„Zwischen Clublicht und Straßenrand spielt das echte Leben.“'
+      ],
+      utopia:[
+        '„The Hunt After the Rainbow Rabbit – heute jagen wir Freude, Frieden und Gemeinschaft!“'
+      ],
+      dystopia:[
+        '„Rotes Überwachungslicht über der ganzen Meile. Kein Mensch ist illegal – steht als Graffiti an der Wand.“'
+      ]
+    }
+  }
+};
+
+function startPlaceStory(placeId){
+  const place = PLACES[placeId];
+  if (!place) return;
+  const npcId = place.npc.id;
+  const story = STORIES[placeId] && STORIES[placeId][npcId];
+  if (!story) return;
+
+  S.visited.add(placeId);
+  S.trust += 2;
+  S.aura += 1;
+  unlockCard(placeId === 'reeferbahn' ? 'streetcar' : placeId === 'heiligengeistfeld' ? 'heiligen' : placeId === 'hinz_kuntz' ? 'hinz' : placeId === 'cafe_mit_herz' ? 'cafe' : placeId === 'nobis_bene' ? 'nobis' : placeId === 'mahlzeit' ? 'mahlzeit' : placeId === 'bully_eck' ? 'bully' : placeId === 'taz' ? 'taz' : placeId === 'ali_maus' ? 'ali' : 'licuolus');
+  updateHUD();
+
+  const lines = story[S.mode] || story.reality;
+  S.vn.active = true;
+  S.vn.lines = lines.slice();
+  S.vn.idx = 0;
+  S.vn.choices = null;
+  S.vn.choicesShown = false;
+  S.vn.speaker = story.name;
+  S.vn.icon = story.icon;
+  S.vn.loc = story.loc;
+  document.getElementById('vn-icon').textContent = story.icon;
+  document.getElementById('vn-name').textContent = story.name;
+  document.getElementById('vn-loc').textContent = story.loc;
+  document.getElementById('vn-choices').innerHTML = '';
+  document.getElementById('vn').classList.add('show');
+  setVNText(lines[0]);
+  beep(560, 0.05, 'triangle', 0.03);
+}
+
+function setVNText(str){
+  const el = document.getElementById('vn-text');
+  el.textContent = '';
+  S.vn.full = str; S.vn.charIdx = 0; S.vn.typing = true;
+  clearInterval(S.vn.timer);
+  S.vn.timer = setInterval(()=>{
+    S.vn.charIdx++;
+    el.textContent = S.vn.full.slice(0, S.vn.charIdx);
+    if (S.vn.charIdx >= S.vn.full.length){ clearInterval(S.vn.timer); S.vn.typing = false; }
+  }, 16);
+}
+function finishTyping(){
+  clearInterval(S.vn.timer);
+  S.vn.typing = false;
+  document.getElementById('vn-text').textContent = S.vn.full;
+}
+function advanceVN(){
+  if (!S.vn.active) return;
+  if (S.vn.typing){ finishTyping(); return; }
+  if (S.vn.idx < S.vn.lines.length - 1){
+    S.vn.idx++;
+    setVNText(S.vn.lines[S.vn.idx]);
+    return;
+  }
+  closeVN();
+}
+function closeVN(){
+  clearInterval(S.vn.timer);
+  S.vn.active = false; S.vn.typing = false;
+  document.getElementById('vn').classList.remove('show');
+}
+
+/* ===========================================================================
+   HACK & SLAY / WOLF FILE COMBAT
+   =========================================================================== */
+function startWolfCombat(placeId){
+  S.combat.active = true;
+  S.combat.hp = 100; S.combat.maxHp = 100;
+  S.combat.enemyHp = 100; S.combat.enemyMax = 100;
+  S.combat.enemyName = S.mode === 'dystopia' ? 'WOLF FILE // ÜBERWACHUNG' : 'WOLF FILE // MIETENWAHN';
+  S.combat.ringActive = false; S.combat.ringT = 0; S.combat.slashCd = 0;
+  document.getElementById('c-name').textContent = S.combat.enemyName;
+  document.getElementById('combat').classList.add('show');
+  updateCombatUI();
+  toast('⚔ WOLF FILE DUÄLL — SLASH & NEON RING!');
+  beep(280, 0.1, 'sawtooth', 0.05);
+}
+function updateCombatUI(){
+  document.getElementById('c-hp-fill').style.width = clamp(S.combat.enemyHp/S.combat.enemyMax*100,0,100) + '%';
+}
+function combatSlash(){
+  if (!S.combat.active || S.combat.slashCd > 0) return;
+  S.combat.slashCd = 0.22;
+  S.slashTimer = 0.25;
+  hitFlash();
+  beep(420, 0.06, 'sawtooth', 0.04);
+  S.combat.enemyHp = Math.max(0, S.combat.enemyHp - (14 + S.combo*2));
+  if (!S.combat.ringActive && Math.random() < 0.55){
+    S.combat.ringActive = true; S.combat.ringT = 0;
+    document.getElementById('c-ring-hint').classList.add('show');
+  }
+  updateCombatUI();
+  if (S.combat.enemyHp <= 0) winWolfCombat();
+}
+function combatSpecial(){
+  if (!S.combat.active) return;
+  if (S.combat.ringActive){
+    if (S.combat.ringT >= 0.5 && S.combat.ringT <= 0.86){
+      S.combat.enemyHp = Math.max(0, S.combat.enemyHp - 55);
+      toast('🌈 RAINBOW RABBIT SPECIAL! WOLF FILE ZERSCHMETTERT!');
+      beep(1046, 0.14, 'sine', 0.06);
+    } else {
+      S.combat.hp = Math.max(0, S.combat.hp - 10);
+      toast('⏱ TIMING VERPASST (-10 HP)');
+    }
+    S.combat.ringActive = false; S.combat.ringT = 0;
+    document.getElementById('c-ring-hint').classList.remove('show');
+    updateCombatUI();
+    if (S.combat.enemyHp <= 0) winWolfCombat();
+  } else {
+    S.pulse = 0.5;
+    S.combat.enemyHp = Math.max(0, S.combat.enemyHp - 10);
+    updateCombatUI();
+    if (S.combat.enemyHp <= 0) winWolfCombat();
+  }
+}
+function winWolfCombat(){
+  S.combat.active = false;
+  document.getElementById('combat').classList.remove('show');
+  document.getElementById('c-ring-hint').classList.remove('show');
+  S.trust += 5; S.aura += 3; S.combo += 2;
+  toast('🏆 WOLF FILE BESIEGT! +5 Trust · +3 Aura');
+  beep(880, 0.14, 'sine', 0.05);
+  updateHUD();
+}
+
+/* ===========================================================================
+   INTERACTION & PLAYER CONTROLS
+   =========================================================================== */
+function interactMain(){
+  AudioSys.ensure();
+  if (S.combat.active){ if (S.combat.ringActive) combatSpecial(); else combatSlash(); return; }
+  if (S.vn.active){ advanceVN(); return; }
+  if (document.querySelector('.overlay.open') || document.querySelector('.modal.open')) return;
+
+  // Riding tram? Hop off
+  if (S.ridingTram){
+    S.ridingTram = false;
+    const tp = tramCurve.getPoint(S.tramT);
+    S.playerPos.set(tp.x + 2.4, 0, tp.z + 1.8);
+    toast('🚏 AUSGESTIEGEN BEI ' + nearestPlaceName());
+    return;
+  }
+
+  // Near place? Visit / talk
+  if (S.nearPlace){
+    startPlaceStory(S.nearPlace.id);
+    return;
+  }
+
+  // Near tram? Board it
+  const tp = tramCurve.getPoint(S.tramT);
+  if (dist2(S.playerPos.x, S.playerPos.z, tp.x, tp.z) < 4.5){
+    S.ridingTram = true;
+    unlockCard('streetcar');
+    toast('🚋 EINSTIEG LINIE 42 // KIEZ STREETCAR!');
+    beep(620, 0.1, 'triangle', 0.04);
+  }
+}
+
+function pressB(){
+  AudioSys.ensure();
+  if (S.combat.active){ combatSpecial(); return; }
+  if (S.vn.active){ if (S.vn.typing) finishTyping(); else closeVN(); return; }
+  if (S.ridingTram){ S.ridingTram = false; toast('🚏 TRAM VERLASSEN'); return; }
+  S.pulse = 0.65;
+  S.aura += 1;
+  beep(520, 0.1, 'sine', 0.04);
+  toast('✦ ZAUBERWALD / AURA-PULS');
+  updateHUD();
+}
+
+function pressTramOrGlide(){
+  AudioSys.ensure();
+  if (S.combat.active || S.vn.active) return;
+  if (S.ridingTram){
+    S.ridingTram = false;
+    const tp = tramCurve.getPoint(S.tramT);
+    S.playerPos.set(tp.x + 2.5, 0, tp.z + 2);
+    toast('🚏 TRAM VERLASSEN');
+    return;
+  }
+  const tp = tramCurve.getPoint(S.tramT);
+  if (dist2(S.playerPos.x, S.playerPos.z, tp.x, tp.z) < 12){
+    S.ridingTram = true;
+    unlockCard('streetcar');
+    toast('🚋 EINSTIEG LINIE 42 // FAHRT DURCH ST. PAULI');
+    beep(700, 0.1, 'triangle', 0.04);
+  } else {
+    S.glideTimer = 2.0;
+    slashCut();
+    toast('⚡ KIEZ-GLIDE // SPRINT ZUM NÄCHSTEN ORT');
+  }
+}
+
+function pressSlash(){
+  AudioSys.ensure();
+  if (S.combat.active){ combatSlash(); return; }
+  if (S.vn.active) return;
+  S.slashTimer = 0.25;
+  hitFlash();
+  beep(340, 0.07, 'sawtooth', 0.04);
+  // Vacuum nearby orbs
+  let got = 0;
+  orbs.forEach(o=>{
+    if (o.collected) return;
+    if (dist2(o.mesh.position.x, o.mesh.position.z, S.playerPos.x, S.playerPos.z) < 7){
+      o.collected = true; o.mesh.visible = false; o.respawn = 9;
+      S.trust++; S.aura++; S.combo++; got++;
+    }
+  });
+  // If at TAZ or in combat mood, start Wolf File battle
+  if (S.nearPlace && (S.nearPlace.id === 'taz' || S.mode === 'dystopia')){
+    startWolfCombat(S.nearPlace.id);
+  } else {
+    toast(got ? `⚔ SLASH! +${got} ORB` : '⚔ SLASH / WOLF FILE ABWEHR');
+  }
+  updateHUD();
+}
+
+function nearestPlaceName(){
+  if (!S.nearPlace) return 'ST. PAULI';
+  return S.nearPlace.short;
+}
+
+/* ===========================================================================
+   UPDATE LOOP (3D Kiez + Tram + 2.5D Streetcar)
+   =========================================================================== */
+function update3D(dt, t){
+  // Tram movement
+  if (!S.ridingTram){
+    S.tramT = (S.tramT + dt * 0.018) % 1;
+  } else {
+    S.tramT = (S.tramT + dt * 0.055) % 1;
+    const tp = tramCurve.getPoint(S.tramT);
+    S.playerPos.set(tp.x, 1.5, tp.z);
+    if (S.visited.size >= 4 && !S.cards.has('heiligen')){
+      unlockCard('heiligen');
+    }
+  }
+
+  const tp = tramCurve.getPoint(S.tramT);
+  const tpNext = tramCurve.getPoint((S.tramT + 0.01) % 1);
+  tramGroup.position.copy(tp);
+  tramGroup.lookAt(tpNext.x, tp.y, tpNext.z);
+
+  // Player movement
+  let ix = 0, iz = 0;
+  if (S.joy.active){ ix = S.joy.x; iz = S.joy.y; }
+  else {
+    const k = S.keys;
+    if (k['w'] || k['arrowup']) iz -= 1;
+    if (k['s'] || k['arrowdown']) iz += 1;
+    if (k['a'] || k['arrowleft']) ix -= 1;
+    if (k['d'] || k['arrowright']) ix += 1;
+  }
+  const m = Math.hypot(ix, iz);
+  const gliding = S.glideTimer > 0;
+  if (gliding) S.glideTimer -= dt;
+
+  if (m > 0.08 && !S.vn.active && !S.combat.active && !S.ridingTram){
+    ix /= m; iz /= m;
+    const sp = gliding ? 18 : 10;
+    S.playerPos.x = clamp(S.playerPos.x + ix * sp * dt, -36, 36);
+    S.playerPos.z = clamp(S.playerPos.z + iz * sp * dt, -36, 36);
+    S.playerRot = Math.atan2(ix, iz);
+    S.playerAnim += dt * (gliding ? 14 : 9);
+  } else {
+    S.playerAnim *= 0.88;
+  }
+
+  playerMesh.position.copy(S.playerPos);
+  playerMesh.rotation.y = S.playerRot;
+  const u = playerMesh.userData;
+  u.head.position.y = 2.25 + Math.sin(t*3)*0.04;
+  u.earL.rotation.z = 0.14 + Math.sin(t*5)*0.08;
+  u.earR.rotation.z = -0.14 - Math.sin(t*5)*0.08;
+  u.armL.rotation.x = Math.sin(S.playerAnim)*0.6;
+  u.armR.rotation.x = -Math.sin(S.playerAnim)*0.6;
+
+  // Orbs
+  orbs.forEach(o=>{
+    if (o.collected){
+      o.respawn -= dt;
+      if (o.respawn <= 0){ o.collected = false; o.mesh.visible = true; }
+      return;
+    }
+    o.mesh.position.y = 1.3 + Math.sin(t*3 + o.phase)*0.3;
+    o.mesh.rotation.y = t*2;
+    if (!S.ridingTram && dist2(o.mesh.position.x, o.mesh.position.z, S.playerPos.x, S.playerPos.z) < 1.8){
+      o.collected = true; o.mesh.visible = false; o.respawn = 9;
+      S.trust++; S.aura++; S.combo++;
+      beep(880 + Math.min(S.combo,10)*35, 0.05, 'triangle', 0.04);
+      toast('✦ KIEZ-ORB · +1 Trust');
+      updateHUD();
+    }
+  });
+
+  // Find nearest place
+  let bestP = null, bd = 7.2;
+  Object.values(PLACES).forEach(p=>{
+    const d = dist2(S.playerPos.x, S.playerPos.z, p.pos.x, p.pos.z);
+    if (d < bd){ bd = d; bestP = p; }
+  });
+  S.nearPlace = S.ridingTram ? null : bestP;
+
+  // Prompt
+  const prompt = document.getElementById('prompt');
+  if (S.vn.active || S.combat.active){ prompt.classList.remove('show'); }
+  else if (S.ridingTram){
+    prompt.textContent = '🚋 LINIE 42 // A = AUSSTEIGEN · B = TRAM VERLASSEN';
+    prompt.classList.add('show');
+  } else if (S.nearPlace){
+    prompt.textContent = `[A] BESUCHEN // ${S.nearPlace.name} (${S.nearPlace.subtitle})`;
+    prompt.classList.add('show');
+  } else if (dist2(S.playerPos.x, S.playerPos.z, tp.x, tp.z) < 4.5){
+    prompt.textContent = '🚋 [A] EINSTEIGEN LINIE 42 // STREETCAR';
+    prompt.classList.add('show');
+  } else {
+    prompt.classList.remove('show');
+  }
+
+  // Camera follow (smooth Kiez overview/hero angle)
+  const targetCam = S.ridingTram
+    ? new THREE.Vector3(tp.x - 9, 12, tp.z + 14)
+    : new THREE.Vector3(S.playerPos.x, gliding ? 15 : 19, S.playerPos.z + (gliding ? 14 : 17));
+  camera.position.lerp(targetCam, 1 - Math.exp(-4.2 * dt));
+  camera.lookAt(S.ridingTram ? tp.x : S.playerPos.x, 2.2, S.ridingTram ? tp.z : S.playerPos.z - 1.5);
+
+  // Animations: Zauberwald rabbits, rings, particles, rain
+  zauberRabbits.forEach((r, i)=>{
+    r.angle += dt * 0.45;
+    r.mesh.position.x = r.base.x + Math.cos(r.angle + i)*2.8;
+    r.mesh.position.z = r.base.z + Math.sin(r.angle + i)*2.8;
+    r.mesh.position.y = 0.3 + Math.abs(Math.sin(t*3 + i))*0.8;
+    r.mesh.rotation.y = r.angle + Math.PI/2;
+  });
+  const lvl = AudioSys.playing ? AudioSys.level() : 0.16;
+  placeRings.forEach((r,i)=>{
+    r.scale.setScalar(1 + lvl*0.5 + Math.sin(t*2.4 + i)*0.04);
+    r.material.opacity = 0.6 + lvl*0.35;
+  });
+  ferris.rotation.z = t * 0.25;
+  stars.rotation.y = t * 0.008;
+  ambientParticles.rotation.y = t * 0.04;
+  ambientParticles.position.y = Math.sin(t*0.8)*0.4;
+  if (rainPoints.visible){
+    const pos = rainPoints.geometry.attributes.position.array;
+    for (let i=0;i<pos.length;i+=3){
+      pos[i+1] -= dt * 21;
+      if (pos[i+1] < 0) pos[i+1] = 28;
+    }
+    rainPoints.geometry.attributes.position.needsUpdate = true;
+  }
+}
+
+/* ===========================================================================
+   HUD & CARDS & BOOK & MODALS
+   =========================================================================== */
+function updateHUD(){
+  const xp = clamp(8600 + S.trust*40, 0, 10000);
+  document.getElementById('kd-xp-txt').textContent = xp + ' / 10000 XP';
+  document.getElementById('kd-xp-bar').style.width = (xp/100) + '%';
+}
+function unlockCard(id){
+  if (!CARDS[id] || S.cards.has(id)) return;
+  S.cards.add(id);
+  beep(860, 0.08, 'triangle', 0.04);
+  toast('🃏 KIEZ KARTE: ' + CARDS[id].name);
+  if (document.getElementById('cards-overlay').classList.contains('open')) renderCards();
+}
+function renderCards(){
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = '';
+  Object.entries(CARDS).forEach(([id, def])=>{
+    const unlocked = S.cards.has(id) || (id === 'secret' && S.secretUnlocked);
+    const d = document.createElement('div');
+    d.className = 'card-item' + (unlocked ? '' : ' locked');
+    if (unlocked) d.style.boxShadow = `0 0 16px ${def.color}55`;
+    d.innerHTML = `
+      <div class="ci" style="color:${unlocked?def.color:'#666'}">${unlocked?def.icon:'🔒'}</div>
+      <div>
+        <div class="cn">${unlocked?def.name:'???'}</div>
+        <div class="cs">${unlocked?def.desc:(id==='secret'?'Code 42':'locked')}</div>
+      </div>
+    `;
+    d.addEventListener('click', ()=>{
+      if (id === 'secret' && !S.secretUnlocked){ openCode(); return; }
+      toast(def.icon + ' ' + (unlocked ? def.name + ' — ' + def.desc : 'Noch nicht besucht'));
+    });
+    grid.appendChild(d);
+  });
+  document.getElementById('cards-count').textContent = S.cards.size;
+}
+function openOverlay(id){
+  document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));
+  document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
+  document.getElementById(id).classList.add('open');
+  if (id === 'cards-overlay') renderCards();
+  if (id === 'map-overlay') setTimeout(drawKiezMap, 30);
+}
+function openBook(){
+  document.getElementById('book-body').innerHTML = BOOK_HTML;
+  document.getElementById('book-modal').classList.add('open');
+}
+function openCode(){
+  document.getElementById('code-input').value = '';
+  document.getElementById('code-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('code-input').focus(), 100);
+}
+function submitCode(){
+  const input = document.getElementById('code-input');
+  const v = input.value.trim();
+  if (v === '42' || v === '042'){
+    S.secretUnlocked = true;
+    S.cards.add('secret');
+    CARDS.secret.locked = false;
+    document.getElementById('code-modal').classList.remove('open');
+    const f = document.getElementById('flash');
+    f.classList.add('show');
+    setTimeout(()=>f.classList.remove('show'), 380);
+    toast('⚡ DEV ELEC OPER :3 — UNLOCKED');
+    beep(1046, 0.12, 'sine', 0.06);
+    setTimeout(()=>document.getElementById('dev-modal').classList.add('open'), 400);
+    renderCards();
+  } else {
+    input.classList.add('wrong');
+    setTimeout(()=>input.classList.remove('wrong'), 500);
+    input.value = '';
+    toast('❌ Falscher Code. Tipp: Division+42.');
+  }
+}
+function slashCut(cb){
+  const el = document.getElementById('cut');
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  beep(880, 0.1, 'sawtooth', 0.04);
+  setTimeout(()=>{ if (cb) cb(); }, 150);
+}
+function hitFlash(){
+  const el = document.getElementById('hitflash');
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastT);
+  window.__toastT = setTimeout(()=>el.classList.remove('show'), 2300);
+}
+
+/* ===========================================================================
+   RESIZE & EVENTS
+   =========================================================================== */
+function onResize(){
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  if (document.getElementById('map-overlay').classList.contains('open')) drawKiezMap();
+}
+window.addEventListener('resize', onResize);
+
+function bindEvents(){
+  document.getElementById('btn-start').addEventListener('click', ()=>{
+    AudioSys.start();
+    S.started = true;
+    document.getElementById('title').classList.add('hidden');
+    applyModeAndTime();
+    updateHUD();
+    toast('▶ WILLKOMMEN IN ST. PAULI WE // GEH ZU HINZ & KUNTZ & ERKUNDE DEN KIEZ');
+    beep(660, 0.1, 'triangle', 0.05);
+  });
+  document.getElementById('btn-pdf-title').addEventListener('click', ()=>{
+    const a=document.createElement('a'); a.href=PRESENTATION_PDF_URL;
+    a.download='Red-Street-Hood-Presentation.pdf'; a.target='_blank'; a.rel='noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  document.getElementById('pill-daynight').addEventListener('click', toggleDayNight);
+  document.getElementById('pill-mode-cyc').addEventListener('click', cycleMode);
+  document.getElementById('btn-panels').addEventListener('click', ()=>{
+    S.panelsHidden = !S.panelsHidden;
+    document.getElementById('left-panel').classList.toggle('hidden', S.panelsHidden);
+    document.getElementById('wolf-panel').classList.toggle('hidden', S.panelsHidden);
+    document.getElementById('btn-panels').classList.toggle('on', !S.panelsHidden);
+  });
+
+  document.getElementById('btn-map').addEventListener('click', ()=>openOverlay('map-overlay'));
+  document.getElementById('tab-map').addEventListener('click', ()=>openOverlay('map-overlay'));
+  document.getElementById('btn-cards').addEventListener('click', ()=>openOverlay('cards-overlay'));
+  document.getElementById('btn-book').addEventListener('click', openBook);
+
+  // 2.5D Streetcar JRPG button -> draws street-level 2.5D canal on canvas briefly or opens map in 2.5D
+  document.getElementById('btn-street25').addEventListener('click', ()=>{
+    openOverlay('map-overlay');
+    toast('🚋 2.5D STREETCAR KIEZ MAP // KLICK EINEN ORT ZUM HINFAHREN');
+  });
+  document.getElementById('tab-tram').addEventListener('click', ()=>{
+    S.ridingTram = !S.ridingTram;
+    if (S.ridingTram){ unlockCard('streetcar'); toast('🚋 LINIE 42 GESTARTET'); }
+    else toast('🚏 LINIE 42 VERLASSEN');
+  });
+
+  // Left panel buttons
+  document.getElementById('mb-join').addEventListener('click', ()=>{
+    S.mode = 'utopia'; applyModeAndTime(); toast('🛡 GUARDIANS OF ST. PAULI // UTOPIA MODUS');
+  });
+  document.getElementById('mb-tausch').addEventListener('click', ()=>{
+    S.trust += 2; updateHUD();
+    toast('🔄 EXCHANGE & SUPPORT: +2 Trust im Kiez geteilt');
+  });
+
+  // Wolf Files QR / Hinweis
+  document.getElementById('wf-qr').addEventListener('click', openCode);
+  document.getElementById('wf-hint').addEventListener('click', ()=>{
+    const p = S.nearPlace || PLACES.taz;
+    startWolfCombat(p.id);
+  });
+
+  // Modals & overlays close
+  document.querySelectorAll('[data-close]').forEach(b=>{
+    b.addEventListener('click', ()=>document.getElementById(b.dataset.close).classList.remove('open'));
+  });
+  document.querySelectorAll('[data-close-modal]').forEach(b=>{
+    b.addEventListener('click', ()=>document.getElementById(b.dataset.closeModal).classList.remove('open'));
+  });
+  document.getElementById('btn-print-book').addEventListener('click', ()=>window.print());
+  document.getElementById('code-submit').addEventListener('click', submitCode);
+  document.getElementById('code-input').addEventListener('keydown', e=>{ if (e.key === 'Enter') submitCode(); });
+
+  document.querySelectorAll('.mode-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{ S.mode = b.dataset.mode; applyModeAndTime(); toast('🌍 ' + S.mode.toUpperCase()); });
+  });
+
+  // Joystick
+  const joyEl = document.getElementById('joy'), stickEl = document.getElementById('stick');
+  function joyStart(e){
+    e.preventDefault();
+    S.joy.active = true; S.joy.id = e.pointerId;
+    joyEl.setPointerCapture(e.pointerId);
+    const r = joyEl.getBoundingClientRect();
+    S.joy.cx = r.left + r.width/2; S.joy.cy = r.top + r.height/2;
+    joyMove(e);
+  }
+  function joyMove(e){
+    if (!S.joy.active || e.pointerId !== S.joy.id) return;
+    let dx = e.clientX - S.joy.cx, dy = e.clientY - S.joy.cy;
+    const d = Math.hypot(dx,dy), max = S.joy.max;
+    if (d > max){ dx = dx/d*max; dy = dy/d*max; }
+    stickEl.style.transform = `translate(${dx}px,${dy}px)`;
+    S.joy.x = dx/max; S.joy.y = dy/max;
+  }
+  function joyEnd(e){
+    if (e.pointerId !== S.joy.id) return;
+    S.joy.active = false; S.joy.id = null; S.joy.x = 0; S.joy.y = 0;
+    stickEl.style.transform = 'translate(0,0)';
+  }
+  joyEl.addEventListener('pointerdown', joyStart);
+  window.addEventListener('pointermove', joyMove);
+  window.addEventListener('pointerup', joyEnd);
+  window.addEventListener('pointercancel', joyEnd);
+
+  // Action buttons
+  function bindAct(id, fn){
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); fn(); });
+  }
+  bindAct('btn-a', interactMain);
+  bindAct('btn-b', pressB);
+  bindAct('btn-tram', pressTramOrGlide);
+  bindAct('btn-slash', pressSlash);
+
+  // Keyboard
+  window.addEventListener('keydown', e=>{
+    const k = e.key.toLowerCase();
+    S.keys[k] = true;
+    if (e.target.tagName === 'INPUT') return;
+    if (k === 'enter' || k === ' ' || k === 'e'){ e.preventDefault(); interactMain(); }
+    if (k === 'escape' || k === 'x'){ pressB(); }
+    if (k === 'j'){ pressSlash(); }
+    if (k === 'g' || k === 'shift'){ pressTramOrGlide(); }
+    if (k === 'n'){ toggleDayNight(); }
+    if (k === 'm'){ cycleMode(); }
+    if (k === 'k'){ openOverlay('map-overlay'); }
+  });
+  window.addEventListener('keyup', e=>{ S.keys[e.key.toLowerCase()] = false; });
+
+  // Quick teleport buttons in map overlay
+  const mapLocs = document.getElementById('map-locs');
+  Object.values(PLACES).forEach(p=>{
+    const b = document.createElement('button');
+    b.className = 'map-loc-btn';
+    b.textContent = p.icon + ' ' + p.short;
+    b.addEventListener('click', ()=>{
+      document.getElementById('map-overlay').classList.remove('open');
+      slashCut(()=>{
+        S.ridingTram = false;
+        S.playerPos.set(p.pos.x + 2.2, 0, p.pos.z + 2.2);
+        playerMesh.position.copy(S.playerPos);
+        toast('📍 TELEPORT: ' + p.name);
+        startPlaceStory(p.id);
+      });
+    });
+    mapLocs.appendChild(b);
+  });
+}
+
+/* ===========================================================================
+   MAIN LOOP
+   =========================================================================== */
+let lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min((ts - lastTs)/1000, 0.05);
+  lastTs = ts;
+  const t = ts * 0.001;
+
+  if (S.combat.active){
+    if (S.combat.slashCd > 0) S.combat.slashCd -= dt;
+    if (S.combat.ringActive){
+      S.combat.ringT += dt / 1.3;
+      if (S.combat.ringT >= 1){
+        S.combat.ringActive = false;
+        document.getElementById('c-ring-hint').classList.remove('show');
+        S.combat.hp = Math.max(0, S.combat.hp - 10);
+        if (S.combat.hp <= 0){
+          S.combat.active = false;
+          document.getElementById('combat').classList.remove('show');
+          toast('❌ WOLF FILE ENTWISCHT — AURA -2');
+        }
+      }
+    }
+  }
+  if (S.slashTimer > 0) S.slashTimer = Math.max(0, S.slashTimer - dt);
+  if (S.pulse > 0) S.pulse = Math.max(0, S.pulse - dt);
+
+  update3D(dt, t);
+  renderer.render(scene, camera);
+}
+
+/* INIT */
+bindEvents();
+applyModeAndTime();
+updateHUD();
+renderCards();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
